@@ -13,6 +13,12 @@ pnpm perf --label baseline
 pnpm perf:features --output test-results/performance/baseline-features
 ```
 
+For the public Links document, `pnpm perf:serve --cold-links 9` measures request
+through last byte on nine fresh local Workers with the seeded D1 database.
+A font request brings up Wrangler's loopback proxy through asset-only routing.
+Each sample opens a fresh Chromium context, verifies the rendered links, and
+reports both the footer's document time and the browser load event. Use `--directory` to compare two production builds on the same host.
+
 An existing Chromium can be selected with `PERF_CHROMIUM=/usr/bin/chromium` (all
 commands), or `--chromium /path/to/chromium` (measurement and feature commands).
 Keep that exact browser version for before/after comparisons. The build currently

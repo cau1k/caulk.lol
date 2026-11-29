@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
@@ -10,11 +11,17 @@ const { values } = parseArgs({
   options: {
     port: { type: "string", default: "4317" },
     build: { type: "boolean", default: false },
+    "cold-links": { type: "string" },
     directory: { type: "string", default: "apps/blog/dist" },
   },
 });
 const root = fileURLToPath(new URL("../../", import.meta.url));
-const state = path.join(root, "test-results/performance/local");
+// Each cold series owns its config and D1 fixture. Starting a different
+// preview during the run must never switch later samples to another bundle.
+const state =
+  values["cold-links"] === undefined
+    ? path.join(root, "test-results/performance/local")
+    : await mkdtemp(path.join(tmpdir(), "caulk-cold-links-"));
 const configPath = path.join(state, "wrangler.json");
 if (values.build) {
   const build = spawnSync("pnpm", ["--filter", "blog", "build"], { cwd: root, stdio: "inherit" });
@@ -113,7 +120,7 @@ const requireBlog = createRequire(path.join(root, "apps/blog/package.json"));
 const { unstable_startWorker: startWorker } = await import(
   pathToFileURL(requireBlog.resolve("wrangler")).href
 );
-const worker = await startWorker({
+const options = {
   config: configPath,
   dev: {
     remote: false,
@@ -126,7 +133,17 @@ const worker = await startWorker({
     inferOriginFromRoutes: false,
     routeRequestsByRoutes: false,
   },
-});
+};
+if (values["cold-links"] !== undefined) {
+  const { measureColdLinks } = await import("./cold.mjs");
+  try {
+    await measureColdLinks(() => startWorker(options), Number(values["cold-links"]), links);
+  } finally {
+    await rm(state, { recursive: true, force: true });
+  }
+  process.exit(0);
+}
+const worker = await startWorker(options);
 await worker.ready;
 if (await worker.inspectorUrl)
   throw new Error("Performance worker unexpectedly enabled its debugger");
