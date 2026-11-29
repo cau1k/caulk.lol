@@ -1,18 +1,21 @@
-import { type GoodLink, listLinks } from "@caulk.lol/api/links";
-import { requireBinding } from "@caulk.lol/env/runtime";
+import {
+  type PublicLink,
+  type LinksData,
+  loadLinksData,
+  serializeLinks,
+  linksUnavailable,
+} from "@/lib/links/data";
+import { isPrerenderRequest } from "@/lib/prerender";
+import { linksMarkup } from "@/lib/links/list";
 import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
-import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring } from "motion/react";
-import { type PointerEvent, useRef, useState } from "react";
+import type { Position, PreviewControls } from "@/lib/links/preview";
+import { lazy, type PointerEvent, Suspense, useMemo, useRef, useState } from "react";
 import { EmptyState } from "@/components/empty-state";
-import { formatDate } from "@/lib/format-date";
 import { getLinksDb } from "@/lib/worker-env";
 
-type LinksLoaderData = {
-  items: GoodLink[];
-  error?: string;
-};
+const HoverPreview = lazy(() => import("@/lib/links/preview"));
 
 type PreviewLoadState =
   | { status: "loading" }
@@ -42,12 +45,6 @@ type PointerVelocity = {
   y: number;
 };
 
-type LinkDayGroup = {
-  dateLabel: string;
-  start: number;
-  items: GoodLink[];
-};
-
 export const Route = createFileRoute("/links")({
   loader: () => serverLoader(),
   staleTime: 60_000,
@@ -59,21 +56,29 @@ export const Route = createFileRoute("/links")({
 });
 
 const serverLoader = createServerFn({ method: "GET" }).handler(
-  async (): Promise<LinksLoaderData> => {
-    try {
-      return { items: await fetchLinks() };
-    } catch (error) {
-      return {
-        items: [],
-        error: error instanceof Error ? error.message : "Failed to load links.",
-      };
-    }
+  async (): Promise<LinksData | null> => {
+    const request = getRequest();
+    if (isPrerenderRequest(request)) return null;
+    return loadLinksData(getLinksDb(request));
   },
 );
 
+// A direct navigation hydrates the data embedded in its own document. Retain
+// it if the router reuses that match after the reader navigates away and back.
+let documentData: LinksData;
+function fromDocument(): LinksData {
+  if (import.meta.env.SSR) return { items: [] };
+  if (documentData) return documentData;
+  const json = document.getElementById("published-links-data")?.textContent;
+  if (!json) throw new Error("Missing published links in document.");
+  documentData = JSON.parse(json);
+  return documentData;
+}
+
 function LinksPage() {
-  const { items, error } = Route.useLoaderData();
-  const groups = groupLinkItemsByDay(items);
+  const loaded = Route.useLoaderData();
+  const data = loaded ?? fromDocument();
+  const { items, error } = data;
 
   return (
     <>
@@ -83,49 +88,54 @@ function LinksPage() {
           <p className="mt-4 text-muted-foreground">Things worth someone else's time.</p>
         </header>
 
-        {groups.length > 0 ? (
-          <LinkGroups groups={groups} />
+        {loaded === null && import.meta.env.SSR ? (
+          <>
+            <template id="links-empty">
+              <LinksEmptyState />
+            </template>
+            <template id="links-unavailable">
+              <LinksEmptyState error={linksUnavailable} />
+            </template>
+          </>
         ) : (
-          <EmptyState
-            title={error ? "Links unavailable" : "No links yet"}
-            description={error ?? "Curated links will land here."}
-            action={{ label: "Back to home", to: "/" }}
-          />
+          <>
+            {loaded === null && (
+              <script
+                type="application/json"
+                id="published-links-data"
+                dangerouslySetInnerHTML={{ __html: serializeLinks(data) }}
+              />
+            )}
+            {items.length ? <LinkGroups items={items} /> : <LinksEmptyState error={error} />}
+          </>
         )}
       </main>
     </>
   );
 }
 
-function LinkGroups({ groups }: { groups: LinkDayGroup[] }) {
-  const shouldReduceMotion = useReducedMotion();
+function LinksEmptyState({ error }: { error?: string }) {
+  return (
+    <EmptyState
+      title={error ? "Links unavailable" : "No links yet"}
+      description={error ?? "Curated links will land here."}
+      action={{ label: "Back to home", to: "/" }}
+    />
+  );
+}
+
+function LinkGroups({ items }: { items: PublicLink[] }) {
+  const controls = useRef<PreviewControls>(null);
+  const initialPosition = useRef<Position>({ x: 0, y: 0, rotate: 0 });
   const lastPointerSample = useRef<PointerSample | undefined>(undefined);
   const pointerVelocity = useRef<PointerVelocity>(zeroPointerVelocity());
   const isPreviewVisibleRef = useRef(false);
   const previewRequests = useRef(new Map<string, Promise<void>>());
-  const targetPreviewX = useMotionValue(0);
-  const targetPreviewY = useMotionValue(0);
-  const targetPreviewRotate = useMotionValue(0);
-  const previewX = useSpring(targetPreviewX, {
-    stiffness: 90,
-    damping: 22,
-    mass: 1.15,
-  });
-  const previewY = useSpring(targetPreviewY, {
-    stiffness: 90,
-    damping: 22,
-    mass: 1.15,
-  });
-  const previewRotate = useSpring(targetPreviewRotate, {
-    stiffness: 70,
-    damping: 18,
-    mass: 1.1,
-  });
   const [activePreviewImage, setActivePreviewImage] = useState<HoverPreviewImage>();
   const [isPreviewVisible, setIsPreviewVisible] = useState(false);
   const [previewByLinkId, setPreviewByLinkId] = useState(() => new Map<string, PreviewLoadState>());
 
-  function requestPreview(link: GoodLink) {
+  function requestPreview(link: PublicLink) {
     const previewState = previewByLinkId.get(link.id);
     if (previewState || previewRequests.current.has(link.id)) return;
 
@@ -159,23 +169,12 @@ function LinkGroups({ groups }: { groups: LinkDayGroup[] }) {
     previewRequests.current.set(link.id, request);
   }
 
-  function setPreviewMotion(motion: PreviewMotion) {
-    targetPreviewX.set(motion.x);
-    targetPreviewY.set(motion.y);
-    targetPreviewRotate.set(motion.rotate);
-  }
-
-  function jumpPreviewMotion(motion: PreviewMotion) {
-    targetPreviewX.jump(motion.x);
-    targetPreviewY.jump(motion.y);
-    targetPreviewRotate.jump(motion.rotate);
-    previewX.jump(motion.x);
-    previewY.jump(motion.y);
-    previewRotate.jump(motion.rotate);
-  }
-
   function showPreview(image: HoverPreviewImage, event: PointerEvent<HTMLElement>) {
-    if (shouldReduceMotion || event.pointerType === "touch") return;
+    if (
+      event.pointerType === "touch" ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
 
     const shouldJump = !isPreviewVisibleRef.current;
     if (shouldJump) pointerVelocity.current = zeroPointerVelocity();
@@ -189,8 +188,8 @@ function LinkGroups({ groups }: { groups: LinkDayGroup[] }) {
     pointerVelocity.current = motion.velocity;
     lastPointerSample.current = pointerSample(event);
 
-    if (shouldJump) jumpPreviewMotion(motion);
-    else setPreviewMotion(motion);
+    initialPosition.current = motion;
+    controls.current?.move(motion, shouldJump);
 
     setActivePreviewImage((currentImage) => {
       if (currentImage?.id === image.id && currentImage.src === image.src) return currentImage;
@@ -203,149 +202,57 @@ function LinkGroups({ groups }: { groups: LinkDayGroup[] }) {
   function hidePreview() {
     lastPointerSample.current = undefined;
     pointerVelocity.current = zeroPointerVelocity();
-    targetPreviewRotate.set(0);
+    controls.current?.reset();
     isPreviewVisibleRef.current = false;
     setIsPreviewVisible(false);
   }
 
-  return (
-    <div className="space-y-10" onPointerLeave={hidePreview}>
-      {groups.map((group) => (
-        <section key={group.dateLabel}>
-          <h2
-            className="mb-4 font-sans text-xl font-medium tracking-tight text-foreground"
-            onPointerEnter={hidePreview}
-          >
-            {group.dateLabel}
-          </h2>
-          <ol className="group/list list-decimal pl-6" start={group.start}>
-            {group.items.map((link) => (
-              <LinkRow
-                key={link.id}
-                link={link}
-                previewState={previewByLinkId.get(link.id)}
-                onPreviewClear={hidePreview}
-                onPreviewEnter={showPreview}
-                onPreviewRequest={requestPreview}
-              />
-            ))}
-          </ol>
-        </section>
-      ))}
+  const rows = useMemo(() => ({ __html: linksMarkup(items) }), [items]);
+  const byId = useMemo(() => new Map(items.map((link) => [link.id, link])), [items]);
+  function hovered(event: PointerEvent<HTMLElement>) {
+    const id =
+      event.target instanceof Element
+        ? event.target.closest<HTMLElement>("li[data-link-id]")?.dataset.linkId
+        : undefined;
+    return id === undefined ? undefined : byId.get(id);
+  }
 
-      {activePreviewImage && !shouldReduceMotion ? (
-        <motion.div
-          aria-hidden="true"
-          className="pointer-events-none fixed left-0 top-0 z-50 hidden h-28 w-52 overflow-hidden rounded-md border border-border/60 bg-background shadow-[0_16px_50px_rgb(0_0_0/0.22)] will-change-transform md:block motion-reduce:hidden"
-          style={{ x: previewX, y: previewY, rotate: previewRotate }}
-          initial={{ opacity: 0, scale: 0.98 }}
-          animate={{
-            opacity: isPreviewVisible ? 1 : 0,
-            scale: isPreviewVisible ? 1 : 0.98,
-          }}
-          transition={{
-            opacity: { duration: 0.16, ease: "easeOut" },
-            scale: { duration: 0.16, ease: "easeOut" },
-          }}
-        >
-          <AnimatePresence initial={false}>
-            <motion.img
-              key={`${activePreviewImage.id}:${activePreviewImage.src}`}
-              src={activePreviewImage.src}
-              alt=""
-              className="absolute inset-0 h-full w-full object-cover"
-              initial={{ opacity: 0, scale: 1.04, filter: "blur(8px)" }}
-              animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
-              exit={{ opacity: 0, scale: 0.98, filter: "blur(6px)" }}
-              transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-            />
-          </AnimatePresence>
-        </motion.div>
+  return (
+    <>
+      <div
+        dangerouslySetInnerHTML={rows}
+        onPointerLeave={hidePreview}
+        onPointerOver={(event) => {
+          const link = hovered(event);
+          if (!link) return hidePreview();
+          requestPreview(link);
+          const image = hoverPreviewImage(link, previewByLinkId.get(link.id));
+          if (image) showPreview(image, event);
+          else hidePreview();
+        }}
+        onPointerMove={(event) => {
+          const link = hovered(event);
+          if (!link) return;
+          const image = hoverPreviewImage(link, previewByLinkId.get(link.id));
+          if (image) showPreview(image, event);
+        }}
+      />
+      {activePreviewImage ? (
+        <Suspense>
+          <HoverPreview
+            ref={controls}
+            initial={initialPosition.current}
+            activePreviewImage={activePreviewImage}
+            isPreviewVisible={isPreviewVisible}
+          />
+        </Suspense>
       ) : null}
-    </div>
+    </>
   );
-}
-
-type LinkRowProps = {
-  link: GoodLink;
-  previewState?: PreviewLoadState;
-  onPreviewClear: () => void;
-  onPreviewEnter: (image: HoverPreviewImage, event: PointerEvent<HTMLElement>) => void;
-  onPreviewRequest: (link: GoodLink) => void;
-};
-
-function LinkRow({
-  link,
-  onPreviewClear,
-  onPreviewEnter,
-  onPreviewRequest,
-  previewState,
-}: LinkRowProps) {
-  const hoverImage = hoverPreviewImage(link, previewState);
-  const domain = displayDomain(link.url);
-
-  function handlePointerEnter(event: PointerEvent<HTMLLIElement>) {
-    onPreviewRequest(link);
-
-    if (!hoverImage) {
-      onPreviewClear();
-      return;
-    }
-
-    onPreviewEnter(hoverImage, event);
-  }
-
-  function handlePointerMove(event: PointerEvent<HTMLLIElement>) {
-    if (!hoverImage) return;
-    onPreviewEnter(hoverImage, event);
-  }
-
-  return (
-    <li
-      className="group/entry relative py-2.5 pl-1 transition-opacity duration-150 ease-out group-has-hover/list:opacity-45 hover:opacity-100!"
-      onPointerEnter={handlePointerEnter}
-      onPointerMove={handlePointerMove}
-    >
-      <div className="rounded-sm px-1">
-        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-          <a
-            href={link.url}
-            target="_blank"
-            rel="noreferrer"
-            className="font-medium leading-snug text-foreground underline-offset-4 transition-colors group-hover/entry:text-primary group-hover/entry:underline hover:text-primary hover:underline"
-          >
-            {link.title}
-          </a>
-          <span className="font-mono text-[11px] leading-none text-muted-foreground">
-            [{domain}]
-          </span>
-        </div>
-        <p className="mt-1 text-sm leading-6 text-muted-foreground">{link.reason}</p>
-      </div>
-    </li>
-  );
-}
-
-function groupLinkItemsByDay(items: GoodLink[]): LinkDayGroup[] {
-  const groups: LinkDayGroup[] = [];
-  let currentGroup: LinkDayGroup | undefined;
-
-  items.forEach((item, index) => {
-    const dateLabel = formatDate(item.createdAt) || "Unknown date";
-
-    if (!currentGroup || currentGroup.dateLabel !== dateLabel) {
-      currentGroup = { dateLabel, start: index + 1, items: [] };
-      groups.push(currentGroup);
-    }
-
-    currentGroup.items.push(item);
-  });
-
-  return groups;
 }
 
 function hoverPreviewImage(
-  link: GoodLink,
+  link: PublicLink,
   previewState: PreviewLoadState | undefined,
 ): HoverPreviewImage | undefined {
   if (previewState?.status !== "ok" || !previewState.imageUrl) return undefined;
@@ -422,11 +329,6 @@ function clamp(value: number, min: number, max: number) {
   return Math.max(min, Math.min(value, max));
 }
 
-function displayDomain(url: string) {
-  const hostname = new URL(url).hostname;
-  return hostname.startsWith("www.") ? hostname.slice(4) : hostname;
-}
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -448,10 +350,6 @@ async function loadPreview(url: string): Promise<PreviewLoadResult> {
       message: error instanceof Error ? error.message : "Failed to load preview.",
     };
   }
-}
-
-async function fetchLinks(): Promise<GoodLink[]> {
-  return await listLinks(requireBinding(getLinksDb(getRequest()), "LINKS_DB"));
 }
 
 async function fetchPreviewImageUrl(url: string): Promise<string | null> {

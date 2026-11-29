@@ -3,25 +3,12 @@ import { env } from "cloudflare:workers";
 import { createMiddleware, createStart } from "@tanstack/react-start";
 import { rewritePath } from "fumadocs-core/negotiation";
 import { recordSiteMetric } from "@/lib/analytics-engine";
-import { readPrerenderedPage } from "@/lib/prerender";
-import { posts } from "@/lib/source";
+import { isPrerenderRequest, readPrerenderedPage } from "@/lib/prerender";
 
-const staticPages = new Set([
-  "/",
-  "/about",
-  "/analytics",
-  "/posts",
-  "/posts/tags",
-  ...posts
-    .getPages()
-    .filter((page) => !page.data.draft)
-    .flatMap((page) => [
-      page.url,
-      ...(page.data.tags ?? []).map(
-        (tag) => `/posts/tags/${encodeURIComponent(tag.toLowerCase())}`,
-      ),
-    ]),
-]);
+// Reuse the build's route list. Loading compiled articles here made even a
+// links loader request initialize the entire MDX collection.
+declare const __PRERENDER_PATHS__: string[];
+const staticPages = new Set(__PRERENDER_PATHS__);
 
 const prerenderMiddleware = createMiddleware().server(({ next, request }) => {
   const url = new URL(request.url);
@@ -29,8 +16,7 @@ const prerenderMiddleware = createMiddleware().server(({ next, request }) => {
   // does not reach it. The local crawler marks its requests explicitly.
   if (
     import.meta.env.DEV ||
-    (["localhost", "127.0.0.1"].includes(url.hostname) &&
-      request.headers.get("x-caulk-prerender") === "1") ||
+    isPrerenderRequest(request) ||
     !["GET", "HEAD"].includes(request.method)
   )
     return next();

@@ -15,3 +15,10 @@ export async function readPrerenderedPage(
   headers.set("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
   return new Response(response.body, { status: response.status, headers });
 }
+
+export function isPrerenderRequest(request: Request) {
+  return (
+    ["localhost", "127.0.0.1"].includes(new URL(request.url).hostname) &&
+    request.headers.get("x-caulk-prerender") === "1"
+  );
+}

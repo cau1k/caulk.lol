@@ -55,6 +55,7 @@ const siteMetrics = AnalyticsEngineDataset("site-metrics", {
 const linksDb = await D1Database("links-db", {
   name: `${app.name}-${app.stage}-links`,
   migrationsDir: "../../packages/db/src/migrations",
+  readReplication: { mode: "auto" },
 });
 
 const authSecret = requiredSecret("BETTER_AUTH_SECRET", "better-auth-secret");
@@ -187,6 +188,7 @@ export const blog = await TanStackStart("blog", {
         : {
             patterns: [
               "./src/**/*.{css,js,jsx,ts,tsx}",
+              "./plugins/**/*.ts",
               "./content/**/*.{json,md,mdx,ts,tsx}",
               "./public/**/*.*",
               "./source.config.ts",

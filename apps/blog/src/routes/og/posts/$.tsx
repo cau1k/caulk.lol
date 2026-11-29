@@ -2,7 +2,6 @@ import { createFileRoute } from "@tanstack/react-router";
 import { env } from "cloudflare:workers";
 import { getOgFonts } from "@/lib/og/fonts";
 import { PostImage } from "@/lib/og/post-image";
-import { posts } from "@/lib/source";
 
 const cacheControlValue = "public, max-age=31536000, s-maxage=31536000";
 
@@ -31,6 +30,7 @@ export const Route = createFileRoute("/og/posts/$")({
             return new Response("Not found", { status: 404 });
           }
 
+          const { posts } = await import("@/lib/source");
           const page = posts.getPage([slug]);
           if (!page) {
             return new Response("Not found", { status: 404 });

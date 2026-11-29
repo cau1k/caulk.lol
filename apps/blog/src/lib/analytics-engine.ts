@@ -107,8 +107,7 @@ export function recordSiteMetric(
   response: Response,
   durationMs: number,
 ) {
-  const env = getAnalyticsEnv(request);
-  const dataset = env?.SITE_METRICS;
+  const dataset = getRuntimeAnalyticsEnv(request)?.SITE_METRICS ?? workerEnv.SITE_METRICS;
   if (!dataset) return;
 
   const url = new URL(request.url);
@@ -129,8 +128,7 @@ export function recordSiteMetric(
 }
 
 export function recordRumMetric(request: Request, payload: RumMetricPayload) {
-  const env = getAnalyticsEnv(request);
-  const dataset = env?.SITE_METRICS;
+  const dataset = getRuntimeAnalyticsEnv(request)?.SITE_METRICS ?? workerEnv.SITE_METRICS;
   if (!dataset) return;
   if (isBotRequest(request)) return;
 
