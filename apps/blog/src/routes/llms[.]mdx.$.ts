@@ -1,13 +1,12 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { getLLMText } from "@/lib/get-llm-text";
-import { posts } from "@/lib/source";
 
 export const Route = createFileRoute("/llms.mdx/$")({
   server: {
     handlers: {
       GET: async ({ params }) => {
-        const slugs =
-          params._splat?.split("/").filter((v) => v.length > 0) ?? [];
+        const slugs = params._splat?.split("/").filter((v) => v.length > 0) ?? [];
+        const { posts } = await import("@/lib/source");
         const page = posts.getPage(slugs);
         if (!page) throw notFound();
 

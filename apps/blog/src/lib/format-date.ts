@@ -17,12 +17,8 @@ const dateFormatter = new Intl.DateTimeFormat("en-US", {
   day: "numeric",
   timeZone: authorTimeZone,
 });
-const timeFormatter = new Intl.DateTimeFormat("en-US", {
-  hour: "numeric",
-  minute: "2-digit",
-  timeZone: authorTimeZone,
-});
-const relativeFormatter = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+let timeFormatter: Intl.DateTimeFormat;
+let relativeFormatter: Intl.RelativeTimeFormat;
 
 export function formatDate(date: string | Date) {
   const d = toDate(date);
@@ -35,6 +31,11 @@ export function formatDateTime(date: string | Date) {
   const d = toDate(date);
   if (Number.isNaN(d.getTime())) return "";
 
+  timeFormatter ??= new Intl.DateTimeFormat("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: authorTimeZone,
+  });
   return `${dateFormatter.format(d)} at ${timeFormatter.format(d)}`;
 }
 
@@ -52,7 +53,7 @@ export function formatRelativeTime(date: string | Date, now = new Date()) {
   const MONTH = 30 * DAY;
   const YEAR = 365 * DAY;
 
-  const rtf = relativeFormatter;
+  const rtf = (relativeFormatter ??= new Intl.RelativeTimeFormat("en", { numeric: "auto" }));
 
   if (absMs < MINUTE) return rtf.format(Math.round(diffMs / 1_000), "second");
   if (absMs < HOUR) return rtf.format(Math.round(diffMs / MINUTE), "minute");

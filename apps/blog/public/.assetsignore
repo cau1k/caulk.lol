@@ -1,0 +1,2 @@
+# The Worker embeds the build template and fills it with published links.
+/links/index.html

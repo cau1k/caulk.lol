@@ -7,6 +7,7 @@ import alchemy from "alchemy/cloudflare/tanstack-start";
 import mdx from "fumadocs-mdx/vite";
 import { defineConfig } from "vite";
 import { parse } from "yaml";
+import { linksTemplatePlugin } from "./plugins/links.ts";
 import { postAssetsPlugin } from "./plugins/posts";
 
 // Seed every published post/tag explicitly. Link crawling alone can omit a
@@ -53,7 +54,12 @@ const cloudflareWorkersAlias = shouldUseAlchemy
       },
     ];
 
+const linksTemplate = linksTemplatePlugin();
+
 export default defineConfig({
+  define: {
+    __PRERENDER_PATHS__: JSON.stringify([...prerenderPaths]),
+  },
   server: {
     port: 3000,
     allowedHosts: ["arch.catla-justice.ts.net"],
@@ -83,18 +89,24 @@ export default defineConfig({
   plugins: [
     mdx(await import("./source.config")),
     postAssetsPlugin(),
+    linksTemplate.plugin,
     tailwindcss(),
-    ...(shouldUseAlchemy ? [alchemy({ configPath: alchemyConfigPath })] : []),
+    ...(shouldUseAlchemy
+      ? [
+          alchemy({
+            configPath: alchemyConfigPath,
+            config: { main: fileURLToPath(new URL("./src/server.ts", import.meta.url)) },
+          }),
+        ]
+      : []),
     tanstackStart({
-      pages: [...prerenderPaths].map((path) => ({ path })),
+      pages: [...prerenderPaths, "/links"].map((path) => ({ path })),
       prerender: {
         enabled: true,
+        onSuccess: linksTemplate.capture,
         headers: { "x-caulk-prerender": "1" },
         crawlLinks: true,
-        filter: (page) =>
-          !page.path.startsWith("/admin/") &&
-          !page.path.startsWith("/media/") &&
-          page.path !== "/links",
+        filter: (page) => !page.path.startsWith("/admin/") && !page.path.startsWith("/media/"),
       },
     }),
     react(),
