@@ -1,8 +1,8 @@
 import { type RefObject, useEffect, useRef, useState } from "react";
 import type { FooterPlayback } from "./renderer";
 
-/** Load one still frame on approach. The camera keeps its pose between interactions
- * and route changes, and only runs while visible and activated. */
+/** The poster is already visible. Initialize WebGL only when the reader activates
+ * the camera, then keep the same pose across pauses and route changes. */
 export function useFooterScene(ref: RefObject<HTMLDivElement | null>, near: boolean) {
   const controlRef = useRef<HTMLButtonElement>(null);
   const [status, setStatus] = useState<"paused" | "playing" | "unavailable">("paused");
@@ -29,7 +29,7 @@ export function useFooterScene(ref: RefObject<HTMLDivElement | null>, near: bool
         setStatus(play ? "playing" : "paused");
         return;
       }
-      if (!canRender || requested) return;
+      if (!canRender || !engaged || requested) return;
       requested = true;
       void import("./renderer")
         .then(({ loadFooterScene }) => loadFooterScene(surface, controller.signal))

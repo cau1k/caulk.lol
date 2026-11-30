@@ -1,32 +1,40 @@
+@property --emblem-frame {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
 .footer-emblem {
+  position: relative;
   display: block;
   inline-size: 8rem;
   block-size: 8rem;
-  overflow: hidden;
 }
 
-.footer-emblem > span {
+.footer-emblem img {
   display: block;
+  width: 100%;
   height: 100%;
-  background: currentColor;
-  mask: url("/media/aristotle.svg") center / contain no-repeat;
 }
 
-/* Sixteen orthographic views of the beveled SVG, baked by scripts/emblem.py.
-   The first view also supplies a dimensional still for reduced motion. */
-.footer-emblem[data-near] > span {
-  width: 1600%;
-  mask: url("/media/aristotle-turn.webp") left / 100% 100% no-repeat;
-}
-
+/* The compact 8×6 atlas holds 48 poses. Its final step wraps to the same
+   full-face portrait as the standalone still before React removes the atlas. */
 @media (prefers-reduced-motion: no-preference) {
-  .footer-emblem[data-near] > span {
-    animation: footer-emblem-turn 4s steps(16, end) infinite;
+  .footer-emblem[data-turning] img {
+    visibility: hidden;
+  }
+  .footer-emblem > span {
+    position: absolute;
+    inset: 0;
+    background: url("/media/aristotle-turn.webp") 0 0 / 800% 600% no-repeat;
+    background-position-x: calc(mod(var(--emblem-frame), 8) * 100% / 7);
+    background-position-y: calc(mod(round(down, var(--emblem-frame), 8), 48) * 100% / 40);
+    animation: footer-emblem-turn 4s steps(48, end) both;
   }
 }
 
 @keyframes footer-emblem-turn {
   to {
-    transform: translateX(-100%);
+    --emblem-frame: 48;
   }
 }

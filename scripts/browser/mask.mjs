@@ -2,37 +2,45 @@ import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { expect } from "playwright/test";
 
-/** Inspect paint, not just CSS support: WebKit accepts luminance masks but can
- * render their entire rectangle as opaque at particular sizes/densities.
- * https://bugs.webkit.org/show_bug.cgi?id=282530 */
-export async function assertFooterMask(page, origin, repository, name, theme) {
+/** Check actual composited color and transparent sky in both browser engines. */
+export async function assertFooterPoster(page, origin, repository, name, theme) {
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(`${origin}/footer.html?short&theme=${theme}`);
   await page.evaluate(() => document.fonts.ready);
   const artwork = page.locator("#footer-scene");
   await artwork.scrollIntoViewIfNeeded();
-  await expect(artwork).toBeVisible();
-  await artwork.locator("[data-scene-layer]").evaluateAll((layers) =>
-    Promise.all(
-      layers.map(async (layer) => {
-        const image = new Image();
-        image.src = getComputedStyle(layer).maskImage.slice(5, -2);
-        await image.decode();
-      }),
-    ),
-  );
-  // Remove random stars from the paint measurement, leaving real theme colors,
-  // both mask layers and the actual compositing/opacity path unchanged.
+  const poster = artwork.locator("img");
+  await expect(poster).toBeVisible();
+  await poster.evaluate((image) => image.decode());
+  // Clear the random star trails so the page background itself is sampled through the openings.
   await page.locator("canvas").evaluateAll((canvases) => {
-    canvases.forEach((canvas) => {
-      canvas.style.visibility = "hidden";
-    });
+    for (const canvas of canvases) canvas.style.visibility = "hidden";
   });
   const screenshot = await artwork.screenshot({
-    path: resolve(repository, `test-results/footer/mask-${name}-${theme}.png`),
+    path: resolve(repository, `test-results/footer/poster-${name}-${theme}.png`),
   });
-  const paint = await page.evaluate(async (base64) => {
+  const pixels = await sampleScene(page, screenshot);
+  assert.deepEqual(pixels.opening, pixels.sky, "the gap between columns shows the same sky");
+  assert.ok(Math.max(...pixels.sky) - Math.min(...pixels.sky) < 12);
+  assert.ok(
+    theme === "light" ? pixels.sky[0] > 220 : pixels.sky[0] < 60,
+    "the sky matches the page",
+  );
+  assert.ok(
+    Math.max(...pixels.trees) - Math.min(...pixels.trees) > 15,
+    `the grove retains its leaf color: ${pixels.trees}`,
+  );
+  assert.ok(
+    pixels.stone[0] > pixels.stone[2] + 15 && pixels.trees[1] > pixels.trees[0],
+    "warm carved stone and green leaves retain distinct colors",
+  );
+  assert.deepEqual(errors, []);
+}
+
+/** Coordinates are fractions of the 16:9 first frame and stay stable at either export size. */
+export function sampleScene(page, screenshot) {
+  return page.evaluate(async (base64) => {
     const image = new Image();
     image.src = `data:image/png;base64,${base64}`;
     await image.decode();
@@ -41,31 +49,48 @@ export async function assertFooterMask(page, origin, repository, name, theme) {
     canvas.height = image.height;
     const context = canvas.getContext("2d");
     context.drawImage(image, 0, 0);
-    const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
-    const at = (x, y) => {
-      const index =
-        (Math.floor(y * canvas.height) * canvas.width + Math.floor(x * canvas.width)) * 4;
-      return Array.from(data.slice(index, index + 3));
+    function at(x, y) {
+      const pixels = context.getImageData(
+        Math.floor(x * canvas.width),
+        Math.floor(y * canvas.height),
+        1,
+        1,
+      );
+      return Array.from(pixels.data.slice(0, 3));
+    }
+    return {
+      sky: at(0.36, 0.08),
+      opening: at(0.578, 0.42),
+      farOpening: at(0.823, 0.428),
+      stone: at(0.735, 0.27),
+      trees: at(0.486, 0.4),
+      traveler: at(0.364, 0.762),
+      steps: at(0.29, 0.85),
+      terrain: at(0.94, 0.8),
     };
-    const sky = at(0.5, 0.05);
-    // Engraving must have both ink and negative space. This catches an invisible
-    // image as well as a solid green fill, without brittle golden screenshots.
-    let ink = 0;
-    let empty = 0;
-    for (let y = 0.25; y < 0.45; y += 0.002) {
-      for (let x = 0.62; x < 0.86; x += 0.002) {
-        const pixel = at(x, y);
-        if (pixel[1] - pixel[0] > 15) ink++;
-        if (Math.max(...pixel) - Math.min(...pixel) < 10) empty++;
+  }, screenshot.toString("base64"));
+}
+
+/** The decorative sky can overlap links; measure the first visible geometry. */
+export function firstSceneryTop(artwork) {
+  return artwork.locator("img").evaluate(async (image) => {
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = 320;
+    canvas.height = 180;
+    const context = canvas.getContext("2d");
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+    for (let y = 0; y < canvas.height; y++) {
+      let opaque = 0;
+      for (let x = 0; x < canvas.width; x++) {
+        if (data[(y * canvas.width + x) * 4 + 3] > 128) opaque++;
+      }
+      if (opaque >= 3) {
+        const bounds = image.getBoundingClientRect();
+        return bounds.top + (y / canvas.height) * bounds.height;
       }
     }
-    return { sky, ink, empty };
-  }, screenshot.toString("base64"));
-  assert.ok(
-    Math.max(...paint.sky) - Math.min(...paint.sky) < 10,
-    `sky must show the neutral page background, not a green rectangle: ${paint.sky}`,
-  );
-  assert.ok(paint.ink > 100, `the colonnade must contain visible green linework: ${paint.ink}`);
-  assert.ok(paint.empty > 100, `column openings must contain negative space: ${paint.empty}`);
-  assert.deepEqual(errors, []);
+    throw new Error("Footer poster contains no visible geometry");
+  });
 }

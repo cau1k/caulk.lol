@@ -1,16 +1,14 @@
 import assert from "node:assert/strict";
 import { expect } from "playwright/test";
 
-/** Exercise real mask downloads, including the reserved space while decoding. */
+/** Native srcset chooses one poster for the viewport and pixel density. Hold its
+ * response to verify the reserved scene size before any pixels have arrived. */
 export async function assertFooterResolution(page, origin, asset) {
   const requests = [];
-  let release;
-  const waiting = new Promise((resolve) => {
-    release = resolve;
-  });
-  await page.route(/\/media\/roman(?:@2x)?\.webp\?mask=alpha$/, async (route) => {
+  const { promise, resolve: release } = Promise.withResolvers();
+  await page.route(/\/media\/colonnade(?:@2x)?\.webp$/, async (route) => {
     requests.push(new URL(route.request().url()).pathname);
-    await waiting;
+    await promise;
     await route.continue();
   });
   await page.goto(`${origin}/footer.html?theme=dark`);
@@ -20,24 +18,26 @@ export async function assertFooterResolution(page, origin, asset) {
   const reserved = await artwork.boundingBox();
   const documentHeight = await page.evaluate(() => document.documentElement.scrollHeight);
   assert.deepEqual(requests, [], "neither resolution should load before the footer approaches");
-
-  await artwork.scrollIntoViewIfNeeded();
-  await expect.poll(() => requests.length).toBe(1);
-  assert.deepEqual(requests, [`/media/${asset}`], "download only the selected resolution");
-  const before = await artwork.boundingBox();
-  assert.equal(before.width, reserved.width);
-  assert.equal(before.height, reserved.height, "reserve the complete frame before loading");
-  release();
-  const decoded = await artwork.locator('[data-scene-layer="ink"]').evaluate(async (element) => {
-    const image = new Image();
-    image.src = getComputedStyle(element).maskImage.slice(5, -2);
+  try {
+    await artwork.scrollIntoViewIfNeeded();
+    await expect.poll(() => requests.length).toBe(1);
+    assert.deepEqual(requests, [`/media/${asset}`], "only the selected resolution downloads");
+    const pending = await artwork.boundingBox();
+    assert.equal(pending.width, reserved.width);
+    assert.equal(pending.height, reserved.height, "reserve the full frame while the poster loads");
+  } finally {
+    release();
+  }
+  const poster = artwork.locator("img");
+  const decoded = await poster.evaluate(async (image) => {
     await image.decode();
-    return [image.naturalWidth, image.naturalHeight];
+    const bitmap = await createImageBitmap(image);
+    const size = [bitmap.width, bitmap.height];
+    bitmap.close();
+    return size;
   });
-  assert.deepEqual(decoded, asset.includes("@2x") ? [3344, 1882] : [1672, 941]);
-  assert.deepEqual(await artwork.boundingBox(), before, "loading must not shift the artwork");
+  assert.deepEqual(decoded, asset.includes("@2x") ? [3200, 1800] : [1600, 900]);
+  assert.equal((await artwork.boundingBox()).height, reserved.height);
   assert.equal(await page.evaluate(() => document.documentElement.scrollHeight), documentHeight);
-  // Routing disables Chromium's cache; the explicit Image.decode probe can
-  // request the same URL again. It must never fetch the unused resolution.
-  assert.deepEqual([...new Set(requests)], [`/media/${asset}`]);
+  assert.deepEqual(requests, [`/media/${asset}`]);
 }

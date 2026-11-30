@@ -5,11 +5,10 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Keep phones on the smaller engraving. Wide and dense displays get the
-   sharpened 2x export; CSS responds to resizing/zoom without JS listeners.
-   The URL is only consumed when the footer's lazy-load gate opens. */
+/* The renderer appends its canvas after painting the first frame. Until then,
+   including during a slow model download, the same camera pose is already visible. */
 @media (prefers-reduced-motion: no-preference) {
-  #footer-scene:has(canvas) > [data-scene-layer] {
+  #footer-scene:has(canvas) > img {
     visibility: hidden;
   }
 }
@@ -17,20 +16,6 @@
 @media (prefers-reduced-motion: reduce) {
   #footer-scene canvas {
     visibility: hidden;
-  }
-}
-
-.footer-ink {
-  /* Different URLs prevent reuse of the previous opaque luminance exports. */
-  --footer-ink: url("/media/roman.webp?mask=alpha");
-}
-
-@media (min-width: 1673px),
-  (min-width: 1338px) and (min-resolution: 1.25dppx),
-  (min-width: 837px) and (min-resolution: 1.5dppx),
-  (min-width: 558px) and (min-resolution: 2.5dppx) {
-  .footer-ink {
-    --footer-ink: url("/media/roman@2x.webp?mask=alpha");
   }
 }
 

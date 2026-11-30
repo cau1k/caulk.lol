@@ -10,8 +10,8 @@ import { assertShootingStarMotion } from "./motion.mjs";
 import { assertMeteorAppearance } from "./meteor.mjs";
 import { assertFooterResolution } from "./resolution.mjs";
 import { assertFooterEmblem } from "./emblem.mjs";
-import { assertFooterMask } from "./mask.mjs";
-import { assertFooterPlayback, assertPendingTap } from "./scene.mjs";
+import { assertFooterPoster, firstSceneryTop, sampleScene } from "./mask.mjs";
+import { assertFooterPlayback, assertPendingTap, assertPosterHandoff } from "./scene.mjs";
 
 const repository = fileURLToPath(new URL("../../", import.meta.url));
 const blog = resolve(repository, "apps/blog");
@@ -80,31 +80,37 @@ test("a tap while the colonnade downloads starts playback when its model is read
   await assertPendingTap(page, origin);
 });
 
+test("the first interactive frame matches the poster after a brief hover", async (t) => {
+  const page = await browser.newPage({ viewport: { width: 480, height: 640 } });
+  t.after(() => page.close());
+  await assertPosterHandoff(page, origin);
+});
+
 for (const engine of ["chromium", "webkit"]) {
   for (const [width, deviceScaleFactor] of [
     [390, 3],
     [1440, 2],
   ]) {
     for (const theme of ["light", "dark"]) {
-      test(`footer mask paints engraving in ${engine} at ${width}px in ${theme}`, async (t) => {
+      test(`footer paints the colored poster in ${engine} at ${width}px in ${theme}`, async (t) => {
         const page = await (engine === "webkit" ? safari : browser).newPage({
           viewport: { width, height: 1000 },
           deviceScaleFactor,
           reducedMotion: "reduce",
         });
         t.after(() => page.close());
-        await assertFooterMask(page, origin, repository, `${engine}-${width}`, theme);
+        await assertFooterPoster(page, origin, repository, `${engine}-${width}`, theme);
       });
     }
   }
 }
 
 for (const [width, deviceScaleFactor, asset] of [
-  [390, 3, "roman.webp"],
-  [1440, 1, "roman.webp"],
-  [1440, 2, "roman@2x.webp"],
-  [1920, 1, "roman@2x.webp"],
-  [640, 3, "roman@2x.webp"],
+  [390, 3, "colonnade.webp"],
+  [1440, 1, "colonnade.webp"],
+  [1440, 2, "colonnade@2x.webp"],
+  [1920, 1, "colonnade@2x.webp"],
+  [640, 3, "colonnade@2x.webp"],
 ]) {
   test(`footer selects sharp artwork at ${width}px and ${deviceScaleFactor}x density`, async (t) => {
     const page = await browser.newPage({
@@ -144,11 +150,11 @@ for (const width of [320, 390, 640, 1440]) {
       const artworkResponses = [];
       page.on("pageerror", (error) => errors.push(error.message));
       page.on("request", (request) => {
-        if (new URL(request.url()).pathname === "/media/roman.webp")
+        if (new URL(request.url()).pathname === "/media/colonnade.webp")
           artworkRequests.push(request.url());
       });
       page.on("response", (response) => {
-        if (new URL(response.url()).pathname === "/media/roman.webp")
+        if (new URL(response.url()).pathname === "/media/colonnade.webp")
           artworkResponses.push(response);
       });
       await page.goto(`${origin}/footer.html?theme=${theme}`);
@@ -201,23 +207,9 @@ for (const width of [320, 390, 640, 1440]) {
       const artwork = footer.locator("#footer-scene");
       await expect(artwork).toBeVisible();
       await expect.poll(() => artworkResponses.length).toBe(1);
-      assert.ok(artworkResponses[0].ok(), "the mask asset must load successfully");
+      assert.ok(artworkResponses[0].ok(), "the poster must load successfully");
       await artworkResponses[0].finished();
       assert.equal(artworkRequests.length, 1, "the artwork loads once as it enters view");
-      const colors = await artwork.evaluate((element) => {
-        const style = getComputedStyle(element.querySelector('[data-scene-layer="ink"]'));
-        return {
-          mode: style.maskMode,
-          ink: style.backgroundColor,
-          primary: getComputedStyle(element.closest("footer").querySelector('a[href="/"]')).color,
-        };
-      });
-      assert.equal(colors.mode, "alpha", "ink must not depend on WebKit luminance conversion");
-      assert.equal(
-        colors.ink.replace(/\s/g, ""),
-        colors.primary.replace(/\s/g, ""),
-        "ink follows the active theme primary",
-      );
       const bounds = await artwork.boundingBox();
       assert.equal(bounds.x, 0, "the artwork still reaches the viewport edge");
       assert.ok(
@@ -229,8 +221,11 @@ for (const width of [320, 390, 640, 1440]) {
         "the scene must occupy a 16:9 frame",
       );
       const nav = await footer.getByRole("navigation").boundingBox();
-      const inkTop = await firstInkTop(artwork);
-      assert.ok(nav.y + nav.height + 8 < inkTop, "visible ink must remain clear of the links");
+      const sceneryTop = await firstSceneryTop(artwork);
+      assert.ok(
+        nav.y + nav.height + 8 < sceneryTop,
+        "visible scenery must remain clear of the links",
+      );
       const copyright = footer.getByText(/caulk.lol ©/);
       const creditBounds = await copyright.boundingBox();
       assert.ok(
@@ -274,17 +269,9 @@ for (const theme of ["light", "dark"]) {
     await artwork.scrollIntoViewIfNeeded();
     await expect(artwork).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
-    await artwork.locator("[data-scene-layer]").evaluateAll((layers) =>
-      Promise.all(
-        layers.map(async (layer) => {
-          const image = new Image();
-          image.src = getComputedStyle(layer).maskImage.slice(5, -2);
-          await image.decode();
-        }),
-      ),
-    );
+    await artwork.locator("img").evaluate((image) => image.decode());
     // An opaque probe on the real shooting-star canvas makes every transparent
-    // engraving gap obvious, independently of the random star positions.
+    // opening obvious, independently of the random star positions.
     await page
       .locator("canvas")
       .nth(1)
@@ -294,49 +281,13 @@ for (const theme of ["light", "dark"]) {
     const screenshot = await artwork.screenshot({
       path: resolve(repository, `test-results/footer/openings-${theme}.png`),
     });
-    const pixels = await page.evaluate(async (base64) => {
-      const image = new Image();
-      image.src = `data:image/png;base64,${base64}`;
-      await image.decode();
-      const canvas = document.createElement("canvas");
-      canvas.width = image.width;
-      canvas.height = image.height;
-      const context = canvas.getContext("2d");
-      context.drawImage(image, 0, 0);
-      const at = (x, y) =>
-        Array.from(
-          context.getImageData(Math.floor(x * image.width), Math.floor(y * image.height), 1, 1)
-            .data,
-        );
-      return {
-        sky: at(0.5, 0.05),
-        columns: [
-          at(1095 / 1672, 330 / 941),
-          at(1128 / 1672, 330 / 941),
-          at(1170 / 1672, 320 / 941),
-          at(1208 / 1672, 330 / 941),
-          at(1255 / 1672, 310 / 941),
-          at(1310 / 1672, 280 / 941),
-          at(1370 / 1672, 265 / 941),
-        ],
-        branches: at(803 / 1672, 456 / 941),
-        vegetation: at(700 / 1672, 510 / 941),
-        steps: at(565 / 1672, 820 / 941),
-        terrain: at(850 / 1672, 700 / 941),
-      };
-    }, screenshot.toString("base64"));
-    assert.deepEqual(pixels.sky, [255, 0, 255, 255], "open sky keeps the stars visible");
-    for (const pixel of pixels.columns) {
-      assert.ok(
-        pixel[0] > 240 && pixel[1] < 20 && pixel[2] > 240,
-        `open space between columns must reveal shooting stars: ${pixel}`,
-      );
+    const pixels = await sampleScene(page, screenshot);
+    for (const opening of ["sky", "opening", "farOpening"]) {
+      assert.deepEqual(pixels[opening], [255, 0, 255], `${opening} must reveal the shooting stars`);
     }
-    for (const surface of ["branches", "vegetation", "steps", "terrain"]) {
-      assert.ok(
-        pixels[surface][1] >= pixels[surface][0] - 4,
-        `shooting-star color leaked through ${surface}: ${pixels[surface]}`,
-      );
+    for (const surface of ["stone", "trees", "traveler", "steps", "terrain"]) {
+      const [red, green, blue] = pixels[surface];
+      assert.ok(red < 235 || green > 35 || blue < 235, `stars leaked through ${surface}`);
     }
   });
 
@@ -394,8 +345,8 @@ for (const theme of ["light", "dark"]) {
     const footer = page.getByRole("contentinfo");
     const artwork = footer.locator("#footer-scene");
     await expect(artwork).toBeVisible();
-    const inkTop = await firstInkTop(artwork);
-    const visibleHeight = page.viewportSize().height - inkTop;
+    const sceneryTop = await firstSceneryTop(artwork);
+    const visibleHeight = page.viewportSize().height - sceneryTop;
     assert.ok(
       visibleHeight >= 24 && visibleHeight <= 180,
       `only a little scenery should appear without scrolling; found ${visibleHeight.toFixed(1)}px`,
@@ -406,36 +357,6 @@ for (const theme of ["light", "dark"]) {
       "copyright stays at the page bottom",
     );
     await page.screenshot({ path: resolve(repository, `test-results/footer/fold-${theme}.png`) });
-  });
-}
-
-/** Measure visible engraving, not the mask box's transparent sky. Ignore isolated
- * compression specks by requiring at least 16 bright pixels in a source row. */
-async function firstInkTop(artwork) {
-  return artwork.evaluate(async (element) => {
-    const image = new Image();
-    image.src = getComputedStyle(element.querySelector('[data-scene-layer="ink"]')).maskImage.slice(
-      5,
-      -2,
-    );
-    await image.decode();
-    const canvas = document.createElement("canvas");
-    canvas.width = image.naturalWidth;
-    canvas.height = image.naturalHeight;
-    const context = canvas.getContext("2d");
-    if (!context) throw new Error("Missing mask measurement context");
-    context.drawImage(image, 0, 0);
-    const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
-    const row = Array.from({ length: canvas.height }, (_, y) => y).find((y) => {
-      let ink = 0;
-      for (let x = 0; x < canvas.width; x++) {
-        if (data[(y * canvas.width + x) * 4 + 3] > 128) ink++;
-      }
-      return ink >= 16;
-    });
-    if (row === undefined) throw new Error("Mask contains no visible engraving");
-    const bounds = element.getBoundingClientRect();
-    return bounds.top + (row / canvas.height) * bounds.height;
   });
 }
 
@@ -497,8 +418,10 @@ async function assertColophonContrast(copyright) {
   });
 }
 
-test("the footer home mark turns in discrete steps and holds a pose for reduced motion", async (t) => {
-  const page = await browser.newPage();
-  t.after(() => page.close());
-  await assertFooterEmblem(page, origin);
-});
+for (const engine of ["chromium", "webkit"]) {
+  test(`the home mark turns once and settles on its silver profile in ${engine}`, async (t) => {
+    const page = await (engine === "webkit" ? safari : browser).newPage();
+    t.after(() => page.close());
+    await assertFooterEmblem(page, origin);
+  });
+}

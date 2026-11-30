@@ -19,20 +19,24 @@ export async function assertFooterPlayback(page, origin, touch = false) {
   assert.equal(models.length, 0);
   const artwork = page.locator("#footer-scene");
   await artwork.scrollIntoViewIfNeeded();
+  const poster = artwork.locator("img");
+  await expect(poster).toBeVisible({ timeout: 3000 });
+  await poster.evaluate((image) => image.decode());
+  assert.equal(models.length, 0, "reading the footer only loads its colored still");
   const canvas = artwork.locator("canvas");
-  await expect(canvas).toBeVisible({ timeout: 30000 });
-  await page.evaluate(() => document.fonts.ready);
-  await assertStill(canvas);
+  await expect(canvas).toHaveCount(0);
   const control = artwork.getByRole("button", { name: "Animate colonnade" });
   await expect(control).toHaveAttribute("aria-pressed", "false");
+  if (touch) await control.tap();
+  else await control.hover();
+  await expect(canvas).toBeVisible({ timeout: 30000 });
+  await expect(poster).toBeHidden();
   const original = await canvas.evaluateHandle((element) => {
     // Keep the independently moving stars behind this transparent canvas out of the comparison.
     element.style.background = "#161616";
     return element;
   });
   const first = await canvas.evaluate((element) => element.sceneClears);
-  if (touch) await control.tap();
-  else await control.hover();
   await expect(control).toHaveAttribute("aria-pressed", "true");
   await expect
     .poll(() => canvas.evaluate((el) => el.sceneClears), { timeout: 30000 })
@@ -62,6 +66,9 @@ export async function assertFooterPlayback(page, origin, touch = false) {
   assert.ok(await canvas.evaluate((element, before) => element === before, original));
   await original.dispose();
   assert.equal(models.length, 1);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(poster).toBeVisible();
+  await expect(canvas).toBeHidden();
   await expect(page.getByRole("link", { name: "Watch camera loop" })).toHaveAttribute(
     "href",
     "/media/colonnade.mp4",
@@ -80,10 +87,72 @@ export async function assertPendingTap(page, origin) {
   const control = artwork.getByRole("button", { name: "Animate colonnade" });
   try {
     await control.tap();
+    const poster = artwork.locator("img");
+    await expect(poster).toBeVisible();
+    await poster.evaluate((image) => image.decode());
+    await expect(artwork.locator("canvas")).toHaveCount(0);
   } finally {
     release();
   }
   await expect(control).toHaveAttribute("aria-pressed", "true", { timeout: 30000 });
+}
+
+/** A quick hover can end before the model arrives. Its first, paused frame
+ * should replace the poster in the same pose and with the same material colors. */
+export async function assertPosterHandoff(page, origin) {
+  const { promise, resolve: release } = Promise.withResolvers();
+  await page.route("**/media/colonnade.glb", async (route) => {
+    await promise;
+    await route.continue();
+  });
+  await page.goto(`${origin}/footer.html`);
+  const artwork = page.locator("#footer-scene");
+  await artwork.scrollIntoViewIfNeeded();
+  await artwork.locator("img").evaluate((image) => image.decode());
+  // An opaque background isolates the two images from the moving star field.
+  await artwork.evaluate((element) => {
+    element.style.background = "#283142";
+  });
+  const before = await artwork.screenshot();
+  const control = artwork.getByRole("button", { name: "Animate colonnade" });
+  try {
+    const requested = page.waitForRequest("**/media/colonnade.glb");
+    await control.hover();
+    await requested;
+    await page.mouse.move(-1, -1);
+  } finally {
+    release();
+  }
+  await expect(artwork.locator("canvas")).toBeVisible({ timeout: 30000 });
+  await expect(control).toHaveAttribute("aria-pressed", "false");
+  const after = await artwork.screenshot();
+  const difference = await page.evaluate(
+    async (frames) => {
+      // Compare downsampled frames to tolerate antialiasing and WebP compression.
+      const [poster, canvas] = await Promise.all(
+        frames.map(async (frame) => {
+          const image = new Image();
+          image.src = `data:image/png;base64,${frame}`;
+          await image.decode();
+          const sample = document.createElement("canvas");
+          sample.width = 64;
+          sample.height = 36;
+          const ctx = sample.getContext("2d");
+          ctx.drawImage(image, 0, 0, 64, 36);
+          // Outline, text overlays, and empty sky are outside this central landscape band.
+          return ctx.getImageData(0, 8, 64, 21).data;
+        }),
+      );
+      let sum = 0;
+      for (let i = 0; i < poster.length; i++) sum += Math.abs(poster[i] - canvas[i]);
+      return sum / (poster.length * 0.75);
+    },
+    [before, after].map((frame) => frame.toString("base64")),
+  );
+  assert.ok(
+    difference < 9,
+    `poster and initial GPU frame differ by ${difference.toFixed(1)} RGB levels`,
+  );
 }
 
 async function assertStill(canvas) {

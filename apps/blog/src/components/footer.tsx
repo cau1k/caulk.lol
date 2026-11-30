@@ -3,8 +3,8 @@
 import { Link } from "@tanstack/react-router";
 import { Pause, Play } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import "./footer/emblem.css";
 import { usePageTiming } from "@/lib/use-page-timing";
+import { FooterEmblem } from "./footer/emblem";
 import { useFooterScene } from "./footer/scene";
 
 const siteLinks = [
@@ -110,43 +110,31 @@ export function Footer() {
               aria-label="caulk.lol"
               className="inline-flex text-primary scale-x-[-1] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
             >
-              <span
-                className="footer-emblem"
-                aria-hidden="true"
-                data-near={loadArtwork || undefined}
-              >
-                <span />
-              </span>
+              <FooterEmblem near={loadArtwork} />
             </Link>
           </div>
         </div>
       </div>
 
-      {/* The foreground stays solid except for the main colonnade openings.
-          Foliage, stairs, and terrain hide shooting stars completely.
-          The separate alpha mask supplies theme-colored ink above it. Its
-          transparency is baked in to avoid WebKit's luminance-mask paint bug.
-          Overlap the empty sky with the intro so the scenery peeks above the
-          homepage fold. The overlap scales with the full-width 16:9 mask;
-          visible ink still starts below the links at every breakpoint.
-          Raise only the scenery above shooting stars (z-45). Keep the footer
-          transparent and unisolated so its sky still shows the star field. */}
+      {/* Reserve the entire frame before loading. Both the still and the interactive
+          camera have transparent skies so the site's shooting stars show through. */}
       <div
         id="footer-scene"
         ref={artworkRef}
         className="pointer-events-none relative z-50 -mt-[6vw] aspect-video w-full"
         style={{ visibility: loadArtwork ? "visible" : "hidden" }}
       >
-        <div
-          data-scene-layer="silhouette"
-          className="absolute inset-0 bg-background [mask-mode:alpha] [mask-size:100%_100%] [mask-repeat:no-repeat]"
-          style={{ maskImage: loadArtwork ? 'url("/media/roman.svg")' : "none" }}
-        />
-        <div
-          data-scene-layer="ink"
-          className="footer-ink absolute inset-0 bg-primary [mask-mode:alpha] [mask-size:100%_100%] [mask-repeat:no-repeat] dark:opacity-70"
-          style={{ maskImage: loadArtwork ? "var(--footer-ink)" : "none" }}
-        />
+        {loadArtwork && (
+          <img
+            alt=""
+            width={1600}
+            height={900}
+            sizes="100vw"
+            srcSet="/media/colonnade.webp 1600w, /media/colonnade@2x.webp 3200w"
+            src="/media/colonnade.webp"
+            className="absolute inset-0 size-full"
+          />
+        )}
         {/* The sky overlaps the footer links. Start hit testing below that overlap. */}
         <button
           ref={controlRef}
