@@ -68,6 +68,24 @@ test("every surface of the Blender footer exports with a mapped, embedded textur
   }
 });
 
+test("the tread inlay ships as textured marble geometry", async () => {
+  const { gltf } = await readTerrace();
+  const paving = gltf.nodes.find((node) => node.name === "Opus sectile stair paving");
+  assert.ok(paving, "the camera should see inlaid stone on the steps");
+  const indices = new Set();
+  function collect(node) {
+    for (const primitive of gltf.meshes[node.mesh]?.primitives ?? []) {
+      indices.add(primitive.material);
+    }
+    for (const child of node.children ?? []) collect(gltf.nodes[child]);
+  }
+  collect(paving);
+  const stones = new Set([...indices].map((index) => gltf.materials[index].name));
+  for (const stone of ["Verde antico", "Porphyry", "Ivory tesserae"]) {
+    assert.ok(stones.has(stone), `missing ${stone} in the exported stair inlay`);
+  }
+});
+
 test("the footer silhouette is generated from the current engraving", async () => {
   const source = await readFile(new URL("../public/media/roman.webp", import.meta.url));
   const silhouette = await readFile(new URL("../public/media/roman.svg", import.meta.url), "utf8");

@@ -33,8 +33,11 @@ export async function loadFooterScene(
   signal.throwIfAborted();
   const [camera] = model.cameras;
   const [clip] = model.animations;
+  const { scene } = model;
+  const sunlight = scene.getObjectByProperty("isDirectionalLight", true);
   if (!(camera instanceof PerspectiveCamera) || !clip)
     throw new Error("Missing animated footer camera");
+  if (!(sunlight instanceof DirectionalLight)) throw new Error("Missing terrace sunlight");
 
   const renderer = new WebGLRenderer({
     alpha: true,
@@ -46,8 +49,23 @@ export async function loadFooterScene(
   renderer.shadowMap.type = PCFShadowMap;
   renderer.domElement.className = "absolute inset-0 size-full";
   renderer.domElement.setAttribute("aria-hidden", "true");
-  const { scene } = model;
-  scene.add(new HemisphereLight(0xe0eaff, 0x94816d, 1.35));
+  // The glTF loader parents the sun's target to the light. Reparent it before
+  // aiming across the stairs so that the carved undersides cast distinct shadows.
+  scene.add(sunlight.target);
+  sunlight.target.position.set(1, 4, -10);
+  sunlight.position.set(-16, 21, -2);
+  sunlight.intensity = 3.55;
+  sunlight.castShadow = true;
+  Object.assign(sunlight.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, far: 100 });
+  sunlight.shadow.camera.updateProjectionMatrix();
+  sunlight.shadow.mapSize.set(1024, 1024);
+  sunlight.shadow.normalBias = 0.035;
+
+  // Cool reflected skylight picks out the far edge of the foliage and statuary.
+  const rim = new DirectionalLight(0xb7decf, 0.62);
+  rim.position.set(12, 12, -15);
+  rim.target.position.set(0, 4, -6);
+  scene.add(rim, rim.target, new HemisphereLight(0xe0eaff, 0x94816d, 0.8));
   const textures = new Set<Texture>();
   scene.traverse((object) => {
     if (object instanceof Mesh) {
@@ -59,17 +77,6 @@ export async function loadFooterScene(
         if (material.map) textures.add(material.map);
         if (material.normalMap) textures.add(material.normalMap);
       }
-    }
-    if (object instanceof DirectionalLight) {
-      // glTF stores the sun in physical units. Expose the stone for daylight
-      // and move its orthographic shadow volume over the terrace.
-      object.intensity = 2.3;
-      object.position.set(-14, 25, 4);
-      object.castShadow = true;
-      Object.assign(object.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, far: 100 });
-      object.shadow.camera.updateProjectionMatrix();
-      object.shadow.mapSize.set(1024, 1024);
-      object.shadow.normalBias = 0.035;
     }
   });
   // Preserve the etched stone grain when a stair tread recedes into the distance.

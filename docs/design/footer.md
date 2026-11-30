@@ -1,5 +1,25 @@
 # Illustrated footer
 
+## Interactive terrace
+
+The public footer uses the camera and traveler from `apps/blog/scripts/assets/colonnade.blend`.
+The stills, live WebGL scene, and 30-second film share the lighting and green color grade in
+`apps/blog/src/components/footer/renderer.ts`. The engraving below is the composition reference.
+
+To rebuild the terrace from the editable Blender scene, run both commands from the repository root.
+Blender exports the authored meshes and animation, then `gltfpack` compresses the GLB.
+The second command bakes both transparent WebPs and the MP4 using Chromium and FFmpeg.
+
+```sh
+blender -b apps/blog/scripts/assets/colonnade.blend --python-exit-code 1 --python apps/blog/scripts/terrace.py
+pnpm exec node apps/blog/scripts/terrace.mjs
+```
+
+Set `GLTFPACK` to the executable path when it is outside `PATH`. Set `PERF_CHROMIUM`
+to use a system Chromium installation.
+
+## Original engraved footer
+
 The layout follows the supplied reference's generous spacing and full-width
 artwork. Three navigation columns precede the Aristotle mark, with a quiet
 colophon over the drawing. Layout, color, and typography use the existing
