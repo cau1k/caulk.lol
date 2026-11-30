@@ -28,6 +28,10 @@ export async function assertFooterPoster(page, origin, repository, name, theme) 
     "the sky matches the page",
   );
   assert.ok(
+    Math.abs(pixels.roofFigure[1] - pixels.sky[1]) > 25,
+    "the central roof statue is visible against the sky at this viewport size",
+  );
+  assert.ok(
     Math.max(...pixels.trees) - Math.min(...pixels.trees) > 15,
     `the grove retains its leaf color: ${pixels.trees}`,
   );
@@ -60,6 +64,7 @@ export function sampleScene(page, screenshot) {
     }
     return {
       sky: at(0.36, 0.08),
+      roofFigure: at(0.731, 0.195),
       opening: at(0.578, 0.42),
       farOpening: at(0.823, 0.428),
       stone: at(0.735, 0.27),
