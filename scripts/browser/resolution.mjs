@@ -16,7 +16,7 @@ export async function assertFooterResolution(page, origin, asset) {
   await page.goto(`${origin}/footer.html?theme=dark`);
   await page.getByRole("contentinfo").waitFor();
   await page.evaluate(() => document.fonts.ready);
-  const artwork = page.locator('footer > div[aria-hidden="true"]');
+  const artwork = page.locator("#footer-scene");
   const reserved = await artwork.boundingBox();
   const documentHeight = await page.evaluate(() => document.documentElement.scrollHeight);
   assert.deepEqual(requests, [], "neither resolution should load before the footer approaches");

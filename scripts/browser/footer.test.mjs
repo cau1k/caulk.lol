@@ -9,7 +9,9 @@ import { expect } from "playwright/test";
 import { assertShootingStarMotion } from "./motion.mjs";
 import { assertMeteorAppearance } from "./meteor.mjs";
 import { assertFooterResolution } from "./resolution.mjs";
+import { assertFooterEmblem } from "./emblem.mjs";
 import { assertFooterMask } from "./mask.mjs";
+import { assertFooterPlayback, assertPendingTap } from "./scene.mjs";
 
 const repository = fileURLToPath(new URL("../../", import.meta.url));
 const blog = resolve(repository, "apps/blog");
@@ -59,40 +61,23 @@ after(async () => {
   await server?.close();
 });
 
-test("the footer loads its 3D model on approach and plays the camera animation", async (t) => {
-  const page = await browser.newPage({ viewport: { width: 480, height: 640 } });
+for (const touch of [false, true]) {
+  const input = touch ? "a tap" : "hover or keyboard activation";
+  test(`the colonnade pauses in place until ${input}`, async (t) => {
+    const page = await browser.newPage({
+      hasTouch: touch,
+      isMobile: touch,
+      viewport: { width: 480, height: 640 },
+    });
+    t.after(() => page.close());
+    await assertFooterPlayback(page, origin, touch);
+  });
+}
+
+test("a tap while the colonnade downloads starts playback when its model is ready", async (t) => {
+  const page = await browser.newPage({ hasTouch: true, viewport: { width: 390, height: 844 } });
   t.after(() => page.close());
-  const models = [];
-  page.on("request", (request) => {
-    if (new URL(request.url()).pathname.endsWith(".glb")) models.push(request.url());
-  });
-  await page.goto(`${origin}/footer.html`);
-  await page.getByRole("contentinfo").waitFor();
-  assert.equal(models.length, 0);
-  const artwork = page.locator("#footer-scene");
-  await artwork.scrollIntoViewIfNeeded({ timeout: 3000 });
-  const canvas = artwork.locator("canvas");
-  await expect(canvas).toBeVisible({ timeout: 15000 });
-  // Isolate motion in the model from the site's stars behind its clear sky.
-  const original = await canvas.evaluateHandle((element) => {
-    element.style.background = "#161616";
-    return element;
-  });
-  const first = await canvas.screenshot();
-  // The CI runner rasterizes WebGL in software while the other browser suites run.
-  await expect
-    .poll(async () => !(await canvas.screenshot()).equals(first), { timeout: 30000 })
-    .toBe(true);
-  const about = page.getByRole("link", { name: "About", exact: true });
-  await about.click();
-  await expect(about).toHaveAttribute("aria-current", "page");
-  assert.ok(await canvas.evaluate((element, before) => element === before, original));
-  await original.dispose();
-  assert.equal(models.length, 1);
-  await expect(page.getByRole("link", { name: "Watch camera loop" })).toHaveAttribute(
-    "href",
-    "/media/colonnade.mp4",
-  );
+  await assertPendingTap(page, origin);
 });
 
 for (const engine of ["chromium", "webkit"]) {
@@ -213,7 +198,7 @@ for (const width of [320, 390, 640, 1440]) {
         "footer must not scroll horizontally",
       );
 
-      const artwork = footer.locator(':scope > div[aria-hidden="true"]');
+      const artwork = footer.locator("#footer-scene");
       await expect(artwork).toBeVisible();
       await expect.poll(() => artworkResponses.length).toBe(1);
       assert.ok(artworkResponses[0].ok(), "the mask asset must load successfully");
@@ -285,7 +270,7 @@ for (const theme of ["light", "dark"]) {
     });
     t.after(() => page.close());
     await page.goto(`${origin}/footer.html?short&theme=${theme}`);
-    const artwork = page.locator('footer > div[aria-hidden="true"]');
+    const artwork = page.locator("#footer-scene");
     await artwork.scrollIntoViewIfNeeded();
     await expect(artwork).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
@@ -370,7 +355,7 @@ for (const theme of ["light", "dark"]) {
       "rgba(0, 0, 0, 0)",
       "the footer must leave the background star field visible",
     );
-    const artwork = footer.locator(':scope > div[aria-hidden="true"]');
+    const artwork = footer.locator("#footer-scene");
     await artwork.scrollIntoViewIfNeeded();
     await expect(artwork).toBeVisible();
     const canvases = page.locator("canvas");
@@ -407,7 +392,7 @@ for (const theme of ["light", "dark"]) {
     await page.goto(`${origin}/footer.html?short&theme=${theme}`);
     await page.evaluate(() => document.fonts.ready);
     const footer = page.getByRole("contentinfo");
-    const artwork = footer.locator(':scope > div[aria-hidden="true"]');
+    const artwork = footer.locator("#footer-scene");
     await expect(artwork).toBeVisible();
     const inkTop = await firstInkTop(artwork);
     const visibleHeight = page.viewportSize().height - inkTop;
@@ -511,3 +496,9 @@ async function assertColophonContrast(copyright) {
     assert.ok(ratio >= 4.5, `colophon contrast ${ratio.toFixed(2)} must meet 4.5:1`);
   });
 }
+
+test("the footer home mark turns in discrete steps and holds a pose for reduced motion", async (t) => {
+  const page = await browser.newPage();
+  t.after(() => page.close());
+  await assertFooterEmblem(page, origin);
+});

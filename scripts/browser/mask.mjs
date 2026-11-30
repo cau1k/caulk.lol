@@ -10,7 +10,7 @@ export async function assertFooterMask(page, origin, repository, name, theme) {
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(`${origin}/footer.html?short&theme=${theme}`);
   await page.evaluate(() => document.fonts.ready);
-  const artwork = page.locator('footer > div[aria-hidden="true"]');
+  const artwork = page.locator("#footer-scene");
   await artwork.scrollIntoViewIfNeeded();
   await expect(artwork).toBeVisible();
   await artwork.locator("[data-scene-layer]").evaluateAll((layers) =>

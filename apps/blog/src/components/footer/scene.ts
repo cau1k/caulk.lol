@@ -1,23 +1,35 @@
-import { type RefObject, useEffect } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 import type { FooterPlayback } from "./renderer";
 
-/** The root footer stays mounted as routes change. Keep its camera alive and
- * stop its clock whenever the artwork is offscreen or the tab is hidden. */
+/** Load one still frame on approach. The camera keeps its pose between interactions
+ * and route changes, and only runs while visible and activated. */
 export function useFooterScene(ref: RefObject<HTMLDivElement | null>, near: boolean) {
+  const controlRef = useRef<HTMLButtonElement>(null);
+  const [status, setStatus] = useState<"paused" | "playing" | "unavailable">("paused");
   useEffect(() => {
     const host = ref.current;
-    if (import.meta.env.SSR || !near || !host) return;
+    const control = controlRef.current;
+    if (import.meta.env.SSR || !near || !host || !control) return;
     const surface = host;
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     const controller = new AbortController();
+    const { signal } = controller;
     let visible = false;
     let requested = false;
+    // A deep link can place the artwork under a stationary mouse before hydration.
+    let engaged = matchMedia("(hover: hover)").matches && control.matches(":hover");
+    let pointerType = "";
     let playback: FooterPlayback | undefined;
 
     function sync() {
-      const play = visible && !document.hidden && !motion.matches;
-      if (playback) return playback.setPlaying(play);
-      if (!play || requested) return;
+      const canRender = visible && !document.hidden && !motion.matches;
+      if (playback) {
+        const play = canRender && engaged;
+        playback.setPlaying(play);
+        setStatus(play ? "playing" : "paused");
+        return;
+      }
+      if (!canRender || requested) return;
       requested = true;
       void import("./renderer")
         .then(({ loadFooterScene }) => loadFooterScene(surface, controller.signal))
@@ -27,7 +39,9 @@ export function useFooterScene(ref: RefObject<HTMLDivElement | null>, near: bool
           sync();
         })
         .catch((error: unknown) => {
-          if (!controller.signal.aborted) console.error("Loading the Blender footer failed", error);
+          if (signal.aborted) return;
+          setStatus("unavailable");
+          console.error("Loading the Blender footer failed", error);
         });
     }
 
@@ -36,14 +50,48 @@ export function useFooterScene(ref: RefObject<HTMLDivElement | null>, near: bool
       sync();
     });
     observer.observe(surface);
-    document.addEventListener("visibilitychange", sync);
-    motion.addEventListener("change", sync);
+    function engage(value: boolean) {
+      engaged = value;
+      sync();
+    }
+    control.addEventListener(
+      "pointerenter",
+      (event) => {
+        if (event.pointerType === "mouse") engage(true);
+      },
+      { signal },
+    );
+    control.addEventListener(
+      "pointerleave",
+      (event) => {
+        if (event.pointerType === "mouse") engage(false);
+      },
+      { signal },
+    );
+    // Touch also dispatches a compatibility click. Toggle once, on click, so a
+    // swipe can scroll the page without starting the camera. Keyboard clicks have detail 0.
+    control.addEventListener(
+      "pointerdown",
+      (event) => {
+        pointerType = event.pointerType;
+      },
+      { signal },
+    );
+    control.addEventListener(
+      "click",
+      (event) => {
+        if (event.detail === 0 || pointerType !== "mouse") engage(!engaged);
+      },
+      { signal },
+    );
+    control.addEventListener("blur", () => engage(false), { signal });
+    document.addEventListener("visibilitychange", sync, { signal });
+    motion.addEventListener("change", sync, { signal });
     return () => {
       controller.abort();
       playback?.dispose();
       observer.disconnect();
-      document.removeEventListener("visibilitychange", sync);
-      motion.removeEventListener("change", sync);
     };
   }, [near, ref]);
+  return { controlRef, status };
 }

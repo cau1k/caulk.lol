@@ -1,8 +1,9 @@
 "use client";
 
 import { Link } from "@tanstack/react-router";
+import { Pause, Play } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Logo } from "@/components/logo";
+import "./footer/emblem.css";
 import { usePageTiming } from "@/lib/use-page-timing";
 import { useFooterScene } from "./footer/scene";
 
@@ -28,7 +29,7 @@ export function Footer() {
   const timing = usePageTiming();
   const artworkRef = useRef<HTMLDivElement>(null);
   const [loadArtwork, setLoadArtwork] = useState(false);
-  useFooterScene(artworkRef, loadArtwork);
+  const { controlRef, status } = useFooterScene(artworkRef, loadArtwork);
 
   useEffect(() => {
     if (!artworkRef.current) return;
@@ -106,9 +107,16 @@ export function Footer() {
           <div className="max-w-xs">
             <Link
               to="/"
+              aria-label="caulk.lol"
               className="inline-flex text-primary scale-x-[-1] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
             >
-              <Logo variant="icon" size={128} />
+              <span
+                className="footer-emblem"
+                aria-hidden="true"
+                data-near={loadArtwork || undefined}
+              >
+                <span />
+              </span>
             </Link>
           </div>
         </div>
@@ -126,7 +134,6 @@ export function Footer() {
       <div
         id="footer-scene"
         ref={artworkRef}
-        aria-hidden="true"
         className="pointer-events-none relative z-50 -mt-[6vw] aspect-video w-full"
         style={{ visibility: loadArtwork ? "visible" : "hidden" }}
       >
@@ -140,6 +147,23 @@ export function Footer() {
           className="footer-ink absolute inset-0 bg-primary [mask-mode:alpha] [mask-size:100%_100%] [mask-repeat:no-repeat] dark:opacity-70"
           style={{ maskImage: loadArtwork ? "var(--footer-ink)" : "none" }}
         />
+        {/* The sky overlaps the footer links. Start hit testing below that overlap. */}
+        <button
+          ref={controlRef}
+          type="button"
+          aria-label="Animate colonnade"
+          aria-pressed={status === "playing"}
+          hidden={status === "unavailable"}
+          className="group pointer-events-auto absolute inset-x-0 top-[6vw] bottom-0 z-10 cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary motion-reduce:hidden"
+        >
+          <span className="absolute top-2 right-4 grid size-8 place-items-center rounded-full border border-foreground/30 bg-background/85 text-foreground opacity-0 group-focus-visible:opacity-100 [@media(hover:none)]:opacity-100">
+            {status === "playing" ? (
+              <Pause size={14} aria-hidden="true" />
+            ) : (
+              <Play size={14} aria-hidden="true" />
+            )}
+          </span>
+        </button>
       </div>
       {/* Separate backings protect text contrast without hiding the scenery
           between them. Translucent theme-colored shadows soften each edge. */}

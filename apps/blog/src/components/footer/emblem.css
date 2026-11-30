@@ -1,0 +1,32 @@
+.footer-emblem {
+  display: block;
+  inline-size: 8rem;
+  block-size: 8rem;
+  overflow: hidden;
+}
+
+.footer-emblem > span {
+  display: block;
+  height: 100%;
+  background: currentColor;
+  mask: url("/media/aristotle.svg") center / contain no-repeat;
+}
+
+/* Sixteen orthographic views of the beveled SVG, baked by scripts/emblem.py.
+   The first view also supplies a dimensional still for reduced motion. */
+.footer-emblem[data-near] > span {
+  width: 1600%;
+  mask: url("/media/aristotle-turn.webp") left / 100% 100% no-repeat;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .footer-emblem[data-near] > span {
+    animation: footer-emblem-turn 4s steps(16, end) infinite;
+  }
+}
+
+@keyframes footer-emblem-turn {
+  to {
+    transform: translateX(-100%);
+  }
+}
