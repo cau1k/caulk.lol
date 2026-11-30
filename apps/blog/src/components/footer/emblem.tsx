@@ -1,19 +1,19 @@
 import { Link } from "@tanstack/react-router";
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import "./emblem.css";
 
 const turn = 4000;
 const cycle = turn + 2000;
 
 /** A drag and the automatic loop share a single playhead, including the face-on rest. */
-export function FooterEmblem({ near }: { near: boolean }) {
+export function FooterEmblem() {
   const linkRef = useRef<HTMLAnchorElement>(null);
   const framesRef = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const link = linkRef.current;
     const frames = framesRef.current;
-    if (near && link && frames) return mountTurntable(link, frames);
-  }, [near]);
+    if (link && frames) return mountTurntable(link, frames);
+  }, []);
   return (
     <Link
       to="/"

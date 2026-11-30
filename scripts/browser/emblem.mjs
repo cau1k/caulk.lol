@@ -77,6 +77,14 @@ export async function assertFooterEmblem(page, origin) {
   page.on("request", (request) => {
     if (request.url().endsWith("aristotle-turn.webp")) requests.push(request.url());
   });
+  // The portrait sits above the colonnade. It must accept the first drag before
+  // the neighboring scene's lazy-load observer reports an intersection.
+  await page.addInitScript(() => {
+    const observe = IntersectionObserver.prototype.observe;
+    IntersectionObserver.prototype.observe = function (element) {
+      if (element.id !== "footer-scene") observe.call(this, element);
+    };
+  });
   await page.reload();
   await home.scrollIntoViewIfNeeded();
   const portrait = home.locator("img");
@@ -84,11 +92,10 @@ export async function assertFooterEmblem(page, origin) {
   await expect(portrait).toBeVisible();
   await assertEmeraldPortrait(portrait);
   assert.deepEqual(requests, [], "the reduced-motion portrait uses no atlas until a drag");
-  const box = await home.boundingBox();
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(box.x + box.width * 0.75, box.y + box.height / 2);
-  await page.mouse.up();
+  await home.dragTo(home, {
+    sourcePosition: { x: width / 2, y: height / 2 },
+    targetPosition: { x: (width * 3) / 4, y: height / 2 },
+  });
   await expect.poll(pose).toBe(6);
   await expect.poll(() => layer.evaluate((el) => el.getAnimations()[0].playState)).toBe("paused");
   await expect(layer).toBeVisible();

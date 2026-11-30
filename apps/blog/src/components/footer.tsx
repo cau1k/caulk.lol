@@ -105,7 +105,7 @@ export function Footer() {
             </div>
           </nav>
           <div className="max-w-xs">
-            <FooterEmblem near={loadArtwork} />
+            <FooterEmblem />
           </div>
         </div>
       </div>
