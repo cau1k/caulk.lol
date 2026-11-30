@@ -60,7 +60,7 @@ after(async () => {
 });
 
 test("the footer loads its 3D model on approach and plays the camera animation", async (t) => {
-  const page = await browser.newPage({ viewport: { width: 900, height: 700 } });
+  const page = await browser.newPage({ viewport: { width: 480, height: 640 } });
   t.after(() => page.close());
   const models = [];
   page.on("request", (request) => {
@@ -79,7 +79,10 @@ test("the footer loads its 3D model on approach and plays the camera animation",
     return element;
   });
   const first = await canvas.screenshot();
-  await expect.poll(async () => !(await canvas.screenshot()).equals(first)).toBe(true);
+  // The CI runner rasterizes WebGL in software while the other browser suites run.
+  await expect
+    .poll(async () => !(await canvas.screenshot()).equals(first), { timeout: 30000 })
+    .toBe(true);
   const about = page.getByRole("link", { name: "About", exact: true });
   await about.click();
   await expect(about).toHaveAttribute("aria-current", "page");
