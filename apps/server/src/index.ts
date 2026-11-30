@@ -8,6 +8,7 @@ import { evlog, type EvlogVariables } from "evlog/hono";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 
+import { documentsApi } from "./documents";
 import { linksApi } from "./links-api";
 
 initLogger({
@@ -35,7 +36,14 @@ app.use("/*", async (c, next) => {
 
 app.on(["POST", "GET"], "/api/auth/*", (c) => createAuth(c.env).handler(c.req.raw));
 
+app.route("/api/documents", documentsApi);
 app.route("/api", linksApi);
+
+// A batched tRPC response can include the private document index.
+app.use("/trpc/*", async (c, next) => {
+  c.header("Cache-Control", "private, no-store");
+  await next();
+});
 
 app.use(
   "/trpc/*",

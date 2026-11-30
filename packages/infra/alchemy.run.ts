@@ -7,6 +7,7 @@ import {
   D1Database,
   EmailSender,
   KVNamespace,
+  R2Bucket,
   TanStackStart,
   Worker,
 } from "alchemy/cloudflare";
@@ -69,6 +70,13 @@ const linksDb = await D1Database("links-db", {
   readReplication: { mode: "auto" },
 });
 
+// Each stage has a private bucket. Only the API Worker receives a binding.
+const documents = await R2Bucket("documents", {
+  name: `${app.name}-${stage}-documents`,
+  devDomain: false,
+  delete: false,
+});
+
 const authSecret = requiredSecret("BETTER_AUTH_SECRET", "better-auth-secret");
 const adminBootstrapToken = requiredSecret("ADMIN_BOOTSTRAP_TOKEN", "admin-bootstrap-token");
 const betterAuthUrl = domains ? `https://${domains.server}` : requiredEnv("BETTER_AUTH_URL");
@@ -107,6 +115,7 @@ export const server = await Worker("server", {
   ...publicConfig(domains?.server),
   url: true,
   bindings: {
+    DOCUMENTS: documents,
     DB: linksDb,
     LINKS_DB: linksDb,
     LINK_PREVIEW_CACHE: linkPreviewCache,

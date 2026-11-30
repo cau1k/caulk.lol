@@ -53,6 +53,7 @@ async function deployment(t, args = [], local = false) {
       D1Database: resource,
       EmailSender: (props) => props,
       KVNamespace: resource,
+      R2Bucket: resource,
       TanStackStart: resource,
       Worker: resource,
     },
@@ -74,6 +75,11 @@ test("--stage dev overrides a production .env and isolates deployed resources", 
   assert.equal(resources["tweet-cache"].title, "caulk-lol-dev-tweet-cache");
   assert.equal(resources["link-preview-cache"].title, "caulk-lol-dev-link-preview-cache");
   assert.equal(resources["site-metrics"].dataset, "CAULK_SITE_METRICS_DEV");
+  assert.equal(resources["documents"].name, "caulk-lol-dev-documents");
+  assert.equal(resources["documents"].devDomain, false);
+  assert.equal(resources.server.bindings.DOCUMENTS.id, "documents");
+  assert.equal(resources.blog.bindings.DOCUMENTS, undefined);
+  assert.equal(resources.admin.bindings.DOCUMENTS, undefined);
   for (const id of ["blog", "admin", "server"]) {
     assert.equal(resources[id].bindings.BETTER_AUTH_URL, "https://dev-api.caulk.lol");
     assert.equal(
