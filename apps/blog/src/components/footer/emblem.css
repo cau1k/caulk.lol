@@ -4,11 +4,23 @@
   initial-value: 0;
 }
 
+.footer-emblem-link {
+  cursor: grab;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.footer-emblem-link[data-scrubbing] {
+  cursor: grabbing;
+}
+
 .footer-emblem {
   position: relative;
   display: block;
   inline-size: 8rem;
   block-size: 8rem;
+  transform: scaleX(-1);
 }
 
 .footer-emblem img {
@@ -17,24 +29,15 @@
   height: 100%;
 }
 
-/* The compact 8×6 atlas holds 48 poses. Its final step wraps to the same
-   full-face portrait as the standalone still before React removes the atlas. */
-@media (prefers-reduced-motion: no-preference) {
-  .footer-emblem[data-turning] img {
-    visibility: hidden;
-  }
-  .footer-emblem > span {
-    position: absolute;
-    inset: 0;
-    background: url("/media/aristotle-turn.webp") 0 0 / 800% 600% no-repeat;
-    background-position-x: calc(mod(var(--emblem-frame), 8) * 100% / 7);
-    background-position-y: calc(mod(round(down, var(--emblem-frame), 8), 48) * 100% / 40);
-    animation: footer-emblem-turn 4s steps(48, end) both;
-  }
+.footer-emblem-link[data-ready] img {
+  visibility: hidden;
 }
 
-@keyframes footer-emblem-turn {
-  to {
-    --emblem-frame: 48;
-  }
+/* The 8×6 atlas holds 48 views. The final step wraps to the exact face-on portrait. */
+.footer-emblem-link[data-ready] .footer-emblem > span {
+  position: absolute;
+  inset: 0;
+  background: url("/media/aristotle-turn.webp") 0 0 / 800% 600% no-repeat;
+  background-position-x: calc(mod(var(--emblem-frame), 8) * 100% / 7);
+  background-position-y: calc(mod(round(down, var(--emblem-frame), 8), 48) * 100% / 40);
 }

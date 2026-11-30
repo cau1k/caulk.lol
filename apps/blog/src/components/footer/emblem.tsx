@@ -1,63 +1,179 @@
-import { useEffect, useRef, useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { useEffect, useRef } from "react";
 import "./emblem.css";
 
-const atlas = "/media/aristotle-turn.webp";
+const turn = 4000;
+const cycle = turn + 2000;
 
-/** Keep the full silver portrait until both its turntable and its viewer are ready. */
+/** A drag and the automatic loop share a single playhead, including the face-on rest. */
 export function FooterEmblem({ near }: { near: boolean }) {
-  const host = useRef<HTMLSpanElement>(null);
-  const [turning, setTurning] = useState(false);
+  const linkRef = useRef<HTMLAnchorElement>(null);
+  const framesRef = useRef<HTMLSpanElement>(null);
   useEffect(() => {
-    if (!near || !host.current) return;
-    const motion = matchMedia("(prefers-reduced-motion: reduce)");
-    if (motion.matches) return;
-    let active = true;
-    let decoded = false;
-    let visible = false;
-    const observer = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-      start();
-    });
-    function start() {
-      if (!active || !visible || !decoded) return;
-      observer.disconnect();
-      setTurning(true);
+    const link = linkRef.current;
+    const frames = framesRef.current;
+    if (near && link && frames) return mountTurntable(link, frames);
+  }, [near]);
+  return (
+    <Link
+      to="/"
+      aria-label="caulk.lol"
+      draggable={false}
+      ref={linkRef}
+      className="footer-emblem-link inline-flex text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+    >
+      <span aria-hidden="true" className="footer-emblem">
+        <img
+          src="/media/aristotle-front.webp"
+          alt=""
+          width={128}
+          height={128}
+          loading="lazy"
+          draggable={false}
+        />
+        <span ref={framesRef} />
+      </span>
+    </Link>
+  );
+}
+
+function mountTurntable(link: HTMLAnchorElement, frames: HTMLSpanElement) {
+  const controller = new AbortController();
+  const { signal } = controller;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const spin = frames.animate(
+    [
+      { "--emblem-frame": 0, easing: "steps(48, end)" },
+      { "--emblem-frame": 48, offset: turn / cycle },
+      { "--emblem-frame": 48 },
+    ],
+    { duration: cycle, iterations: Infinity },
+  );
+  spin.pause();
+  spin.currentTime = 0;
+  let visible = false;
+  let sprite: HTMLImageElement | undefined;
+  let drag:
+    | { id: number; x: number; y: number; start: number; width: number; scrubbing: boolean }
+    | undefined;
+  let suppressClick = false;
+
+  function sync() {
+    if (
+      link.hasAttribute("data-ready") &&
+      visible &&
+      !document.hidden &&
+      !reduced.matches &&
+      !drag
+    ) {
+      spin.play();
+      return;
     }
-    function settle() {
-      if (!motion.matches) return;
-      active = false;
-      observer.disconnect();
-      setTurning(false);
-    }
-    observer.observe(host.current);
-    motion.addEventListener("change", settle);
-    const sprite = new Image();
-    sprite.src = atlas;
+    spin.pause();
+  }
+  function load() {
+    if (sprite) return;
+    sprite = new Image();
+    sprite.src = "/media/aristotle-turn.webp";
     void sprite
       .decode()
       .then(() => {
-        decoded = true;
-        start();
+        if (signal.aborted) return;
+        link.setAttribute("data-ready", "");
+        sync();
       })
       .catch((error: unknown) => {
-        if (active) console.error("Loading the footer logo turntable failed", error);
+        if (!signal.aborted) console.error("Loading the footer logo turntable failed", error);
       });
-    return () => {
-      active = false;
-      observer.disconnect();
-      motion.removeEventListener("change", settle);
-    };
-  }, [near]);
-
-  return (
-    <span
-      ref={host}
-      aria-hidden="true"
-      className="footer-emblem"
-      data-turning={turning || undefined}
-    >
-      <img src="/media/aristotle-front.webp" alt="" width={128} height={128} loading="lazy" />
-      {turning && <span onAnimationEnd={() => setTurning(false)} />}
-    </span>
+  }
+  const observer = new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    if (visible && !reduced.matches) load();
+    sync();
+  });
+  observer.observe(link);
+  document.addEventListener("visibilitychange", sync, { signal });
+  reduced.addEventListener(
+    "change",
+    () => {
+      if (reduced.matches) spin.currentTime = 0;
+      if (!reduced.matches && visible) load();
+      sync();
+    },
+    { signal },
   );
+
+  link.addEventListener(
+    "pointerdown",
+    (event) => {
+      if (
+        !event.isPrimary ||
+        event.button !== 0 ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        event.altKey
+      )
+        return;
+      suppressClick = false;
+      spin.pause();
+      const elapsed = Number(spin.currentTime) % cycle;
+      // Every instant in the two-second hold represents the same front-facing pose.
+      drag = {
+        id: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        start: elapsed >= turn ? 0 : elapsed,
+        width: link.getBoundingClientRect().width,
+        scrubbing: false,
+      };
+      link.setPointerCapture(event.pointerId);
+    },
+    { signal },
+  );
+  link.addEventListener(
+    "pointermove",
+    (event) => {
+      if (!drag || drag.id !== event.pointerId) return;
+      const dx = event.clientX - drag.x;
+      const dy = event.clientY - drag.y;
+      if (!drag.scrubbing && (Math.abs(dx) < 6 || Math.abs(dx) < Math.abs(dy))) return;
+      drag.scrubbing = true;
+      link.setAttribute("data-scrubbing", "");
+      load();
+      // Two logo widths traverse all 48 viewpoints in either direction.
+      const offset = drag.start + (dx * turn) / (2 * drag.width);
+      spin.currentTime = ((offset % turn) + turn) % turn;
+    },
+    { signal },
+  );
+  function release(event: PointerEvent) {
+    if (!drag || drag.id !== event.pointerId) return;
+    suppressClick = drag.scrubbing || Math.abs(event.clientY - drag.y) >= 6;
+    drag = undefined;
+    link.removeAttribute("data-scrubbing");
+    sync();
+  }
+  for (const type of ["pointerup", "pointercancel", "lostpointercapture"] as const) {
+    link.addEventListener(type, release, { signal });
+  }
+  // Consume only the compatibility click generated by this drag. Keyboard
+  // activation has detail zero, and the next pointerdown starts a fresh click.
+  link.addEventListener(
+    "click",
+    (event) => {
+      if (!suppressClick || event.detail === 0) return;
+      suppressClick = false;
+      event.preventDefault();
+      event.stopPropagation();
+    },
+    { capture: true, signal },
+  );
+  return () => {
+    controller.abort();
+    observer.disconnect();
+    spin.cancel();
+    link.removeAttribute("data-ready");
+    link.removeAttribute("data-scrubbing");
+  };
 }

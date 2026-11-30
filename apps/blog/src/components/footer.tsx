@@ -105,13 +105,7 @@ export function Footer() {
             </div>
           </nav>
           <div className="max-w-xs">
-            <Link
-              to="/"
-              aria-label="caulk.lol"
-              className="inline-flex text-primary scale-x-[-1] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
-            >
-              <FooterEmblem near={loadArtwork} />
-            </Link>
+            <FooterEmblem near={loadArtwork} />
           </div>
         </div>
       </div>

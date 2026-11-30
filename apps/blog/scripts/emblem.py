@@ -1,4 +1,4 @@
-"""Bake the silver footer mark from its original SVG with Blender and ImageMagick.
+"""Bake the moonlit emerald footer mark from its original SVG with Blender and ImageMagick.
 blender -b --factory-startup --python apps/blog/scripts/emblem.py
 """
 import math
@@ -30,30 +30,48 @@ mark.data.bevel_resolution = 3
 mark.data.resolution_u = 8
 
 
-def silver(name, color, roughness):
+def emerald(name, color, roughness, curvature, coat):
     material = bpy.data.materials.new(name)
     material.use_nodes = True
-    shader = material.node_tree.nodes["Principled BSDF"]
+    nodes = material.node_tree.nodes
+    links = material.node_tree.links
+    shader = nodes["Principled BSDF"]
     shader.inputs["Base Color"].default_value = (*color, 1)
-    shader.inputs["Metallic"].default_value = 0.91
+    shader.inputs["Metallic"].default_value = 0.96
     shader.inputs["Roughness"].default_value = roughness
-    # Broad shallow variations catch the softboxes like chased, polished silver.
-    surface = material.node_tree.nodes.new("ShaderNodeTexNoise")
-    surface.inputs["Scale"].default_value = 1.8
-    surface.inputs["Detail"].default_value = 1
-    bump = material.node_tree.nodes.new("ShaderNodeBump")
-    bump.inputs["Strength"].default_value = 0.4
-    bump.inputs["Distance"].default_value = 0.10
-    material.node_tree.links.new(surface.outputs["Fac"], bump.inputs["Height"])
-    material.node_tree.links.new(bump.outputs["Normal"], shader.inputs["Normal"])
+    shader.inputs["Coat Weight"].default_value = coat
+    shader.inputs["Coat Roughness"].default_value = 0.12
+
+    # A shallow convex polish across the SVG's front catches the studio strips
+    # progressively from brow to cheek as the casting turns under the moonlight.
+    coords = nodes.new("ShaderNodeTexCoord")
+    centered = nodes.new("ShaderNodeVectorMath")
+    centered.operation = "SUBTRACT"
+    centered.inputs[1].default_value = (0.52, 0.56, 0.5)
+    links.new(coords.outputs["Generated"], centered.inputs[0])
+    profile = nodes.new("ShaderNodeVectorMath")
+    profile.operation = "MULTIPLY"
+    profile.inputs[1].default_value = (1.25, 0.92, 0)
+    links.new(centered.outputs[0], profile.inputs[0])
+    radius = nodes.new("ShaderNodeVectorMath")
+    radius.operation = "DOT_PRODUCT"
+    links.new(profile.outputs[0], radius.inputs[0])
+    links.new(profile.outputs[0], radius.inputs[1])
+    polish = nodes.new("ShaderNodeBump")
+    polish.invert = True
+    polish.inputs["Strength"].default_value = 0.9
+    polish.inputs["Distance"].default_value = curvature
+    links.new(radius.outputs["Value"], polish.inputs["Height"])
+    links.new(polish.outputs["Normal"], shader.inputs["Normal"])
+    links.new(polish.outputs["Normal"], shader.inputs["Coat Normal"])
     return material
 
 
 mark.data.materials.clear()
-mark.data.materials.append(silver("Raised silver", (0.72, 0.82, 0.92), 0.24))
+mark.data.materials.append(emerald("Polished emerald", (0.14, 0.73, 0.39), 0.145, 0.27, 0.47))
 
 # The source draws the hair and facial features as disconnected engraved strokes.
-# Trace their outside profile at each height to cast one continuous silver blank
+# Trace their outside profile at each height to cast one continuous cast blank
 # beneath the raised details; the relief remains readable on both sides.
 rows = [[] for _ in range(361)]
 for spline in mark.data.splines:
@@ -96,10 +114,10 @@ faces.append((q, q + 1, q + 3, q + 2))
 back = bpy.data.meshes.new("Bust profile")
 back.from_pydata(vertices, [], faces)
 back.update()
-casting = bpy.data.objects.new("Recessed silver", back)
+casting = bpy.data.objects.new("Patinated recess", back)
 bpy.context.collection.objects.link(casting)
 casting.parent = mark
-back.materials.append(silver("Recessed silver", (0.095, 0.125, 0.175), 0.38))
+back.materials.append(emerald("Patinated emerald", (0.022, 0.16, 0.095), 0.26, 0.40, 0.20))
 
 scene = bpy.context.scene
 bpy.ops.object.camera_add(location=(0, -8, 0.28))
@@ -110,10 +128,11 @@ camera.data.ortho_scale = 2.20
 scene.camera = camera
 
 
-def softbox(location, power, color, width, length):
+def softbox(location, power, color, width, length, roll=0):
     bpy.ops.object.light_add(type="AREA", location=location)
     light = bpy.context.object
     light.rotation_euler = (-light.location).to_track_quat("-Z", "Y").to_euler()
+    light.rotation_euler.rotate_axis("Z", math.radians(roll))
     light.data.shape = "RECTANGLE"
     light.data.size = width
     light.data.size_y = length
@@ -121,14 +140,15 @@ def softbox(location, power, color, width, length):
     light.data.color = color
 
 
-# Long luminous cards leave distinct reflections in each turned bevel.
-softbox((-2.3, -3.1, 3.4), 560, (0.70, 0.84, 1.0), 2.2, 5)
-softbox((2.5, -1.7, 2.3), 520, (0.86, 0.95, 1.0), 1.2, 3.5)
-softbox((0, -5, 1.25), 88, (0.72, 0.82, 1.0), 3.5, 2.5)
-softbox((2.5, 2, -0.6), 500, (0.52, 0.71, 1.0), 1.5, 3)
-softbox((-3.2, -0.4, -0.1), 85, (0.89, 0.88, 0.81), 1.0, 2.5)
+# Narrow raking reflections travel across the cast relief. Broader overhead
+# moonlight and a green bounce keep the sidewalls legible against either site theme.
+softbox((-2.2, -2.8, 3.6), 560, (0.80, 0.94, 1.0), 2.4, 4.2, 20)
+softbox((-0.65, -3.7, 0.85), 320, (0.91, 1.0, 1.0), 0.60, 4.8, -36)
+softbox((2.8, -1.2, 1.7), 680, (0.73, 1.0, 0.95), 0.72, 3.4, 9)
+softbox((1.7, 2.3, -0.65), 460, (0.45, 1.0, 0.69), 1.1, 3.4)
+softbox((-3.3, 0.4, -0.35), 250, (0.65, 1.0, 0.88), 1.0, 2.3, -12)
 scene.world = bpy.data.worlds.new("Moonlit studio")
-scene.world.color = (0.23, 0.26, 0.32)
+scene.world.color = (0.15, 0.21, 0.19)
 scene.render.engine = "CYCLES"
 scene.cycles.samples = 16
 scene.cycles.use_denoising = True

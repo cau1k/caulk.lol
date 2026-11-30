@@ -419,7 +419,7 @@ async function assertColophonContrast(copyright) {
 }
 
 for (const engine of ["chromium", "webkit"]) {
-  test(`the home mark turns once and settles on its silver profile in ${engine}`, async (t) => {
+  test(`the home mark loops, pauses and scrubs without navigating in ${engine}`, async (t) => {
     const page = await (engine === "webkit" ? safari : browser).newPage();
     t.after(() => page.close());
     await assertFooterEmblem(page, origin);
