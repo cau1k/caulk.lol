@@ -3,10 +3,13 @@ import {
   DirectionalLight,
   HemisphereLight,
   Mesh,
+  MeshStandardMaterial,
   PCFShadowMap,
   PerspectiveCamera,
+  type Texture,
   WebGLRenderer,
 } from "three";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 export type FooterPlayback = {
@@ -22,7 +25,9 @@ export async function loadFooterScene(
 ): Promise<FooterPlayback> {
   const response = await fetch("/media/colonnade.glb", { signal });
   if (!response.ok) throw new Error(`Footer model returned HTTP ${response.status}`);
-  const model = await new GLTFLoader().parseAsync(await response.arrayBuffer(), "");
+  // The Blender export is packed with gltfpack -cc -ce ext -vp 16 -vt 16 -af 24 -km -kn.
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const model = await loader.parseAsync(await response.arrayBuffer(), "");
   signal.throwIfAborted();
   const [camera] = model.cameras;
   const [clip] = model.animations;
@@ -40,12 +45,19 @@ export async function loadFooterScene(
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
   renderer.domElement.className = "absolute inset-0 size-full";
+  renderer.domElement.setAttribute("aria-hidden", "true");
   const { scene } = model;
-  scene.add(new HemisphereLight(0xffffff, 0x85817d, 1.25));
+  scene.add(new HemisphereLight(0xffffff, 0x8a8a8a, 1.15));
+  const textures = new Set<Texture>();
   scene.traverse((object) => {
     if (object instanceof Mesh) {
       object.castShadow = true;
       object.receiveShadow = true;
+      for (const material of [object.material].flat()) {
+        if (!(material instanceof MeshStandardMaterial)) continue;
+        if (material.map) textures.add(material.map);
+        if (material.normalMap) textures.add(material.normalMap);
+      }
     }
     if (object instanceof DirectionalLight) {
       // glTF stores the sun in physical units. Expose the stone for daylight
@@ -59,6 +71,9 @@ export async function loadFooterScene(
       object.shadow.normalBias = 0.035;
     }
   });
+  // Preserve the etched stone grain when a stair tread recedes into the distance.
+  const anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+  for (const texture of textures) texture.anisotropy = anisotropy;
   const mixer = new AnimationMixer(scene);
   mixer.clipAction(clip).play();
   const resize = () => {
@@ -95,6 +110,12 @@ export async function loadFooterScene(
         object.geometry.dispose();
         for (const material of [object.material].flat()) material.dispose();
       });
+      for (const texture of textures) {
+        texture.dispose();
+        if (typeof ImageBitmap !== "undefined" && texture.image instanceof ImageBitmap) {
+          texture.image.close();
+        }
+      }
       renderer.dispose();
       renderer.domElement.remove();
     },

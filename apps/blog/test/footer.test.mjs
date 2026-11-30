@@ -3,6 +3,21 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
+test("every surface of the Blender footer exports with a mapped, embedded texture", async () => {
+  const model = await readFile(new URL("../public/media/colonnade.glb", import.meta.url));
+  // A GLB starts with a 12-byte header followed by the length and type of its JSON chunk.
+  const gltf = JSON.parse(model.toString("utf8", 20, 20 + model.readUInt32LE(12)));
+  for (const mesh of gltf.meshes) {
+    for (const { attributes, material } of mesh.primitives) {
+      const surface = gltf.materials[material];
+      const texture = surface.pbrMetallicRoughness.baseColorTexture;
+      assert.ok(texture, `${mesh.name} lost its ${surface.name} texture`);
+      assert.ok(Number.isInteger(attributes[`TEXCOORD_${texture.texCoord ?? 0}`]));
+      assert.ok(Number.isInteger(gltf.images[gltf.textures[texture.index].source].bufferView));
+    }
+  }
+});
+
 test("the footer silhouette is generated from the current engraving", async () => {
   const source = await readFile(new URL("../public/media/roman.webp", import.meta.url));
   const silhouette = await readFile(new URL("../public/media/roman.svg", import.meta.url), "utf8");
