@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { Logo } from "@/components/logo";
 import { usePageTiming } from "@/lib/use-page-timing";
+import { useFooterScene } from "./footer/scene";
 
 const siteLinks = [
   { label: "Archive", to: "/posts" },
@@ -27,6 +28,7 @@ export function Footer() {
   const timing = usePageTiming();
   const artworkRef = useRef<HTMLDivElement>(null);
   const [loadArtwork, setLoadArtwork] = useState(false);
+  useFooterScene(artworkRef, loadArtwork);
 
   useEffect(() => {
     if (!artworkRef.current) return;
@@ -122,6 +124,7 @@ export function Footer() {
           Raise only the scenery above shooting stars (z-45). Keep the footer
           transparent and unisolated so its sky still shows the star field. */}
       <div
+        id="footer-scene"
         ref={artworkRef}
         aria-hidden="true"
         className="pointer-events-none relative z-50 -mt-[6vw] aspect-video w-full"
@@ -141,6 +144,12 @@ export function Footer() {
       {/* Separate backings protect text contrast without hiding the scenery
           between them. Translucent theme-colored shadows soften each edge. */}
       <div className="absolute inset-x-0 bottom-8 z-50 mx-auto w-full max-w-2xl px-4">
+        <a
+          href="/media/colonnade.mp4"
+          className={`absolute bottom-full mb-2 font-serif text-sm ${colophonClassName} ${linkClassName}`}
+        >
+          Watch camera loop
+        </a>
         <div className="flex flex-wrap items-center justify-between gap-x-16 gap-y-6 font-serif text-sm text-foreground">
           <p className={colophonClassName}>
             caulk.lol &copy; <span suppressHydrationWarning>{new Date().getFullYear()}</span>{" "}

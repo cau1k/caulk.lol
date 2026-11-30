@@ -59,6 +59,39 @@ after(async () => {
   await server?.close();
 });
 
+test("the footer loads its 3D model on approach and plays the camera animation", async (t) => {
+  const page = await browser.newPage({ viewport: { width: 900, height: 700 } });
+  t.after(() => page.close());
+  const models = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname.endsWith(".glb")) models.push(request.url());
+  });
+  await page.goto(`${origin}/footer.html`);
+  await page.getByRole("contentinfo").waitFor();
+  assert.equal(models.length, 0);
+  const artwork = page.locator("#footer-scene");
+  await artwork.scrollIntoViewIfNeeded({ timeout: 3000 });
+  const canvas = artwork.locator("canvas");
+  await expect(canvas).toBeVisible({ timeout: 15000 });
+  // Isolate motion in the model from the site's stars behind its clear sky.
+  const original = await canvas.evaluateHandle((element) => {
+    element.style.background = "#161616";
+    return element;
+  });
+  const first = await canvas.screenshot();
+  await expect.poll(async () => !(await canvas.screenshot()).equals(first)).toBe(true);
+  const about = page.getByRole("link", { name: "About", exact: true });
+  await about.click();
+  await expect(about).toHaveAttribute("aria-current", "page");
+  assert.ok(await canvas.evaluate((element, before) => element === before, original));
+  await original.dispose();
+  assert.equal(models.length, 1);
+  await expect(page.getByRole("link", { name: "Watch camera loop" })).toHaveAttribute(
+    "href",
+    "/media/colonnade.mp4",
+  );
+});
+
 for (const engine of ["chromium", "webkit"]) {
   for (const [width, deviceScaleFactor] of [
     [390, 3],

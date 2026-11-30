@@ -8,6 +8,18 @@
 /* Keep phones on the smaller engraving. Wide and dense displays get the
    sharpened 2x export; CSS responds to resizing/zoom without JS listeners.
    The URL is only consumed when the footer's lazy-load gate opens. */
+@media (prefers-reduced-motion: no-preference) {
+  #footer-scene:has(canvas) > [data-scene-layer] {
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #footer-scene canvas {
+    visibility: hidden;
+  }
+}
+
 .footer-ink {
   /* Different URLs prevent reuse of the previous opaque luminance exports. */
   --footer-ink: url("/media/roman.webp?mask=alpha");

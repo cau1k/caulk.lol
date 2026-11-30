@@ -40,8 +40,9 @@ function PauseStars() {
   );
 }
 const indexRoute = createRoute({ getParentRoute: () => rootRoute, path: "/" });
+const aboutRoute = createRoute({ getParentRoute: () => rootRoute, path: "/about" });
 const router = createRouter({
-  routeTree: rootRoute.addChildren([indexRoute]),
+  routeTree: rootRoute.addChildren([indexRoute, aboutRoute]),
   history: createMemoryHistory({ initialEntries: ["/"] }),
 });
 const root = document.getElementById("root");

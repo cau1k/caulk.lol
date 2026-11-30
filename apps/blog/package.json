@@ -89,6 +89,7 @@
     "@types/node": "24.13.3",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "@types/three": "0.184.1",
     "@vitejs/plugin-react-swc": "^4.3.3",
     "alchemy": "0.94.0",
     "tailwindcss": "^4.3.3",
