@@ -14,11 +14,13 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 export type FooterPlayback = {
   setPlaying: (play: boolean) => void;
+  duration: number;
+  renderAt: (seconds: number) => void;
   dispose: () => void;
 };
 
-/** Play the camera authored in Blender. The geometry and light never move,
- * so the shadow map only needs to be drawn once. The clear sky shows the site's stars. */
+/** Play the camera and the stair climber on one Blender timeline. The sky remains
+ * transparent and the traveler's shadow follows his feet across the treads. */
 export async function loadFooterScene(
   host: HTMLElement,
   signal: AbortSignal,
@@ -42,12 +44,10 @@ export async function loadFooterScene(
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
-  renderer.shadowMap.autoUpdate = false;
-  renderer.shadowMap.needsUpdate = true;
   renderer.domElement.className = "absolute inset-0 size-full";
   renderer.domElement.setAttribute("aria-hidden", "true");
   const { scene } = model;
-  scene.add(new HemisphereLight(0xffffff, 0x8a8a8a, 1.15));
+  scene.add(new HemisphereLight(0xe0eaff, 0x94816d, 1.35));
   const textures = new Set<Texture>();
   scene.traverse((object) => {
     if (object instanceof Mesh) {
@@ -76,6 +76,7 @@ export async function loadFooterScene(
   for (const texture of textures) texture.anisotropy = anisotropy;
   const mixer = new AnimationMixer(scene);
   mixer.clipAction(clip).play();
+  mixer.update(0);
   const resize = () => {
     const { width, height } = host.getBoundingClientRect();
     if (!width || !height) return;
@@ -91,11 +92,17 @@ export async function loadFooterScene(
   let previous: number | undefined;
   function frame(time: number) {
     if (previous !== undefined && time - previous < 1000 / 30) return;
-    mixer.update(previous === undefined ? 0 : Math.min((time - previous) / 1000, 0.1));
+    mixer.update(previous === undefined ? 0 : (time - previous) / 1000);
     previous = time;
     renderer.render(scene, camera);
   }
   return {
+    duration: clip.duration,
+    // The still poster and MP4 sample the exact public camera, materials and gait.
+    renderAt(seconds) {
+      mixer.setTime(seconds);
+      renderer.render(scene, camera);
+    },
     setPlaying(play) {
       previous = undefined;
       renderer.setAnimationLoop(play ? frame : null);
