@@ -55,6 +55,7 @@ export async function loadFooterScene(
       object.receiveShadow = true;
       for (const material of [object.material].flat()) {
         if (!(material instanceof MeshStandardMaterial)) continue;
+        material.onBeforeCompile = tintTerrace;
         if (material.map) textures.add(material.map);
         if (material.normalMap) textures.add(material.normalMap);
       }
@@ -128,3 +129,17 @@ export async function loadFooterScene(
     },
   };
 }
+
+// Grade the lit surfaces in display space. Leaving alpha intact keeps the page's
+// star field visible between columns in the live scene and its baked posters.
+const tintTerrace: MeshStandardMaterial["onBeforeCompile"] = (shader) => {
+  shader.fragmentShader = shader.fragmentShader.replace(
+    "#include <colorspace_fragment>",
+    `#include <colorspace_fragment>
+    vec3 surface = gl_FragColor.rgb;
+    float luma = dot(surface, vec3(0.2126, 0.7152, 0.0722));
+    vec3 patina = luma * (vec3(0.45, 1.34, 1.01) + luma * vec3(0.45, -0.24, -0.11))
+                + vec3(0.002, 0.018, 0.012);
+    gl_FragColor.rgb = mix(surface, clamp(patina, 0.0, 1.0), 0.52);`,
+  );
+};

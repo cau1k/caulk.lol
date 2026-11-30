@@ -32,8 +32,8 @@ export async function assertFooterPoster(page, origin, repository, name, theme) 
     `the grove retains its leaf color: ${pixels.trees}`,
   );
   assert.ok(
-    pixels.stone[0] > pixels.stone[2] + 15 && pixels.trees[1] > pixels.trees[0],
-    "warm carved stone and green leaves retain distinct colors",
+    pixels.stone[1] > pixels.stone[0] + 2 && pixels.trees[1] > pixels.trees[0] + 8,
+    `the green wash reaches both carved stone (${pixels.stone}) and leaves (${pixels.trees})`,
   );
   assert.deepEqual(errors, []);
 }
