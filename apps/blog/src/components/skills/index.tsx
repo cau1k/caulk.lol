@@ -5,15 +5,7 @@ import { SkillReader } from "./reader";
 import { useShelfSound } from "./sound";
 import "./style.css";
 
-export type SkillsView = "scene" | "plain";
-
-export function SkillsPage({
-  view,
-  onViewChange,
-}: {
-  view: SkillsView;
-  onViewChange: (view: SkillsView) => void;
-}) {
+export function SkillsPage({ view }: { view: "scene" | "plain" }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const scenery = useRef<HTMLDivElement>(null);
   const [selected, setSelected] = useState<Skill>(skills[0]);
@@ -49,16 +41,16 @@ export function SkillsPage({
         <a href="/" className="skills-brand" aria-label="caulk.lol home">
           caulk.lol<span aria-hidden="true">✳</span>
         </a>
-        <div className="skills-switch" role="group" aria-label="Page view">
-          <button type="button" aria-pressed={!plain} onClick={() => onViewChange("scene")}>
+        <nav className="skills-switch" aria-label="Page view">
+          <a href="?view=scene" aria-current={!plain ? "page" : undefined}>
             <BookOpen size={14} aria-hidden="true" />
             Scene
-          </button>
-          <button type="button" aria-pressed={plain} onClick={() => onViewChange("plain")}>
+          </a>
+          <a href="?view=plain" aria-current={plain ? "page" : undefined}>
             <Text size={15} aria-hidden="true" />
             Plaintext
-          </button>
-        </div>
+          </a>
+        </nav>
       </header>
 
       <main>

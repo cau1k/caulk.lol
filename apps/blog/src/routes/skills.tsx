@@ -19,11 +19,5 @@ export const Route = createFileRoute("/skills")({
 
 function SkillsRoute() {
   const { view } = Route.useSearch();
-  const navigate = Route.useNavigate();
-  return (
-    <SkillsPage
-      view={view}
-      onViewChange={(next) => void navigate({ search: { view: next }, resetScroll: false })}
-    />
-  );
+  return <SkillsPage view={view} />;
 }

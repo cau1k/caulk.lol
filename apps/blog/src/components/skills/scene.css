@@ -46,7 +46,7 @@
   border: 1px solid var(--shelf-line);
   background: #101a1680;
 }
-.skills-switch button {
+.skills-switch a {
   display: flex;
   align-items: center;
   gap: 7px;
@@ -57,11 +57,11 @@
     color 180ms,
     background 180ms;
 }
-.skills-switch button[aria-pressed="true"] {
+.skills-switch a[aria-current="page"] {
   color: var(--shelf-paper);
   background: #c6d8a81c;
 }
-.skills-switch button:hover {
+.skills-switch a:hover {
   color: var(--shelf-paper);
 }
 .skills-hero {
@@ -293,12 +293,12 @@
   .skills-brand span {
     font-size: 18px;
   }
-  .skills-switch button {
+  .skills-switch a {
     padding: 8px;
     font-size: 11px;
     gap: 5px;
   }
-  .skills-switch button svg {
+  .skills-switch a svg {
     display: none;
   }
   .skills-hero {

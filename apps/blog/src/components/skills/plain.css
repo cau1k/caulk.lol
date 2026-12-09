@@ -24,7 +24,7 @@
 .skills-plain .skills-switch {
   background: transparent;
 }
-.skills-plain .skills-switch button[aria-pressed="true"] {
+.skills-plain .skills-switch a[aria-current="page"] {
   background: var(--muted);
 }
 .skills-plain .skills-hero {

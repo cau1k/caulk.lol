@@ -4,8 +4,9 @@
 reviewed skill there with attribution and a pinned raw Markdown URL. The install
 button only copies a command; it never installs anything in the visitor's project.
 
-The route stores the view in `?view=plain` or `?view=scene`, including browser
-history. The build prerenders both documents; `lib/prerender.ts` selects the
+The switch links directly to two prerendered documents, `?view=plain` and
+`?view=scene`. Native navigation keeps each history entry paired with its HTML,
+including when Back is pressed mid-hydration. `lib/prerender.ts` selects the
 plaintext artifact before hydration. The skills route has its own header/footer
 and excludes the site's shooting-star canvas, so plaintext stays plain.
 
