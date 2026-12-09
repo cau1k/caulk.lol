@@ -7,7 +7,7 @@ export const Route = createFileRoute("/skills")({
   }),
   head: () => ({
     meta: [
-      { title: "The skill shelf — caulk.lol" },
+      { title: "Jupiter’s skill oracle — caulk.lol" },
       {
         name: "description",
         content: "Browse Zero Caulk’s collection of agent skills for writing and sound design.",

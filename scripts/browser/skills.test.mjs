@@ -34,13 +34,47 @@ before(async () => {
   });
   await server.listen();
   origin = `http://127.0.0.1:${server.httpServer.address().port}`;
-  browser = await chromium.launch({ executablePath: process.env.PERF_CHROMIUM });
+  browser = await chromium.launch({
+    executablePath: process.env.PERF_CHROMIUM,
+    args: ["--enable-unsafe-swiftshader"],
+  });
   await mkdir(resolve(repository, "test-results/skills"), { recursive: true });
 });
 
 after(async () => {
   await browser?.close();
   await server?.close();
+});
+
+test("Jupiter moves before input and summons both playable skill cards", async (t) => {
+  const page = await browser.newPage({ viewport: { width: 960, height: 700 } });
+  t.after(() => page.close());
+  await page.goto(`${origin}/skills.html`);
+  const stage = page.getByRole("region", { name: "Jupiter’s oracle" });
+  await expect(stage).toBeVisible({ timeout: 3000 });
+  const actor = stage.locator("canvas[data-actor]");
+  await expect(actor).toBeVisible({ timeout: 20_000 });
+  // Isolate the god's head from the moving sky before comparing rendered frames.
+  const sky = await page.addStyleTag({ content: ".oracle-sky { visibility: hidden }" });
+  const { x, y, width, height } = await actor.boundingBox();
+  const clip = {
+    x: x + width * 0.44,
+    y: y + height * 0.2,
+    width: width * 0.12,
+    height: height * 0.15,
+  };
+  const initial = await page.screenshot({ clip });
+  await expect.poll(async () => (await page.screenshot({ clip })).equals(initial)).toBe(false);
+  await sky.evaluate((element) => element.remove());
+  await stage.getByRole("button", { name: "Approach Jupiter" }).click();
+  await expect(stage).toHaveAttribute("data-phase", "summon");
+  await expect(stage.getByRole("button", { name: "Open Write Simply" })).toBeVisible();
+  await stage.getByRole("button", { name: "Call lightning" }).click();
+  await stage.getByRole("button", { name: "Open Walzer" }).click();
+  await expect(page.getByRole("dialog", { name: "Walzer" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await stage.getByRole("button", { name: "Replay encounter" }).click();
+  await expect(stage.getByRole("button", { name: "Approach Jupiter" })).toBeVisible();
 });
 
 for (const width of [320, 390, 1440]) {
@@ -56,14 +90,21 @@ for (const width of [320, 390, 1440]) {
       const errors = [];
       page.on("pageerror", (error) => errors.push(error.message));
       await page.goto(`${origin}/skills.html`);
-      await expect(page.getByRole("heading", { name: "The skill shelf." })).toBeVisible();
-      await page.locator(".skills-scenery img").evaluate((image) => image.decode());
+      await expect(page.getByRole("heading", { name: "You seek the arts?" })).toBeVisible();
+      await page.locator(".oracle-still img").evaluate((image) => image.decode());
       await page.screenshot({
         path: resolve(repository, `test-results/skills/${width}-${theme}.png`),
       });
-      for (const hotspot of await page.locator(".skills-book").all()) {
+      await expect(page.locator(".oracle canvas")).toHaveCount(0);
+      await page.getByRole("button", { name: "Approach Jupiter" }).click();
+      const cards = page.locator(".oracle-card");
+      await expect(cards).toHaveCount(2);
+      for (const hotspot of await cards.all()) {
         const bounds = await hotspot.boundingBox();
-        assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= width, "desk label fits the crop");
+        assert.ok(
+          bounds.x >= 0 && bounds.x + bounds.width <= width,
+          "skill card fits the viewport",
+        );
         await hotspot.click();
         await expect(page.getByRole("dialog")).toBeVisible();
         await page.keyboard.press("Escape");
@@ -97,7 +138,7 @@ for (const width of [320, 390, 1440]) {
         "aria-current",
         "page",
       );
-      await expect(page.locator(".skills-scenery")).toHaveCount(0);
+      await expect(page.locator(".oracle")).toHaveCount(0);
       await expect(page.getByRole("heading", { name: "Write Simply" })).toBeVisible();
       await page.screenshot({
         path: resolve(repository, `test-results/skills/plain-${width}-${theme}.png`),
@@ -107,7 +148,7 @@ for (const width of [320, 390, 1440]) {
       await expect(dialog).toBeVisible();
       await dialog.getByRole("button", { name: "Close skill" }).click();
       await page.getByRole("link", { name: "Scene", exact: true }).click();
-      await expect(page.locator(".skills-scenery")).toBeVisible();
+      await expect(page.locator(".oracle")).toBeVisible();
       assert.deepEqual(errors, []);
     });
   }
@@ -122,7 +163,8 @@ test("clipboard denial has an explicit error and a selectable command", async (t
     });
   });
   await page.goto(`${origin}/skills.html`);
-  await page.getByRole("button", { name: "Open Write Simply", exact: true }).first().click();
+  await page.getByRole("button", { name: "Skip intro" }).click();
+  await page.getByRole("button", { name: "Open Write Simply", exact: true }).click();
   await page.getByRole("button", { name: "Copy install command" }).click();
   await expect(page.getByRole("status")).toHaveText(
     "Clipboard unavailable. Select and copy the command below.",
@@ -131,7 +173,10 @@ test("clipboard denial has an explicit error and a selectable command", async (t
 });
 
 test("the shelf plays Walzer cues on demand and keeps plaintext silent", async (t) => {
-  const page = await browser.newPage({ permissions: ["clipboard-read", "clipboard-write"] });
+  const page = await browser.newPage({
+    permissions: ["clipboard-read", "clipboard-write"],
+    reducedMotion: "reduce",
+  });
   t.after(() => page.close());
   const played = [];
   await page.exposeFunction("recordShelfCue", (src) => played.push(new URL(src).pathname));
@@ -145,6 +190,7 @@ test("the shelf plays Walzer cues on demand and keeps plaintext silent", async (
   await page.goto(`${origin}/skills.html`);
   const sound = page.getByRole("button", { name: "Shelf sound" });
   await expect(sound).toHaveAttribute("aria-pressed", "false", { timeout: 2000 });
+  await page.getByRole("button", { name: "Skip intro" }).click();
   const volume = page.getByRole("button", { name: "Open Walzer", exact: true });
   const reader = page.getByRole("dialog", { name: "Walzer" });
   await volume.click();
@@ -181,8 +227,12 @@ test("the shelf plays Walzer cues on demand and keeps plaintext silent", async (
   await page.reload();
   await page.goBack();
   await expect(page.getByRole("link", { name: "Scene" })).toHaveAttribute("aria-current", "page");
+  await page.getByRole("button", { name: "Approach Jupiter" }).click();
+  await expect.poll(() => played.at(-1)).toBe("/media/skills/summon.wav");
+  await page.getByRole("button", { name: "Call lightning" }).click();
+  await expect.poll(() => played.at(-1)).toBe("/media/skills/thunder.wav");
   await sound.click();
   await volume.click();
   await expect(reader).toBeVisible();
-  assert.equal(played.length, 4);
+  assert.equal(played.length, 6);
 });

@@ -1,0 +1,371 @@
+/* The game fills the window. Short landscape screens can still scroll to the controls. */
+html:has(.skills-game) {
+  scrollbar-gutter: auto;
+  overflow-y: auto;
+}
+.oracle {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  height: 100svh;
+  min-height: 520px;
+  background: #16112e;
+  color: #f8edcf;
+  font-family: var(--font-serif);
+}
+.oracle-sky,
+.oracle-stage,
+.oracle-grain,
+.oracle-still,
+.oracle-stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.oracle-sky {
+  inset: -3%;
+  width: 106%;
+  height: 106%;
+  background:
+    linear-gradient(180deg, #130d3520 5%, #25154410 53%, #21182855 77%, #130e1c 100%),
+    url("/media/skills/tempest.webp") center 52% / cover;
+  image-rendering: pixelated;
+  animation: oracle-sky 23s ease-in-out infinite alternate;
+}
+.oracle-stage {
+  z-index: 1;
+}
+.oracle-stage canvas,
+.oracle-still img {
+  image-rendering: pixelated;
+}
+.oracle-still img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.oracle-stage[data-ready] .oracle-still {
+  visibility: hidden;
+}
+.oracle-grain {
+  z-index: 2;
+  opacity: 0.35;
+  background: repeating-linear-gradient(180deg, transparent 0 2px, #110a271c 2px 3px);
+}
+.oracle::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      180deg,
+      #100c20ad,
+      transparent 16%,
+      transparent 57%,
+      #110c1c8f 75%,
+      #0c0918f5 100%
+    ),
+    radial-gradient(ellipse at 50% 40%, transparent 34%, #100b254a 78%, #0b0819a1 112%);
+}
+.oracle-speech {
+  z-index: 4;
+  position: absolute;
+  inset: auto 0 max(10%, 65px);
+  margin: auto;
+  width: fit-content;
+  max-width: 95%;
+  text-align: center;
+  filter: drop-shadow(0 2px 9px #0b0713);
+  animation: oracle-voice 0.6s ease-out both;
+}
+.oracle-speaker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 13px;
+  color: #eed49f;
+  font: 11px/1 var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.24em;
+}
+.oracle-speaker i {
+  width: clamp(20px, 3.9vw, 68px);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #dbad61);
+}
+.oracle-speaker i:last-child {
+  rotate: 180deg;
+}
+.oracle-speech h1 {
+  margin: 13px 0 19px;
+  font: 500 clamp(42px, 6.3vw, 91px)/0.98 var(--font-serif);
+  letter-spacing: -0.055em;
+  color: #fff0c6;
+  text-shadow:
+    1px 2px 0 #74502e,
+    0 4px 9px #110a21;
+}
+.oracle-command {
+  display: inline-flex;
+  min-height: 46px;
+  align-items: center;
+  justify-content: center;
+  gap: 13px;
+  padding: 10px 23px;
+  border: 1px solid #e7c47d;
+  outline: 1px solid #a17c4e;
+  outline-offset: 3px;
+  color: #fff0c8;
+  background: linear-gradient(#342a38, #1d1825);
+  font: 12px/1 var(--font-mono);
+  box-shadow:
+    inset 0 0 0 2px #100d1a,
+    0 4px 14px #07050f80;
+  transition:
+    transform 0.18s,
+    background 0.18s;
+}
+.oracle-command:hover {
+  transform: translateY(-2px);
+  background: #4c3442;
+}
+.oracle-command svg {
+  color: #efbf68;
+}
+.oracle-foot {
+  position: absolute;
+  z-index: 4;
+  inset: auto clamp(18px, 4vw, 62px) 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font: 11px/1 var(--font-mono);
+  color: #d0c6b7;
+}
+.oracle-foot :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+}
+.oracle-foot :is(a, button):hover {
+  color: #ffe6b0;
+}
+.oracle-gifts {
+  z-index: 3;
+  position: absolute;
+  inset: 19% 13% 31%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+  perspective: 900px;
+}
+.oracle-card {
+  --slant: -6deg;
+  --from: -34vw;
+  --turn: -110deg;
+  --delay: 0.16s;
+  --ink: #8de0bd;
+  position: relative;
+  width: clamp(140px, 14.3vw, 218px);
+  aspect-ratio: 0.72;
+  pointer-events: auto;
+  animation: oracle-deal 0.87s cubic-bezier(0.17, 0.68, 0.2, 1) var(--delay) backwards;
+}
+.oracle-card:nth-child(even) {
+  --slant: 6deg;
+  --from: 34vw;
+  --turn: 110deg;
+  --delay: 0.28s;
+  --ink: #d4a4fa;
+}
+.oracle-card-face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border: 2px solid #ad8b57;
+  outline: 1px solid #5a423e;
+  outline-offset: 3px;
+  padding: 7px 7px 9px;
+  background: linear-gradient(110deg, #332739, #120f21 64%, #322338);
+  color: #fce3b6;
+  box-shadow:
+    inset 0 0 0 2px #120f1e,
+    0 12px 28px #08051b9e;
+  rotate: var(--slant);
+  animation: oracle-float 3.6s ease-in-out infinite alternate;
+  animation-delay: calc(-9 * var(--delay));
+  transition:
+    rotate 0.26s,
+    scale 0.26s,
+    box-shadow 0.26s,
+    border-color 0.26s;
+}
+.oracle-card:is(:hover, :focus-visible) .oracle-card-face {
+  rotate: 0deg;
+  scale: 1.05;
+  border-color: #ffda8c;
+  box-shadow:
+    0 0 24px #e3bd623d,
+    0 12px 26px #0a071e;
+}
+.oracle-card-art {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid #9e80564f;
+  background: #172b2c;
+}
+.oracle-card-art img {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+  object-position: center 48%;
+  image-rendering: pixelated;
+}
+.oracle-card-type {
+  margin-top: 9px;
+  color: var(--ink);
+  font: 9px/1.15 var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.11em;
+}
+.oracle-card strong {
+  font: 500 clamp(20px, 2.2vw, 32px)/1.14 var(--font-serif);
+  margin: 3px 0;
+}
+.oracle-card-rule {
+  width: 60%;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 7px;
+  color: #bc995e;
+}
+.oracle-card-rule::before,
+.oracle-card-rule::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: #967344;
+}
+.oracle[data-skip] .oracle-card {
+  animation: none;
+}
+@keyframes oracle-sky {
+  from {
+    transform: scale(1.02) translate(-0.7%, 0);
+  }
+  to {
+    transform: scale(1.12) translate(1.2%, -1%);
+  }
+}
+@keyframes oracle-voice {
+  from {
+    opacity: 0;
+    translate: 0 9px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@keyframes oracle-deal {
+  from {
+    opacity: 0;
+    transform: translate3d(var(--from), -27vh, -340px) rotateY(var(--turn)) rotateZ(-26deg)
+      scale(0.3);
+  }
+  65% {
+    opacity: 1;
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes oracle-float {
+  from {
+    translate: 0 -6px;
+  }
+  to {
+    translate: 0 6px;
+  }
+}
+@media (max-width: 760px) {
+  .oracle-gifts {
+    inset: 23% 7% 33%;
+  }
+  .oracle-card {
+    width: clamp(119px, 25vw, 163px);
+  }
+  .oracle-speech h1 {
+    font-size: clamp(40px, 8.6vw, 62px);
+  }
+}
+@media (max-width: 480px) {
+  .oracle {
+    min-height: 490px;
+  }
+  .oracle-sky {
+    background-position: 50% 40%;
+  }
+  .oracle-gifts {
+    inset: 29% 6% 32%;
+  }
+  .oracle-card {
+    width: clamp(112px, 34vw, 151px);
+  }
+  .oracle-speech {
+    bottom: max(11%, 63px);
+  }
+  .oracle-speaker {
+    font-size: 9px;
+  }
+  .oracle-card-face {
+    padding: 5px;
+  }
+  .oracle-card-type {
+    font-size: 8px;
+    margin-top: 6px;
+  }
+  .oracle-foot {
+    inset-inline: 17px;
+    bottom: 9px;
+    font-size: 10px;
+  }
+}
+@media (max-height: 620px) and (min-aspect-ratio: 1/1) {
+  .oracle {
+    min-height: 370px;
+  }
+  .oracle-speech {
+    bottom: 45px;
+  }
+  .oracle-speech h1 {
+    font-size: 42px;
+    margin: 8px 0 12px;
+  }
+  .oracle-card {
+    width: min(13vw, 126px);
+  }
+  .oracle-foot {
+    bottom: 4px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .oracle *,
+  .oracle *::before,
+  .oracle *::after,
+  .skills-page .skill-reader[open] {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-type Cue = "open" | "close" | "copy";
+export type ShelfCue = "open" | "close" | "copy" | "summon" | "thunder";
 const preference = "caulk-shelf-sound";
 
 /** The first gesture loads one small render. Reusing the element also lets a
@@ -18,7 +18,7 @@ export function useShelfSound(plain: boolean) {
     return () => audio?.pause();
   }, [plain]);
 
-  function play(cue: Cue) {
+  function play(cue: ShelfCue) {
     if (enabled && player.current) playCue(player.current, cue);
   }
 
@@ -35,7 +35,7 @@ export function useShelfSound(plain: boolean) {
   return { player, enabled, play, toggle };
 }
 
-function playCue(audio: HTMLAudioElement, cue: Cue) {
+function playCue(audio: HTMLAudioElement, cue: ShelfCue) {
   audio.src = `/media/skills/${cue}.wav`;
   void audio.play().catch((error: unknown) => {
     // Replacing a cue or leaving the scene can interrupt a pending play().

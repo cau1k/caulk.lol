@@ -173,3 +173,48 @@ html:has(.skill-reader[open]) {
     font-size: 15px;
   }
 }
+
+.skills-game .skill-reader {
+  --tablet-gold: #dabc7e;
+  background: linear-gradient(135deg, #261c30, #171321 55%, #251e30);
+  color: #f7e8c8;
+  border: 1px solid #b2925e;
+  outline: 1px solid #8d6c44;
+  outline-offset: 3px;
+  box-shadow:
+    inset 0 0 0 4px #120e1e,
+    0 30px 95px #080511c9;
+}
+.skills-game .skill-reader::backdrop {
+  background: #0b0915a8;
+  backdrop-filter: blur(3px);
+}
+.skills-game
+  .skill-reader
+  :is(
+    .skills-label,
+    .skill-byline,
+    .skill-principles p,
+    .skill-principles li > span,
+    .skill-install > p
+  ) {
+  color: #c8bcac;
+}
+.skills-game .skill-reader :is(.skill-reader-top, .skill-principles li, .skill-install) {
+  border-color: #b3935747;
+}
+.skills-game .skill-reader :is(.skill-ornament, .skill-reader-actions a, .skill-reader a:hover) {
+  color: var(--tablet-gold);
+}
+.skills-game .skill-install > button {
+  background: #dfbf83;
+  color: #231c2c;
+}
+.skills-game .skill-install code {
+  background: #0a0815;
+}
+@media (prefers-reduced-motion: reduce) {
+  .skill-reader[open] {
+    animation: none;
+  }
+}

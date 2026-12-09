@@ -1,5 +1,3 @@
-import { Feather, Music2 } from "lucide-react";
-
 /** Curated entries are shared by the scene and plaintext views. Pin raw sources
  * so a copied install command retrieves the version that was actually reviewed. */
 export const skills = [
@@ -8,9 +6,7 @@ export const skills = [
     title: "Write Simply",
     author: "Maharshi Pandya",
     category: "Writing",
-    mark: Feather,
-    binding: "fern",
-    object: "book",
+    art: "/media/skills/quill.webp",
     description: "Put the idea first. Cut the words that get in its way.",
     about:
       "A writing and editing skill based on Paul Graham’s essay. It asks your agent to use familiar words, remove filler, and keep your meaning and voice intact.",
@@ -27,12 +23,11 @@ export const skills = [
     title: "Walzer",
     author: "caulk.lol",
     category: "Sound design",
-    mark: Music2,
-    binding: "umber",
-    object: "lamp",
-    description: "Write a sound in a few lines of JavaScript. Hear it when you open a book.",
+    art: "/media/skills/lyre.webp",
+    description:
+      "Write a sound in a few lines of JavaScript. Hear it when Jupiter calls the storm.",
     about:
-      "This shelf uses Dominik Scholz’s Walzer engine to make the sound of paper, cloth, and a brass nib. This guide shows an agent how to write a score and render it as a WAV file.",
+      "This shelf uses Dominik Scholz’s Walzer engine to make the sound of thunder, paper, and a brass nib. This guide shows an agent how to write a score and render it as a WAV file.",
     principles: [
       ["Pick a material", "A page can brush against its cover. A nib can strike the desk."],
       [

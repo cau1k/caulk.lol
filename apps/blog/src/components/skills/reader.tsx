@@ -37,7 +37,7 @@ export function SkillReader({
       }}
     >
       <div className="skill-reader-top">
-        <span className="skills-label">From the shelf / {skill.category}</span>
+        <span className="skills-label">{skill.category}</span>
         <button
           type="button"
           className="skill-close"
