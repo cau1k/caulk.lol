@@ -18,7 +18,6 @@ export function Oracle({
   const [skip, setSkip] = useState(false);
   const [invoking, setInvoking] = useState<string | null>(null);
   const opening = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const returning = useRef(false);
   const stage = useRef<HTMLElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const firstCard = useRef<HTMLButtonElement>(null),
@@ -39,13 +38,6 @@ export function Oracle({
   useEffect(() => {
     input.current.onThunder = () => play("thunder");
     input.current.paused = reading;
-    if (reading) returning.current = true;
-    if (!reading && returning.current) {
-      returning.current = false;
-      input.current.invoking = false;
-      input.current.held = input.current.icons.some((button) => button?.matches(":focus-visible"));
-      setInvoking(null);
-    }
   }, [play, reading]);
 
   // The poster is rendered from the same model. Reduced motion keeps that pose
@@ -145,6 +137,12 @@ export function Oracle({
     play("invoke");
     opening.current = setTimeout(() => {
       opening.current = undefined;
+      // The native dialog now owns input. Unlock the relic here so the first click
+      // after close is accepted even before React receives the native close event.
+      input.current.paused = true;
+      input.current.invoking = false;
+      input.current.held = button.matches(":focus-visible");
+      setInvoking(null);
       openSkill(skill);
     }, 920);
   }

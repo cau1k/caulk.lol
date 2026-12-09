@@ -191,6 +191,12 @@ html:has(.skills-game) {
   will-change: transform;
   -webkit-tap-highlight-color: transparent;
 }
+/* Keep the original visual scale and give moving targets some touch slop. */
+.oracle-card::before {
+  content: "";
+  position: absolute;
+  inset: -11px;
+}
 .oracle-card:nth-child(2) {
   --roll: 9deg;
   --aura: #f0bd69;
@@ -229,6 +235,9 @@ html:has(.skills-game) {
   animation: none;
   opacity: 0;
   transition: opacity 0.17s;
+}
+.skills-game:has(.skill-reader[open]) .oracle :is(.oracle-speech, .oracle-foot, .oracle-gifts) {
+  visibility: hidden;
 }
 .oracle[data-phase="summon"] .oracle-speech h1 {
   font-size: clamp(31px, 4.5vw, 60px);

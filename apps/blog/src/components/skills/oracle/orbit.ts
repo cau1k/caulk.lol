@@ -6,6 +6,7 @@ import {
   Group,
   Line,
   LineBasicMaterial,
+  MathUtils,
   type PerspectiveCamera,
   Points,
   PointsMaterial,
@@ -65,6 +66,7 @@ export function makeOrbit() {
     palmNdc = new Vector3(),
     center = new Vector3();
   const lastPositions = [new Vector2(-1, -1), new Vector2(-1, -1)];
+  const orbitCenter = new Vector2(0.5, 0.4);
   let angle = 0;
   function frame(
     time: number,
@@ -87,11 +89,17 @@ export function makeOrbit() {
     }
     if (!hold) angle += dt * (0.38 + burst * 0.8);
     center.copy(west).lerp(east, 0.5).project(camera);
-    const cx = (0.5 + 0.5 * center.x) * width,
-      cy = Math.min(
-        0.5 * height,
-        Math.max(0.31 * height, (0.5 - 0.5 * center.y) * height + 0.045 * height),
-      );
+    // The forearms can recoil several icon widths. Let the orbit follow their
+    // centre at a slower pace so a cast never snatches a target out from under a tap.
+    orbitCenter.x = MathUtils.damp(orbitCenter.x, 0.5 + 0.5 * center.x, 2.3, dt);
+    orbitCenter.y = MathUtils.damp(
+      orbitCenter.y,
+      MathUtils.clamp(0.545 - center.y * 0.5, 0.31, 0.5),
+      2.3,
+      dt,
+    );
+    const cx = orbitCenter.x * width,
+      cy = orbitCenter.y * height;
     const radius = Math.min(width * 0.34, height * 0.54, cx - 42, width - cx - 42);
     const rise = Math.min(height * 0.18, width * 0.245);
     buttons.forEach((button, index) => {

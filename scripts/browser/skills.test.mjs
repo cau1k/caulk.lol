@@ -105,8 +105,14 @@ test("ground taps cast thunder and the orbiting icons discharge before opening",
   await page.touchscreen.tap(point.x + point.width / 2, point.y + point.height / 2);
   await expect(stage).toHaveAttribute("data-invoking", "walzer");
   await expect(page.getByRole("dialog", { name: "Walzer" })).toBeVisible();
+  // Native close events are queued. A second tap can arrive before React sees that event.
+  await page.evaluate(() => {
+    document.querySelector("dialog").close();
+    document.querySelector('button[aria-label="Open Write Simply"]').click();
+  });
+  await expect(page.getByRole("dialog", { name: "Write Simply" })).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(icon).toBeFocused();
+  await expect(stage.getByRole("button", { name: "Open Write Simply" })).toBeFocused();
 });
 
 for (const width of [320, 390, 1440]) {

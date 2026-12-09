@@ -189,7 +189,7 @@ export async function mountOracle(host: HTMLElement, input: OracleInput, signal:
     previous = now;
     time += dt;
     if (input.invoking) {
-      riteStarted ??= now;
+      if (riteStarted === null || input.strikes !== seen) riteStarted = now;
       rite = MathUtils.smoothstep(now - riteStarted, 0, 860);
     } else {
       riteStarted = null;
