@@ -97,6 +97,7 @@ function RootComponent() {
 }
 
 function RootDocument({ children }: { children: ReactNode }) {
+  const isSkills = useRouterState({ select: (state) => state.location.pathname === "/skills" });
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
@@ -124,10 +125,10 @@ function RootDocument({ children }: { children: ReactNode }) {
         <script>{siteRumScript}</script>
         <BackgroundStarsProvider>
           <BackgroundStarsRouteSync />
-          <BackgroundStars />
+          {!isSkills && <BackgroundStars />}
           <RootProvider search={{ enabled: false }}>
             <PublicShell>{children}</PublicShell>
-            <Footer />
+            {!isSkills && <Footer />}
           </RootProvider>
         </BackgroundStarsProvider>
         <Scripts />
@@ -138,7 +139,7 @@ function RootDocument({ children }: { children: ReactNode }) {
 
 function PublicShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  if (pathname.startsWith("/admin/")) return children;
+  if (pathname.startsWith("/admin/") || pathname === "/skills") return children;
 
   // The shared header hydrates with the root, independently of lazy page content.
   // Keep the existing outer DOM and the homepage's header/content offset.

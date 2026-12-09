@@ -26,6 +26,7 @@ const publishedPosts = readdirSync(contentDirectory)
 const prerenderPaths = new Set([
   "/",
   "/about",
+  "/skills",
   "/analytics",
   "/posts",
   "/posts/tags",
@@ -100,7 +101,11 @@ export default defineConfig({
         ]
       : []),
     tanstackStart({
-      pages: [...prerenderPaths, "/links"].map((path) => ({ path })),
+      pages: [
+        ...[...prerenderPaths, "/links"].map((path) => ({ path })),
+        // Keep the query in the rendered router state, but store a distinct file.
+        { path: "/skills?view=plain", prerender: { outputPath: "/skills/plain" } },
+      ],
       prerender: {
         enabled: true,
         onSuccess: linksTemplate.capture,

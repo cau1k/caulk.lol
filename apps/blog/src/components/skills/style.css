@@ -1,0 +1,210 @@
+@import "./scene.css";
+@import "./reader.css";
+@import "./plain.css";
+
+.skills-collection {
+  max-width: 1000px;
+  padding: 96px 40px 80px;
+  margin-inline: auto;
+  scroll-margin-top: 20px;
+}
+.skills-collection-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-bottom: 25px;
+  border-bottom: 1px solid var(--shelf-line);
+}
+.skills-collection-heading h2 {
+  font: 30px var(--font-serif);
+}
+.skills-list {
+  list-style: none;
+  padding: 0;
+}
+.skills-list > li {
+  display: grid;
+  grid-template-columns: 24px 150px 1fr;
+  gap: 36px;
+  align-items: center;
+  padding: 44px 0;
+  border-bottom: 1px solid var(--shelf-line);
+}
+.skills-number {
+  font: 11px var(--font-mono);
+  color: var(--shelf-muted);
+  align-self: start;
+}
+.skill-volume {
+  width: 140px;
+  height: 184px;
+  perspective: 800px;
+  background: #e7e2c2;
+  border-radius: 2px 7px 7px 2px;
+  box-shadow: 8px 10px 25px #0004;
+}
+.skill-volume-cover {
+  display: flex;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 12px;
+  transform-origin: 0 50%;
+  transform: rotateY(-14deg);
+  background: linear-gradient(90deg, #0f3027, #284e3d 7%, #173d30 10%, #254a39);
+  border: 1px solid #6e8266;
+  color: #dbd8af;
+  transition: transform 400ms;
+}
+.skill-volume-cover::after {
+  content: "";
+  position: absolute;
+  inset: 7px 7px 7px 14px;
+  border: 1px solid #c6d8a83d;
+  pointer-events: none;
+}
+.skill-volume-cover > span {
+  font: 7px var(--font-mono);
+  letter-spacing: 1.2px;
+}
+.skill-volume-cover strong {
+  font: 25px/1.05 var(--font-serif);
+  font-weight: 400;
+}
+.skill-volume:is(:hover, :focus-visible) .skill-volume-cover {
+  transform: rotateY(-32deg);
+}
+.skills-entry h3 {
+  margin: 8px 0 12px;
+  font: 36px/1.1 var(--font-serif);
+}
+.skills-entry h3 button {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  text-align: left;
+}
+.skills-entry h3 svg {
+  color: var(--shelf-muted);
+  transition: transform 200ms;
+}
+.skills-entry h3 button:hover svg {
+  transform: translate(3px, -3px);
+}
+.skills-entry > p {
+  font-size: 17px;
+  line-height: 1.6;
+}
+.skills-entry .skill-note {
+  margin-top: 6px;
+  font-size: 15px;
+  color: var(--shelf-muted);
+}
+.skills-entry-bottom {
+  margin-top: 24px;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 12px;
+  color: var(--shelf-muted);
+}
+.skills-entry-bottom a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.skills-footnote {
+  max-width: 470px;
+  color: var(--shelf-muted);
+  font-size: 14px;
+  line-height: 1.7;
+  margin-top: 32px;
+}
+.skills-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 24px;
+  padding: 32px clamp(24px, 5vw, 88px);
+  border-top: 1px solid var(--shelf-line);
+  color: var(--shelf-muted);
+  font-size: 12px;
+}
+.skills-footer a {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+}
+.skills-footer p {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 16px;
+}
+.skills-page a:hover {
+  color: var(--shelf-accent);
+}
+
+@media (max-width: 700px) {
+  .skills-collection {
+    padding: 56px 24px;
+  }
+  .skills-collection-heading h2 {
+    font-size: 26px;
+  }
+  .skills-list > li {
+    grid-template-columns: 100px 1fr;
+    gap: 24px;
+    padding-block: 32px;
+  }
+  .skills-number {
+    display: none;
+  }
+  .skill-volume {
+    width: 96px;
+    height: 142px;
+  }
+  .skill-volume-cover {
+    padding: 17px 9px;
+  }
+  .skill-volume-cover strong {
+    font-size: 20px;
+  }
+  .skill-volume-cover > span {
+    font-size: 5px;
+  }
+  .skill-volume-cover svg {
+    width: 20px;
+  }
+  .skills-entry h3 {
+    font-size: 28px;
+  }
+  .skills-entry h3 button {
+    gap: 10px;
+  }
+  .skills-entry h3 svg {
+    width: 16px;
+    flex-shrink: 0;
+  }
+  .skills-entry > p {
+    font-size: 14px;
+  }
+  .skills-entry .skill-note {
+    font-size: 13px;
+  }
+  .skills-entry-bottom {
+    flex-wrap: wrap;
+    margin-top: 16px;
+    font-size: 11px;
+  }
+  .skills-footer {
+    gap: 24px 40px;
+  }
+  .skills-footer > p {
+    order: 3;
+    flex-basis: 100%;
+  }
+}

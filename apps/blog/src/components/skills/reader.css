@@ -1,0 +1,175 @@
+/* The reader is real text. Artwork never contains instructions or controls. */
+.skill-reader {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(680px, calc(100% - 32px));
+  max-height: calc(100svh - 40px);
+  padding: 0;
+  background: var(--shelf-paper);
+  color: #25382c;
+  border: none;
+  box-shadow: 0 35px 120px #0009;
+}
+.skill-reader[open] {
+  animation: skills-unfold 260ms ease-out;
+}
+.skill-reader::backdrop {
+  background: #030e0bcc;
+  backdrop-filter: blur(7px);
+}
+html:has(.skill-reader[open]) {
+  overflow: hidden;
+}
+.skill-reader-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 24px;
+  border-bottom: 1px solid #25382c22;
+}
+.skill-reader-top .skills-label {
+  color: #596956;
+}
+.skill-close {
+  display: grid;
+  place-items: center;
+  min-width: 40px;
+  min-height: 40px;
+}
+.skill-reader-body {
+  padding: 22px 56px 28px;
+}
+.skill-ornament {
+  display: block;
+  text-align: center;
+  color: #597c53;
+  font-size: 36px;
+}
+.skill-reader h2 {
+  margin-top: 8px;
+  font: 52px/1.1 var(--font-serif);
+  letter-spacing: -1.5px;
+  text-align: center;
+}
+.skill-byline {
+  margin-top: 8px;
+  text-align: center;
+  font-size: 13px;
+  color: #596956;
+}
+.skill-reader-description {
+  font-size: 16px;
+  line-height: 1.65;
+  margin-top: 28px;
+}
+.skill-principles {
+  padding: 0;
+  margin-top: 24px;
+  list-style: none;
+}
+.skill-principles li {
+  display: flex;
+  gap: 18px;
+  padding: 14px 0;
+  border-top: 1px solid #25382c22;
+}
+.skill-principles li > span {
+  font: 11px var(--font-mono);
+  color: #596956;
+  padding-top: 4px;
+}
+.skill-principles h3 {
+  font: 20px var(--font-serif);
+}
+.skill-principles p {
+  font-size: 14px;
+  line-height: 1.5;
+  margin-top: 3px;
+  color: #596956;
+}
+.skill-reader-actions {
+  display: flex;
+  gap: 26px;
+  margin: 22px 0 26px;
+  font-size: 14px;
+}
+.skill-reader-actions a {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  border-bottom: 1px solid #25382c55;
+  padding-bottom: 5px;
+}
+.skill-reader a:hover {
+  color: #426d3e;
+}
+.skill-install {
+  border-top: 1px solid #25382c22;
+  padding-top: 22px;
+}
+.skill-install > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  padding: 13px 16px;
+  background: #253e30;
+  color: #f0eee2;
+  font-size: 14px;
+}
+.skill-install > p {
+  font-size: 12px;
+  line-height: 1.6;
+  color: #596956;
+  margin-top: 10px;
+}
+.skill-install > p span {
+  overflow-wrap: anywhere;
+}
+.skill-install summary {
+  font-size: 12px;
+  margin-top: 10px;
+  cursor: pointer;
+}
+.skill-install code {
+  display: block;
+  padding: 16px;
+  margin-top: 8px;
+  background: #25382c0b;
+  font-size: 11px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.skill-copy-status:empty {
+  display: none;
+}
+
+@keyframes skills-unfold {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (max-width: 700px) {
+  .skill-reader-body {
+    padding: 18px 24px 24px;
+  }
+  .skill-reader-top {
+    padding: 10px 16px;
+  }
+  .skill-reader h2 {
+    font-size: 40px;
+  }
+  .skill-reader-description {
+    font-size: 15px;
+  }
+}

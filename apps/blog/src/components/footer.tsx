@@ -10,6 +10,7 @@ import { useFooterScene } from "./footer/scene";
 const siteLinks = [
   { label: "Archive", to: "/posts" },
   { label: "Links", to: "/links" },
+  { label: "Skills", to: "/skills" },
   { label: "About", to: "/about" },
 ] as const;
 

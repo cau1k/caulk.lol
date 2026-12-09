@@ -10,6 +10,7 @@ export function baseOptions({ subtitle }: { subtitle?: string } = {}): BaseLayou
     links: [
       { text: "archive", url: "/posts" },
       { text: "links", url: "/links" },
+      { text: "skills", url: "/skills" },
       { text: "about", url: "/about" },
     ],
     searchToggle: { enabled: false },
