@@ -1,3 +1,16 @@
+diff --git a/dist/esm/prerender.js b/dist/esm/prerender.js
+index 1ddb24d66d355474e306fada6be7d02e00c8bcf7..4850002f388565ac773ed8eb91542f29f6e442d7 100644
+--- a/dist/esm/prerender.js
++++ b/dist/esm/prerender.js
+@@ -75,7 +75,7 @@ async function prerender({ startConfig, handler }) {
+ 				logger.info(`Crawling: ${page.path}`);
+ 				const retries = retriesByPath.get(page.path) || 0;
+ 				try {
+-					const res = await requestWithRedirects(withTrailingSlash(withBase(page.path, routerBasePath)), { headers: { ...prerenderOptions.headers ?? {} } }, prerenderOptions.maxRedirects);
++				const res = await requestWithRedirects(withTrailingSlash(withBase(page.path, routerBasePath), true), { headers: { ...prerenderOptions.headers ?? {} } }, prerenderOptions.maxRedirects);
+ 					if (!res.ok) {
+ 						if (isRedirectResponse(res)) logger.warn(`Max redirects reached for ${page.path}`);
+ 						throw new Error(`Failed to fetch ${page.path}: ${res.statusText}`, { cause: res });
 diff --git a/dist/esm/start-manifest-plugin/manifestBuilder.d.ts b/dist/esm/start-manifest-plugin/manifestBuilder.d.ts
 index 2fb31d47ac30428d7e8c3daea48cd316ecf58d2c..cdbae1c9a29325d9ce69eaf1d556170260457d67 100644
 --- a/dist/esm/start-manifest-plugin/manifestBuilder.d.ts
@@ -84,6 +97,19 @@ index 997896d916ba5db3fed4e92449165ae149cdffbe..2ab996f40f54b0580d15967b3ada47f9
  	const styles = {};
  	let templates;
  	const missingHrefs = new Set(stylesheetHrefs);
+diff --git a/src/prerender.ts b/src/prerender.ts
+index 2fbd9e74b9cb4f3b9a82861e2a2a9ce426018fd3..a20d1e6928057a5cd7741c7362aedcb07b628375 100644
+--- a/src/prerender.ts
++++ b/src/prerender.ts
+@@ -137,7 +137,7 @@ export async function prerender({
+ 
+         try {
+           const res = await requestWithRedirects(
+-            withTrailingSlash(withBase(page.path, routerBasePath)),
++            withTrailingSlash(withBase(page.path, routerBasePath), true),
+             {
+               headers: {
+                 ...(prerenderOptions.headers ?? {}),
 diff --git a/src/start-manifest-plugin/manifestBuilder.ts b/src/start-manifest-plugin/manifestBuilder.ts
 index 02a8586592816037dbeb76c97eaed72437a91fa9..1946f961eb99565ede4f95bbf516163143e13521 100644
 --- a/src/start-manifest-plugin/manifestBuilder.ts
