@@ -83,6 +83,16 @@ test("ground taps cast thunder and the orbiting icons discharge before opening",
   await page.goto(`${origin}/skills.html`);
   const stage = page.getByRole("region", { name: "Jupiter’s oracle" });
   await expect(stage.locator("canvas")).toBeVisible({ timeout: 20_000 });
+  // A relic can cross the empty space between the brand and the view switch.
+  assert.equal(
+    await page.evaluate(() =>
+      document
+        .elementFromPoint(innerWidth * 0.47, 25)
+        ?.closest("button")
+        ?.getAttribute("aria-label"),
+    ),
+    "Cast lightning on the scene",
+  );
   const cues = [];
   await page.exposeFunction("observeCast", (src) => cues.push(new URL(src).pathname));
   await page.evaluate(() =>

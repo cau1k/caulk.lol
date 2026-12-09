@@ -5,13 +5,25 @@ html:has(.skills-game) {
 }
 .oracle {
   position: relative;
-  overflow: hidden;
+  overflow: clip;
   isolation: isolate;
   height: 100svh;
   min-height: 520px;
   background: #16112e;
   color: #f8edcf;
   font-family: var(--font-serif);
+}
+/* The HUD only intercepts hits on its controls. Relics and weather remain playable
+   through the open space between the logo, captions and navigation. */
+.skills-game .skills-header,
+.oracle-speech,
+.oracle-foot {
+  pointer-events: none;
+}
+.skills-game .skills-header :is(a, button),
+.oracle-speech button,
+.oracle-foot :is(a, button) {
+  pointer-events: auto;
 }
 .oracle-sky,
 .oracle-stage,
