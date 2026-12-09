@@ -1,5 +1,5 @@
 import { ArrowRight, ChevronRight, RotateCcw, Zap } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { type MouseEvent, useEffect, useRef, useState } from "react";
 import { type Skill, skills } from "../catalog";
 import type { ShelfCue } from "../sound";
 import type { OracleInput } from "./renderer";
@@ -16,12 +16,20 @@ export function Oracle({
 }) {
   const [phase, setPhase] = useState<"gate" | "summon">("gate");
   const [skip, setSkip] = useState(false);
+  const [invoking, setInvoking] = useState<string | null>(null);
+  const opening = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const returning = useRef(false);
+  const stage = useRef<HTMLElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const firstCard = useRef<HTMLButtonElement>(null),
     approachButton = useRef<HTMLButtonElement>(null);
   const input = useRef<OracleInput>({
     summoned: false,
     strikes: 0,
+    target: null,
+    icons: [],
+    held: false,
+    invoking: false,
     aim: 0,
     pointerX: 0,
     pointerY: 0,
@@ -31,6 +39,13 @@ export function Oracle({
   useEffect(() => {
     input.current.onThunder = () => play("thunder");
     input.current.paused = reading;
+    if (reading) returning.current = true;
+    if (!reading && returning.current) {
+      returning.current = false;
+      input.current.invoking = false;
+      input.current.held = input.current.icons.some((button) => button?.matches(":focus-visible"));
+      setInvoking(null);
+    }
   }, [play, reading]);
 
   // The poster is rendered from the same model. Reduced motion keeps that pose
@@ -65,36 +80,82 @@ export function Oracle({
       controller?.abort();
       stop?.();
       preference.removeEventListener("change", sync);
+      clearTimeout(opening.current);
     };
   }, []);
 
-  function summon(instant: boolean) {
+  function summon(instant: boolean, keyboard = false) {
     setSkip(instant);
     input.current.summoned = true;
     if (!instant) {
+      input.current.target = null;
       input.current.strikes++;
       play("summon");
     }
     setPhase("summon");
-    requestAnimationFrame(() => firstCard.current?.focus({ preventScroll: true }));
+    if (keyboard) requestAnimationFrame(() => firstCard.current?.focus({ preventScroll: true }));
   }
   function replay() {
+    clearTimeout(opening.current);
+    opening.current = undefined;
+    input.current.invoking = false;
+    input.current.held = false;
+    setInvoking(null);
     input.current.summoned = false;
     input.current.aim = 0;
     setPhase("gate");
     setSkip(false);
     requestAnimationFrame(() => approachButton.current?.focus({ preventScroll: true }));
   }
-  function strike() {
+  function aim(x: number, y: number) {
+    const bounds = stage.current?.getBoundingClientRect();
+    if (!bounds) return;
+    input.current.target = {
+      x: (x - bounds.left) / bounds.width,
+      y: 1 - (y - bounds.top) / bounds.height,
+    };
     input.current.strikes++;
+  }
+  function strike(event: MouseEvent<HTMLButtonElement>, direct: boolean) {
+    if (input.current.invoking) return;
+    if (direct && event.detail) aim(event.clientX, event.clientY);
+    else {
+      const bounds = stage.current?.getBoundingClientRect();
+      if (!bounds) return;
+      const side = input.current.strikes % 2 === 0 ? 0.24 : 0.76;
+      aim(bounds.left + bounds.width * side, bounds.top + bounds.height * 0.48);
+    }
     play("thunder");
+  }
+  function choose(skill: Skill, button: HTMLButtonElement) {
+    if (input.current.invoking) return;
+    button.focus({ preventScroll: true });
+    if (
+      !host.current?.hasAttribute("data-ready") ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      openSkill(skill);
+      return;
+    }
+    const bounds = button.getBoundingClientRect();
+    aim(bounds.left + bounds.width * 0.5, bounds.top + bounds.height * 0.5);
+    input.current.held = true;
+    input.current.invoking = true;
+    setInvoking(skill.id);
+    play("invoke");
+    opening.current = setTimeout(() => {
+      opening.current = undefined;
+      openSkill(skill);
+    }, 920);
   }
 
   return (
     <section
+      ref={stage}
       className="oracle"
       aria-label="Jupiter’s oracle"
       data-phase={phase}
+      data-invoking={invoking ?? undefined}
       data-skip={skip || undefined}
       onPointerMove={(event) => {
         if (event.pointerType !== "mouse") return;
@@ -115,39 +176,50 @@ export function Oracle({
         </picture>
       </div>
       <div className="oracle-grain" aria-hidden="true" />
+      <button
+        type="button"
+        className="oracle-field"
+        tabIndex={-1}
+        aria-label="Cast lightning on the scene"
+        onClick={(e) => strike(e, true)}
+      />
       {phase === "summon" && (
         <div className="oracle-gifts" aria-label="Skills">
           {skills.map((skill, index) => (
             <button
               key={skill.id}
               type="button"
-              ref={index === 0 ? firstCard : undefined}
+              ref={(button) => {
+                input.current.icons[index] = button;
+                if (index === 0) firstCard.current = button;
+              }}
               className="oracle-card"
+              data-chosen={invoking === skill.id || undefined}
               aria-label={`Open ${skill.title}`}
-              onPointerEnter={() => {
+              title={skill.title}
+              onPointerEnter={(e) => {
+                if (e.pointerType !== "mouse") return;
+                input.current.held = true;
                 input.current.aim = index === 0 ? -1 : 1;
               }}
               onPointerLeave={() => {
+                if (input.current.invoking) return;
+                input.current.held = false;
                 input.current.aim = 0;
               }}
-              onFocus={() => {
+              onFocus={(e) => {
+                if (!e.currentTarget.matches(":focus-visible")) return;
+                input.current.held = true;
                 input.current.aim = index === 0 ? -1 : 1;
               }}
               onBlur={() => {
+                if (input.current.invoking) return;
+                input.current.held = false;
                 input.current.aim = 0;
               }}
-              onClick={() => openSkill(skill)}
+              onClick={(event) => choose(skill, event.currentTarget)}
             >
-              <span className="oracle-card-face">
-                <span className="oracle-card-art">
-                  <img src={skill.art} alt="" />
-                </span>
-                <span className="oracle-card-type">{skill.category}</span>
-                <strong>{skill.title}</strong>
-                <span className="oracle-card-rule" aria-hidden="true">
-                  ◆
-                </span>
-              </span>
+              <img className="oracle-icon" src={skill.art} alt="" draggable={false} />
             </button>
           ))}
         </div>
@@ -164,13 +236,13 @@ export function Oracle({
             ref={approachButton}
             className="oracle-command"
             type="button"
-            onClick={() => summon(false)}
+            onClick={(e) => summon(false, e.detail === 0)}
           >
             <Zap size={17} aria-hidden="true" /> Approach Jupiter{" "}
             <ChevronRight size={16} aria-hidden="true" />
           </button>
         ) : (
-          <button className="oracle-command" type="button" onClick={strike}>
+          <button className="oracle-command" type="button" onClick={(e) => strike(e, false)}>
             <Zap size={16} aria-hidden="true" />
             Call lightning
           </button>
@@ -181,7 +253,7 @@ export function Oracle({
           Inspired by Kit
         </a>
         {phase === "gate" ? (
-          <button type="button" onClick={() => summon(true)}>
+          <button type="button" onClick={(e) => summon(true, e.detail === 0)}>
             Skip intro <ArrowRight size={14} />
           </button>
         ) : (

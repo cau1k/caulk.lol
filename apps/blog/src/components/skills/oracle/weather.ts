@@ -23,8 +23,11 @@ export function makeWeather() {
   const vertices = new BufferAttribute(new Float32Array(3000), 3).setUsage(DynamicDrawUsage);
   ribbon.setAttribute("position", vertices);
   ribbon.setDrawRange(0, 0);
+  const auraGeometry = ribbon.clone();
+  const auraPositions = auraGeometry.getAttribute("position");
   const lightning = new MeshBasicMaterial({
-    color: 0xe1d4ff,
+    color: 0xfcf1d9,
+    depthTest: false,
     side: DoubleSide,
     transparent: true,
     blending: AdditiveBlending,
@@ -32,9 +35,20 @@ export function makeWeather() {
   });
   const bolt = new Mesh(ribbon, lightning);
   bolt.frustumCulled = false;
-  group.add(bolt);
+  const corona = lightning.clone();
+  corona.color.set(0xa880ff);
+  const aura = new Mesh(auraGeometry, corona);
+  aura.frustumCulled = false;
+  aura.renderOrder = 5;
+  bolt.renderOrder = 6;
+  group.add(aura, bolt);
 
-  let cursor = 0;
+  let cursor = 0,
+    seed = 1;
+  function jitter() {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296 - 0.5;
+  }
   function fork(start: Vector3, end: Vector3, width: number, branches: boolean) {
     const segments = branches ? 14 : 6;
     const length = start.distanceTo(end);
@@ -43,8 +57,8 @@ export function makeWeather() {
       const t = i / segments;
       const next = start.clone().lerp(end, t);
       const spread = Math.sin(t * Math.PI) * length * 0.08;
-      next.x += (Math.random() - 0.5) * spread * 2;
-      next.y += (Math.random() - 0.5) * spread;
+      next.x += jitter() * spread * 2;
+      next.y += jitter() * spread;
       const edge = new Vector3(next.y - last.y, last.x - next.x, 0)
         .normalize()
         .multiplyScalar(width * (1 - 0.55 * t));
@@ -56,6 +70,7 @@ export function makeWeather() {
         [last, -1],
         [next, -1],
       ] as const) {
+        auraPositions.setXYZ(cursor, pt.x + edge.x * sign * 3.8, pt.y + edge.y * sign * 3.8, pt.z);
         vertices.setXYZ(cursor++, pt.x + edge.x * sign, pt.y + edge.y * sign, pt.z);
       }
       if (branches && i % 4 === 0) {
@@ -95,21 +110,65 @@ export function makeWeather() {
     fragments.setColorAt(i, new Color([0x574f71, 0x362e50, 0xa27957, 0x79648b][i % 4]));
   group.add(fragments);
 
-  let redraw = -1;
-  function frame(t: number, age: number, side: number, palm: Vector3, power: number) {
-    bolt.visible = age >= 0 && age < 0.59;
+  const embers = new InstancedMesh(
+    shard,
+    new MeshBasicMaterial({
+      color: 0xffda94,
+      transparent: true,
+      blending: AdditiveBlending,
+      depthWrite: false,
+      depthTest: false,
+    }),
+    24,
+  );
+  embers.frustumCulled = false;
+  group.add(embers);
+  const high = new Vector3();
+  function frame(
+    t: number,
+    age: number,
+    side: number,
+    palm: Vector3,
+    power: number,
+    endpoint: Vector3 | null,
+    light: number,
+    stormSeed: number,
+    echo: number,
+  ) {
+    bolt.visible = aura.visible = age >= 0 && age < 0.64;
     if (bolt.visible) {
-      const step = Math.floor(age * 11);
-      if (step !== redraw) {
-        cursor = 0;
-        fork(new Vector3(side * 3.6, 7.8, -1.7), palm, 0.045, true);
-        if (power > 0.15) fork(palm, new Vector3(-side * 2.8, -0.23, 1.1), 0.027, true);
-        ribbon.setDrawRange(0, cursor);
-        vertices.needsUpdate = true;
-        redraw = step;
+      // Keep each fork coherent as the hand and camera move. The smaller return stroke retraces it.
+      seed = stormSeed + (age > echo ? 17 : 0);
+      cursor = 0;
+      high.set(side * (3.25 + Math.sin(stormSeed) * 1.5), 8.5, -1.7);
+      fork(high, palm, endpoint ? 0.038 : 0.052, true);
+      if (endpoint) fork(palm, endpoint, 0.047, true);
+      ribbon.setDrawRange(0, cursor);
+      auraGeometry.setDrawRange(0, cursor);
+      vertices.needsUpdate = auraPositions.needsUpdate = true;
+      lightning.opacity = 0.05 + 0.94 * light;
+      corona.opacity = 0.026 + 0.3 * light;
+    }
+    embers.visible = !!endpoint && age >= 0 && age < 0.85;
+    if (endpoint && embers.visible) {
+      embers.position.copy(endpoint);
+      for (let i = 0; i < embers.count; i++) {
+        const a = i * 2.4 + stormSeed,
+          speed = 0.7 + (i % 7) * 0.28;
+        transform.position.set(
+          Math.cos(a) * age * speed,
+          Math.sin(a) * age * speed + 0.4 * age - age * age,
+          Math.sin(i) * age * 0.4,
+        );
+        transform.rotation.set(0, 0, a - Math.PI * 0.5);
+        const scale = (1 - age / 0.85) * (0.012 + (i % 3) * 0.006);
+        transform.scale.set(scale, scale * 3.4, scale);
+        transform.updateMatrix();
+        embers.setMatrixAt(i, transform.matrix);
       }
-      lightning.opacity = Math.exp(-age * 3.5);
-    } else redraw = -1;
+      embers.instanceMatrix.needsUpdate = true;
+      embers.material.opacity = 1 - age / 0.85;
+    }
     sparks.rotation.y = t * 0.066;
     sparks.position.y = Math.sin(t * 0.8) * 0.3;
     for (let i = 0; i < fragments.count; i++) {

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-export type ShelfCue = "open" | "close" | "copy" | "summon" | "thunder";
+export type ShelfCue = "open" | "close" | "copy" | "summon" | "thunder" | "invoke";
 const preference = "caulk-shelf-sound";
 
 /** The first gesture loads one small render. Reusing the element also lets a

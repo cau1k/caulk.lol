@@ -54,8 +54,7 @@ test("Jupiter moves before input and summons both playable skill cards", async (
   await expect(stage).toBeVisible({ timeout: 3000 });
   const actor = stage.locator("canvas[data-actor]");
   await expect(actor).toBeVisible({ timeout: 20_000 });
-  // Isolate the god's head from the moving sky before comparing rendered frames.
-  const sky = await page.addStyleTag({ content: ".oracle-sky { visibility: hidden }" });
+  // Sample the region occupied by the mask, away from the interface.
   const { x, y, width, height } = await actor.boundingBox();
   const clip = {
     x: x + width * 0.44,
@@ -65,16 +64,49 @@ test("Jupiter moves before input and summons both playable skill cards", async (
   };
   const initial = await page.screenshot({ clip });
   await expect.poll(async () => (await page.screenshot({ clip })).equals(initial)).toBe(false);
-  await sky.evaluate((element) => element.remove());
   await stage.getByRole("button", { name: "Approach Jupiter" }).click();
   await expect(stage).toHaveAttribute("data-phase", "summon");
   await expect(stage.getByRole("button", { name: "Open Write Simply" })).toBeVisible();
   await stage.getByRole("button", { name: "Call lightning" }).click();
-  await stage.getByRole("button", { name: "Open Walzer" }).click();
+  const walzer = stage.getByRole("button", { name: "Open Walzer" });
+  await walzer.focus();
+  await page.keyboard.press("Enter");
   await expect(page.getByRole("dialog", { name: "Walzer" })).toBeVisible();
   await page.keyboard.press("Escape");
   await stage.getByRole("button", { name: "Replay encounter" }).click();
   await expect(stage.getByRole("button", { name: "Approach Jupiter" })).toBeVisible();
+});
+
+test("ground taps cast thunder and the orbiting icons discharge before opening", async (t) => {
+  const page = await browser.newPage({ viewport: { width: 900, height: 690 }, hasTouch: true });
+  t.after(() => page.close());
+  await page.goto(`${origin}/skills.html`);
+  const stage = page.getByRole("region", { name: "Jupiter’s oracle" });
+  await expect(stage.locator("canvas")).toBeVisible({ timeout: 20_000 });
+  const cues = [];
+  await page.exposeFunction("observeCast", (src) => cues.push(new URL(src).pathname));
+  await page.evaluate(() =>
+    document.addEventListener("playing", (e) => window.observeCast(e.target.currentSrc), true),
+  );
+  await page.getByRole("button", { name: "Shelf sound" }).tap();
+  await stage
+    .getByRole("button", { name: "Cast lightning on the scene" })
+    .tap({ position: { x: 122, y: 225 }, timeout: 2500 });
+  await expect.poll(() => cues.at(-1)).toBe("/media/skills/thunder.wav");
+  await stage.getByRole("button", { name: "Skip intro" }).tap();
+  const icon = stage.getByRole("button", { name: "Open Walzer" });
+  await expect(icon).toHaveText("");
+  const start = await icon.boundingBox();
+  assert.ok(start.width >= 44 && start.width <= 90);
+  await expect
+    .poll(async () => Math.abs((await icon.boundingBox()).x - start.x))
+    .toBeGreaterThan(8);
+  const point = await icon.boundingBox();
+  await page.touchscreen.tap(point.x + point.width / 2, point.y + point.height / 2);
+  await expect(stage).toHaveAttribute("data-invoking", "walzer");
+  await expect(page.getByRole("dialog", { name: "Walzer" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(icon).toBeFocused();
 });
 
 for (const width of [320, 390, 1440]) {
@@ -155,7 +187,7 @@ for (const width of [320, 390, 1440]) {
 }
 
 test("clipboard denial has an explicit error and a selectable command", async (t) => {
-  const page = await browser.newPage();
+  const page = await browser.newPage({ reducedMotion: "reduce" });
   t.after(() => page.close());
   await page.addInitScript(() => {
     Object.defineProperty(navigator.clipboard, "writeText", {

@@ -6,7 +6,7 @@ export const skills = [
     title: "Write Simply",
     author: "Maharshi Pandya",
     category: "Writing",
-    art: "/media/skills/quill.webp",
+    art: "/media/skills/feather.webp",
     description: "Put the idea first. Cut the words that get in its way.",
     about:
       "A writing and editing skill based on Paul Graham’s essay. It asks your agent to use familiar words, remove filler, and keep your meaning and voice intact.",
@@ -23,7 +23,7 @@ export const skills = [
     title: "Walzer",
     author: "caulk.lol",
     category: "Sound design",
-    art: "/media/skills/lyre.webp",
+    art: "/media/skills/kithara.webp",
     description:
       "Write a sound in a few lines of JavaScript. Hear it when Jupiter calls the storm.",
     about:

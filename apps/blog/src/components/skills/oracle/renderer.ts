@@ -6,6 +6,7 @@ import {
   FogExp2,
   HemisphereLight,
   InstancedMesh,
+  Line,
   type Material,
   MathUtils,
   Mesh,
@@ -19,16 +20,25 @@ import {
   RGBAFormat,
   Scene,
   Sprite,
+  TextureLoader,
+  Vector2,
   Vector3,
   WebGLRenderer,
 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { makeAtmosphere } from "./atmosphere";
+import { makeOrbit } from "./orbit";
 import { makeRelics } from "./relics";
 import { makeWeather } from "./weather";
 
 export type OracleInput = {
   summoned: boolean;
   strikes: number;
+  // Normalized viewport coordinates, with the origin at the lower left.
+  target: { x: number; y: number } | null;
+  icons: (HTMLButtonElement | null)[];
+  held: boolean;
+  invoking: boolean;
   aim: number;
   pointerX: number;
   pointerY: number;
@@ -56,7 +66,10 @@ function patina() {
 export async function mountOracle(host: HTMLElement, input: OracleInput, signal: AbortSignal) {
   const response = await fetch("/media/skills/oracle.glb", { signal });
   if (!response.ok) throw new Error(`Oracle model returned ${response.status}`);
-  const model = await new GLTFLoader().parseAsync(await response.arrayBuffer(), "");
+  const [model, sky] = await Promise.all([
+    new GLTFLoader().parseAsync(await response.arrayBuffer(), ""),
+    new TextureLoader().loadAsync("/media/skills/tempest.webp"),
+  ]);
   signal.throwIfAborted();
   const world = new Scene();
   world.fog = new FogExp2(0x221739, 0.046);
@@ -102,7 +115,9 @@ export async function mountOracle(host: HTMLElement, input: OracleInput, signal:
   world.add(arcLight);
   const weather = makeWeather();
   const relics = makeRelics();
-  world.add(weather.group, relics.group);
+  const orbit = makeOrbit();
+  const atmosphere = makeAtmosphere(sky);
+  world.add(weather.group, relics.group, orbit.group);
   const renderer = new WebGLRenderer({
     alpha: true,
     antialias: false,
@@ -113,22 +128,40 @@ export async function mountOracle(host: HTMLElement, input: OracleInput, signal:
   canvas.dataset.actor = "Jupiter";
   canvas.setAttribute("aria-hidden", "true");
   host.append(canvas);
-  let aspect = 1;
+  let aspect = 1,
+    stageWidth = 1,
+    stageHeight = 1;
   function resize() {
     const { width, height } = host.getBoundingClientRect();
     if (!width || !height) return;
+    stageWidth = width;
+    stageHeight = height;
     aspect = width / height;
     camera.aspect = aspect;
     camera.zoom = Math.min(1, Math.max(0.55, aspect * 1.12));
     camera.updateProjectionMatrix();
     // Deliberately render at console resolution, including on high-DPI displays.
     const scale = Math.min(0.83, 720 / width, 510 / height);
-    renderer.setSize(Math.round(width * scale), Math.round(height * scale), false);
+    const w = Math.round(width * scale),
+      h = Math.round(height * scale);
+    renderer.setSize(w, h, false);
+    atmosphere.resize(w, h);
   }
   const observer = new ResizeObserver(resize);
   observer.observe(host);
   resize();
 
+  const screenHit = new Vector2(),
+    endpoint = new Vector3(),
+    projected = new Vector3();
+  let aimed = false,
+    stormSeed = 14,
+    echo = 0.32,
+    lastWide = -10,
+    wide = 1,
+    rite = 0;
+  let riteStarted: number | null = null;
+  const framing = new Vector2();
   const west = new Vector3();
   const east = new Vector3();
   let time = 0,
@@ -155,16 +188,38 @@ export async function mountOracle(host: HTMLElement, input: OracleInput, signal:
     const dt = previous ? Math.min((now - previous) / 1000, 0.08) : 1 / 30;
     previous = now;
     time += dt;
+    if (input.invoking) {
+      riteStarted ??= now;
+      rite = MathUtils.smoothstep(now - riteStarted, 0, 860);
+    } else {
+      riteStarted = null;
+      rite = MathUtils.damp(rite, 0, 6.4, dt);
+    }
     approach = MathUtils.damp(approach, Number(input.summoned), 2.4, dt);
     gaze = MathUtils.damp(gaze, input.aim || input.pointerX * 0.42, 5, dt);
     if (input.strikes !== seen) {
       seen = input.strikes;
       castAt = time;
-      boltAt = time + 0.28;
-      side = -1;
+      boltAt = time;
+      aimed = input.target !== null;
+      if (input.target) {
+        screenHit.set(input.target.x, input.target.y);
+        if (input.invoking) framing.copy(screenHit);
+      }
+      side = aimed ? (screenHit.x < 0.5 ? -1 : 1) : -side;
+      // Repeated taps always move the local bolt. Give the wider cloud flare time to decay.
+      wide = time - lastWide > 0.9 ? 1 : 0.15;
+      if (wide === 1) lastWide = time;
+      stormSeed = (Math.random() * 65535) | 0;
+      echo = 0.24 + Math.random() * 0.13;
       nextBolt = time + 5.8;
     } else if (time >= nextBolt) {
       boltAt = time;
+      aimed = false;
+      wide = 0.85;
+      lastWide = time;
+      echo = 0.25 + Math.random() * 0.15;
+      stormSeed = (Math.random() * 65535) | 0;
       side = -side;
       nextBolt = time + 4.6 + Math.random() * 1.8;
       input.onThunder();
@@ -226,19 +281,65 @@ export async function mountOracle(host: HTMLElement, input: OracleInput, signal:
     halo.position.z = dial.position.z = -0.85 + idol.position.z;
     limbs[0].spark.getWorldPosition(west);
     limbs[1].spark.getWorldPosition(east);
-    relics.frame(time, approach, cast, west, east);
-    const palm = side < 0 ? west : east;
-    weather.frame(time, time - boltAt, side, palm, cast);
-    arcLight.position.copy(palm);
-    arcLight.intensity = time >= boltAt ? 16 * Math.exp(-(time - boltAt) * 7) : 0;
     camera.position.set(
-      input.pointerX * 0.32 + Math.sin(time * 0.44) * 0.14 + cast * 0.8 + recoil * 0.34,
-      2.3 + input.pointerY * 0.1 + cast * 0.12,
-      9.35 - 0.52 * approach - 1.7 * cast,
+      rite * (framing.x - 0.5) * 5.8 +
+        input.pointerX * 0.32 +
+        Math.sin(time * 0.44) * 0.14 +
+        cast * 0.8 +
+        recoil * 0.34,
+      2.3 + rite * (framing.y - 0.5) * 3.6 + input.pointerY * 0.1 + cast * 0.12,
+      9.35 - rite * 2.8 - 0.52 * approach - 1.7 * cast,
     );
-    camera.lookAt(0, aspect < 0.8 ? 1.08 : 1.72, 0);
+    camera.lookAt(
+      (framing.x - 0.5) * rite * 6,
+      (aspect < 0.8 ? 1.08 : 1.72) + (framing.y - 0.5) * rite * 3.2,
+      0,
+    );
     camera.rotation.z += 0.012 * idle + recoil * 0.055;
-    renderer.render(world, camera);
+    camera.updateMatrixWorld();
+    const palm = side < 0 ? west : east;
+    projected.copy(palm).project(camera);
+    if (aimed) {
+      endpoint.set(screenHit.x * 2 - 1, screenHit.y * 2 - 1, projected.z - 0.003).unproject(camera);
+    } else {
+      screenHit.set((projected.x + 1) * 0.5, (projected.y + 1) * 0.5);
+    }
+    const ageBolt = time - boltAt;
+    const light = Math.max(
+      0,
+      Math.exp(-ageBolt * 8),
+      ageBolt >= echo ? 0.72 * Math.exp(-(ageBolt - echo) * 13) : 0,
+    );
+    arcLight.position.copy(aimed ? endpoint : palm);
+    arcLight.intensity = 32 * light;
+    rim.intensity = 2.9 + 1.8 * light * wide;
+    relics.frame(time, cast, west, east);
+    orbit.frame(
+      time,
+      dt,
+      approach,
+      input.held,
+      input.icons,
+      stageWidth,
+      stageHeight,
+      camera,
+      west,
+      east,
+      cast,
+    );
+    weather.frame(time, ageBolt, side, palm, cast, aimed ? endpoint : null, light, stormSeed, echo);
+    atmosphere.render(
+      renderer,
+      world,
+      camera,
+      time,
+      ageBolt,
+      screenHit,
+      light * wide,
+      aimed ? 1 : 0.48,
+      rite,
+      framing,
+    );
   }
   draw(0);
   host.dataset.ready = "";
@@ -250,16 +351,28 @@ export async function mountOracle(host: HTMLElement, input: OracleInput, signal:
     const materials = new Set<Material>();
     world.traverse((object) => {
       if (object instanceof InstancedMesh) object.dispose();
-      if (object instanceof Mesh || object instanceof Points) object.geometry.dispose();
-      if (object instanceof Mesh || object instanceof Points || object instanceof Sprite) {
+      if (object instanceof Mesh || object instanceof Points || object instanceof Line)
+        object.geometry.dispose();
+      if (
+        object instanceof Mesh ||
+        object instanceof Points ||
+        object instanceof Line ||
+        object instanceof Sprite
+      ) {
         for (const material of [object.material].flat()) materials.add(material);
       }
     });
     for (const material of materials) material.dispose();
     relics.dispose();
+    atmosphere.dispose();
     grain.dispose();
     renderer.dispose();
     canvas.remove();
+    for (const icon of input.icons) {
+      icon?.style.removeProperty("transform");
+      icon?.style.removeProperty("--depth");
+      icon?.style.removeProperty("--roll");
+    }
     delete host.dataset.ready;
   };
 }

@@ -155,110 +155,116 @@ html:has(.skills-game) {
 .oracle-foot :is(a, button):hover {
   color: #ffe6b0;
 }
-.oracle-gifts {
-  z-index: 3;
-  position: absolute;
-  inset: 19% 13% 31%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  pointer-events: none;
-  perspective: 900px;
-}
-.oracle-card {
-  --slant: -6deg;
-  --from: -34vw;
-  --turn: -110deg;
-  --delay: 0.16s;
-  --ink: #8de0bd;
-  position: relative;
-  width: clamp(140px, 14.3vw, 218px);
-  aspect-ratio: 0.72;
-  pointer-events: auto;
-  animation: oracle-deal 0.87s cubic-bezier(0.17, 0.68, 0.2, 1) var(--delay) backwards;
-}
-.oracle-card:nth-child(even) {
-  --slant: 6deg;
-  --from: 34vw;
-  --turn: 110deg;
-  --delay: 0.28s;
-  --ink: #d4a4fa;
-}
-.oracle-card-face {
+.oracle-field {
   position: absolute;
   inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  border: 2px solid #ad8b57;
-  outline: 1px solid #5a423e;
-  outline-offset: 3px;
-  padding: 7px 7px 9px;
-  background: linear-gradient(110deg, #332739, #120f21 64%, #322338);
-  color: #fce3b6;
-  box-shadow:
-    inset 0 0 0 2px #120f1e,
-    0 12px 28px #08051b9e;
-  rotate: var(--slant);
-  animation: oracle-float 3.6s ease-in-out infinite alternate;
-  animation-delay: calc(-9 * var(--delay));
-  transition:
-    rotate 0.26s,
-    scale 0.26s,
-    box-shadow 0.26s,
-    border-color 0.26s;
-}
-.oracle-card:is(:hover, :focus-visible) .oracle-card-face {
-  rotate: 0deg;
-  scale: 1.05;
-  border-color: #ffda8c;
-  box-shadow:
-    0 0 24px #e3bd623d,
-    0 12px 26px #0a071e;
-}
-.oracle-card-art {
   width: 100%;
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
-  border: 1px solid #9e80564f;
-  background: #172b2c;
-}
-.oracle-card-art img {
   height: 100%;
+  z-index: 2;
+  border: 0;
+  background: transparent;
+  cursor: crosshair;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.oracle-gifts {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+.oracle-card {
+  --depth: 1;
+  --roll: -8deg;
+  --aura: #6edcb8;
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: clamp(52px, 8.2vmin, 79px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+  touch-action: manipulation;
+  border: 0;
+  background: none;
+  transform: translate3d(calc(19vw - 50%), calc(39svh - 50%), 0);
+  will-change: transform;
+  -webkit-tap-highlight-color: transparent;
+}
+.oracle-card:nth-child(2) {
+  --roll: 9deg;
+  --aura: #f0bd69;
+  transform: translate3d(calc(81vw - 50%), calc(49svh - 50%), 0);
+}
+.oracle-icon {
+  display: block;
   width: 100%;
-  object-fit: cover;
-  object-position: center 48%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
   image-rendering: pixelated;
+  scale: var(--depth);
+  rotate: var(--roll);
+  filter: drop-shadow(1px 2px 0 #110d21) drop-shadow(0 0 4px var(--aura));
 }
-.oracle-card-type {
-  margin-top: 9px;
-  color: var(--ink);
-  font: 9px/1.15 var(--font-mono);
-  text-transform: uppercase;
-  letter-spacing: 0.11em;
+.oracle-card:is(:hover, :focus-visible) .oracle-icon {
+  filter: drop-shadow(0 0 1px white) drop-shadow(0 0 7px var(--aura));
 }
-.oracle-card strong {
-  font: 500 clamp(20px, 2.2vw, 32px)/1.14 var(--font-serif);
-  margin: 3px 0;
+.oracle-gifts .oracle-card:focus-visible {
+  outline: 1px dashed var(--aura);
+  outline-offset: 4px;
+  border-radius: 50%;
 }
-.oracle-card-rule {
-  width: 60%;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 7px;
-  color: #bc995e;
+.oracle:not([data-skip]) .oracle-icon {
+  animation: oracle-appear 0.55s cubic-bezier(0.2, 0.75, 0.3, 1) both;
 }
-.oracle-card-rule::before,
-.oracle-card-rule::after {
-  content: "";
-  height: 1px;
-  flex: 1;
-  background: #967344;
+.oracle[data-invoking] .oracle-icon {
+  opacity: 0;
+  transition: opacity 0.26s;
 }
-.oracle[data-skip] .oracle-card {
+.oracle[data-invoking] .oracle-card[data-chosen] .oracle-icon {
+  animation: oracle-transmute 0.5s both;
+}
+.oracle[data-invoking] :is(.oracle-speech, .oracle-foot) {
   animation: none;
+  opacity: 0;
+  transition: opacity 0.17s;
+}
+.oracle[data-phase="summon"] .oracle-speech h1 {
+  font-size: clamp(31px, 4.5vw, 60px);
+  margin: 10px 0 14px;
+}
+.oracle[data-phase="summon"] .oracle-command {
+  min-height: 35px;
+  padding: 6px 13px;
+  outline: 0;
+  background: #191324a8;
+}
+@keyframes oracle-appear {
+  from {
+    opacity: 0;
+    transform: scale(0.16) rotateY(115deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes oracle-transmute {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+    filter: brightness(2);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.4) rotateY(80deg);
+    filter: brightness(2.6);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.6) rotateY(145deg);
+  }
 }
 @keyframes oracle-sky {
   from {
@@ -278,34 +284,7 @@ html:has(.skills-game) {
     translate: 0 0;
   }
 }
-@keyframes oracle-deal {
-  from {
-    opacity: 0;
-    transform: translate3d(var(--from), -27vh, -340px) rotateY(var(--turn)) rotateZ(-26deg)
-      scale(0.3);
-  }
-  65% {
-    opacity: 1;
-  }
-  to {
-    transform: none;
-  }
-}
-@keyframes oracle-float {
-  from {
-    translate: 0 -6px;
-  }
-  to {
-    translate: 0 6px;
-  }
-}
 @media (max-width: 760px) {
-  .oracle-gifts {
-    inset: 23% 7% 33%;
-  }
-  .oracle-card {
-    width: clamp(119px, 25vw, 163px);
-  }
   .oracle-speech h1 {
     font-size: clamp(40px, 8.6vw, 62px);
   }
@@ -317,24 +296,11 @@ html:has(.skills-game) {
   .oracle-sky {
     background-position: 50% 40%;
   }
-  .oracle-gifts {
-    inset: 29% 6% 32%;
-  }
-  .oracle-card {
-    width: clamp(112px, 34vw, 151px);
-  }
   .oracle-speech {
     bottom: max(11%, 63px);
   }
   .oracle-speaker {
     font-size: 9px;
-  }
-  .oracle-card-face {
-    padding: 5px;
-  }
-  .oracle-card-type {
-    font-size: 8px;
-    margin-top: 6px;
   }
   .oracle-foot {
     inset-inline: 17px;
@@ -352,9 +318,6 @@ html:has(.skills-game) {
   .oracle-speech h1 {
     font-size: 42px;
     margin: 8px 0 12px;
-  }
-  .oracle-card {
-    width: min(13vw, 126px);
   }
   .oracle-foot {
     bottom: 4px;
