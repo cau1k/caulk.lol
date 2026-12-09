@@ -10,7 +10,7 @@ export const Route = createFileRoute("/skills")({
       { title: "The skill shelf — caulk.lol" },
       {
         name: "description",
-        content: "Small files. Better habits. Agent skills collected by Zero Caulk.",
+        content: "Browse Zero Caulk’s collection of agent skills for writing and sound design.",
       },
     ],
   }),

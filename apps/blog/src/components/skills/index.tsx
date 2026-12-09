@@ -1,7 +1,8 @@
-import { ArrowDown, ArrowLeft, ArrowUpRight, BookOpen, Feather, Text } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUpRight, BookOpen, Text, Volume2, VolumeX } from "lucide-react";
 import { type CSSProperties, type PointerEvent, useRef, useState } from "react";
 import { skills, type Skill } from "./catalog";
 import { SkillReader } from "./reader";
+import { useShelfSound } from "./sound";
 import "./style.css";
 
 export type SkillsView = "scene" | "plain";
@@ -17,10 +18,12 @@ export function SkillsPage({
   const scenery = useRef<HTMLDivElement>(null);
   const [selected, setSelected] = useState<Skill>(skills[0]);
   const plain = view === "plain";
+  const sound = useShelfSound(plain);
 
   function openSkill(skill: Skill) {
     setSelected(skill);
     dialog.current?.showModal();
+    sound.play("open");
   }
 
   function moveScene(event: PointerEvent<HTMLElement>) {
@@ -68,29 +71,10 @@ export function SkillsPage({
             scenery.current?.style.setProperty("--drift-y", "0px");
           }}
         >
-          {!plain && (
-            <div className="skills-scenery" ref={scenery} aria-hidden="true">
-              <img
-                src="/media/skills/library.webp"
-                width={1536}
-                height={1024}
-                alt=""
-                fetchPriority="high"
-              />
-              <div className="skills-motes">
-                {Array.from({ length: 9 }, (_, index) => (
-                  <i key={index} style={{ "--mote": index } as CSSProperties} />
-                ))}
-              </div>
-            </div>
-          )}
           <div className="skills-intro">
             <p className="skills-label">Collected by Zero Caulk</p>
             <h1 id="shelf-title">The skill shelf.</h1>
-            <p className="skills-description">
-              Small files. Better habits.
-              <br />A few things worth teaching your agent.
-            </p>
+            <p className="skills-description">A few things worth teaching your agent.</p>
             {!plain && (
               <button
                 type="button"
@@ -104,21 +88,53 @@ export function SkillsPage({
           </div>
           {!plain && (
             <>
-              <button
-                type="button"
-                className="skills-book"
-                aria-label="Open Write Simply from the desk"
-                onClick={() => openSkill(skills[0])}
-              >
-                <span className="skills-book-mark">
-                  <Feather size={20} aria-hidden="true" />
-                </span>
-                <span>
-                  Write Simply <ArrowUpRight size={12} aria-hidden="true" />
-                </span>
-              </button>
+              <div className="skills-scenery" ref={scenery}>
+                <div className="skills-desk">
+                  <img
+                    src="/media/skills/library.webp"
+                    width={1536}
+                    height={1024}
+                    alt=""
+                    fetchPriority="high"
+                  />
+                  {skills
+                    .filter((skill) => skill.object)
+                    .map((skill) => (
+                      <button
+                        key={skill.id}
+                        type="button"
+                        className="skills-book"
+                        data-object={skill.object}
+                        aria-label={`Open ${skill.title} from the ${skill.object}`}
+                        onClick={() => openSkill(skill)}
+                      >
+                        <span className="skills-book-mark">
+                          <skill.mark size={20} aria-hidden="true" />
+                        </span>
+                        <span>
+                          {skill.title} <ArrowUpRight size={12} aria-hidden="true" />
+                        </span>
+                      </button>
+                    ))}
+                </div>
+                <div className="skills-motes" aria-hidden="true">
+                  {Array.from({ length: 9 }, (_, index) => (
+                    <i key={index} style={{ "--mote": index } as CSSProperties} />
+                  ))}
+                </div>
+              </div>
               <div className="skills-hero-bottom">
-                <span className="skills-label">A little knowledge goes a long way.</span>
+                <button
+                  type="button"
+                  className="skills-sound"
+                  aria-label="Shelf sound"
+                  aria-pressed={sound.enabled}
+                  onClick={sound.toggle}
+                >
+                  {sound.enabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
+                  Sound {sound.enabled ? "on" : "off"}
+                </button>
+                <audio ref={sound.player} preload="none" />
                 <a href="#collection">
                   Browse the shelf <ArrowDown size={14} aria-hidden="true" />
                 </a>
@@ -142,18 +158,15 @@ export function SkillsPage({
                   <button
                     type="button"
                     className="skill-volume"
+                    data-binding={skill.binding}
                     aria-label={`Open ${skill.title} book`}
                     onClick={() => openSkill(skill)}
                   >
                     <span className="skill-volume-cover">
-                      <span>THE ART OF</span>
-                      <strong>
-                        Writing
-                        <br />
-                        Simply
-                      </strong>
-                      <Feather size={26} strokeWidth={1} aria-hidden="true" />
-                      <span>M. PANDYA</span>
+                      <span>{skill.category}</span>
+                      <strong>{skill.title}</strong>
+                      <skill.mark size={26} strokeWidth={1} aria-hidden="true" />
+                      <span>{skill.author}</span>
                     </span>
                   </button>
                 )}
@@ -170,7 +183,6 @@ export function SkillsPage({
                     </button>
                   </h3>
                   <p>{skill.description}</p>
-                  <p className="skill-note">{skill.note}</p>
                   <div className="skills-entry-bottom">
                     <span>by {skill.author}</span>
                     <a href={skill.source} target="_blank" rel="noreferrer">
@@ -181,10 +193,6 @@ export function SkillsPage({
               </li>
             ))}
           </ol>
-          <p className="skills-footnote">
-            A skill is a Markdown file that teaches an agent how to do something. These are ones I
-            like.
-          </p>
         </section>
       </main>
 
@@ -193,12 +201,16 @@ export function SkillsPage({
           <ArrowLeft size={14} aria-hidden="true" />
           Back to caulk.lol
         </a>
-        <p>A shelf, not a marketplace.</p>
         <a href="https://skills.kitlangton.com" target="_blank" rel="noreferrer">
           Inspired by Kit <ArrowUpRight size={12} aria-hidden="true" />
         </a>
       </footer>
-      <SkillReader skill={selected} dialogRef={dialog} />
+      <SkillReader
+        skill={selected}
+        dialogRef={dialog}
+        onCopy={() => sound.play("copy")}
+        onClose={() => sound.play("close")}
+      />
     </div>
   );
 }

@@ -17,6 +17,21 @@ The reader uses native `dialog.showModal()` for focus trapping, Escape, and focu
 restoration. Pointer depth and floating dust are disabled for reduced motion.
 Browser coverage lives in `scripts/browser/skills.test.mjs`.
 
+## Scene sound
+
+The book opens Write Simply. The brass lamp opens the local Walzer guide.
+Both buttons sit in the illustration’s coordinate system and follow its crop.
+Sound starts when a visitor turns it on. Plaintext has no audio element.
+
+The three scores in `scripts/audio/` use Walzer’s built-in synthesizers.
+To reproduce a clip, follow `.agents/skills/walzer/SKILL.md` with the pinned
+renderer. From the Walzer checkout, replace the paths below with your local ones.
+
+```sh
+npm run render -- /path/to/caulk.lol/scripts/audio/open.music.js --wasm --tail=0
+ffmpeg -i artifacts/open-wasm.wav -ac 1 -ar 24000 /path/to/caulk.lol/apps/blog/public/media/skills/open.wav
+```
+
 ## References
 
 - Scene interaction: <https://skills.kitlangton.com>

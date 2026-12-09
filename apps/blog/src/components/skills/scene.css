@@ -66,7 +66,7 @@
 }
 .skills-hero {
   position: relative;
-  min-height: 720px;
+  min-height: 520px;
   height: 100svh;
   max-height: 1080px;
   overflow: hidden;
@@ -75,15 +75,26 @@
 .skills-scenery {
   position: absolute;
   inset: -12px;
+  container-type: size;
   z-index: -2;
   transform: translate(var(--drift-x, 0px), var(--drift-y, 0px));
   transition: transform 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.skills-desk {
+  /* Match object-fit: cover. The hotspots use the artwork's coordinates at every crop. */
+  --crop-y: 55%;
+  position: absolute;
+  width: max(100cqw, 150cqh);
+  aspect-ratio: 3 / 2;
+  /* Center the book and lamp together until the edge of the image meets the viewport. */
+  left: clamp(min(0px, 100cqw - 150cqh), 50cqw - 123.75cqh, 0px);
+  top: var(--crop-y);
+  translate: 0 calc(-1 * var(--crop-y));
 }
 .skills-scenery img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 60% 55%;
   animation: skills-arrive 1.7s ease-out both;
 }
 .skills-hero::after {
@@ -150,22 +161,35 @@
 }
 .skills-book {
   position: absolute;
-  left: 65%;
-  top: 66%;
-  width: 18%;
-  height: 15%;
+  left: 75%;
+  top: 69%;
+  translate: -50% -22px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 15px;
+  gap: 8px;
+  color: #fff8db;
+}
+.skills-book[data-object="lamp"] {
+  left: 90%;
+  top: 65%;
+}
+.skills-book[data-object="lamp"] .skills-book-mark {
+  background: #47331bcc;
+  border-color: #e6c38899;
+}
+.skills-book[data-object="lamp"]:is(:hover, :focus-visible) .skills-book-mark {
+  background: #77552d;
 }
 .skills-book > span:last-child {
   display: flex;
   align-items: center;
   gap: 6px;
   font: 11px var(--font-mono);
-  text-shadow: 0 2px 8px #000;
+  padding: 4px 7px;
+  background: #101a16da;
+  white-space: nowrap;
   opacity: 0;
   transform: translateY(5px);
   transition:
@@ -202,11 +226,15 @@
   justify-content: space-between;
   gap: 24px;
 }
-.skills-hero-bottom a {
+.skills-hero-bottom :is(a, button) {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
+  min-height: 44px;
   font-size: 13px;
+}
+.skills-sound[aria-pressed="true"] svg {
+  color: var(--shelf-accent);
 }
 .skills-motes {
   position: absolute;
@@ -274,18 +302,18 @@
     display: none;
   }
   .skills-hero {
-    min-height: 740px;
+    min-height: 540px;
     max-height: 1000px;
   }
-  .skills-scenery img {
-    object-position: 68% 50%;
+  .skills-desk {
+    --crop-y: 50%;
   }
   .skills-hero::after {
     background: linear-gradient(
       180deg,
       #08110d88,
       #08110dbb 15%,
-      #08110d50 50%,
+      #08110da8 43%,
       transparent 70%,
       var(--shelf-bg)
     );
@@ -312,11 +340,6 @@
     margin-top: 18px;
     font-size: 14px;
   }
-  .skills-book {
-    left: 50%;
-    top: 66%;
-    width: 30%;
-  }
   .skills-book > span:last-child {
     opacity: 1;
     font-size: 9px;
@@ -324,11 +347,20 @@
   .skills-hero-bottom {
     bottom: 28px;
   }
-  .skills-hero-bottom > span {
-    display: none;
-  }
-  .skills-hero-bottom a {
+  .skills-hero-bottom :is(a, button) {
     font-size: 12px;
+  }
+}
+@media (max-width: 700px) and (max-height: 720px) {
+  .skills-intro {
+    top: 17%;
+  }
+  .skills-intro h1 {
+    font-size: clamp(48px, 13vw, 64px);
+    margin-block: 14px;
+  }
+  .skills-open {
+    margin-top: 8px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

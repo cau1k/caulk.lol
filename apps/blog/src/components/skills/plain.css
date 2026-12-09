@@ -73,13 +73,6 @@
 .skills-plain .skills-entry > p {
   font-size: 14px;
 }
-.skills-plain .skills-footnote {
-  font-size: 12px;
-  max-width: 600px;
-}
-.skills-plain .skills-footer p {
-  font: 12px var(--font-mono);
-}
 .skills-plain .skill-reader {
   --shelf-paper: var(--background);
   color: var(--foreground);

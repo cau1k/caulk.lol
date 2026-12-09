@@ -6,9 +6,13 @@ import { installCommand, type Skill } from "./catalog";
 export function SkillReader({
   skill,
   dialogRef,
+  onCopy,
+  onClose,
 }: {
   skill: Skill;
   dialogRef: RefObject<HTMLDialogElement | null>;
+  onCopy: () => void;
+  onClose: () => void;
 }) {
   const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "error">("idle");
 
@@ -16,6 +20,7 @@ export function SkillReader({
     try {
       await navigator.clipboard.writeText(installCommand(skill));
       setCopyStatus("copied");
+      onCopy();
     } catch {
       setCopyStatus("error");
     }
@@ -26,7 +31,10 @@ export function SkillReader({
       ref={dialogRef}
       className="skill-reader"
       aria-labelledby="skill-title"
-      onClose={() => setCopyStatus("idle")}
+      onClose={() => {
+        setCopyStatus("idle");
+        onClose();
+      }}
     >
       <div className="skill-reader-top">
         <span className="skills-label">From the shelf / {skill.category}</span>

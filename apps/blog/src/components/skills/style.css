@@ -69,6 +69,12 @@
 .skill-volume-cover > span {
   font: 7px var(--font-mono);
   letter-spacing: 1.2px;
+  text-transform: uppercase;
+}
+.skill-volume[data-binding="umber"] .skill-volume-cover {
+  background: linear-gradient(90deg, #452c20, #825b3c 7%, #5a3827 10%, #6c4732);
+  border-color: #a38362;
+  color: #f0d9b2;
 }
 .skill-volume-cover strong {
   font: 25px/1.05 var(--font-serif);
@@ -98,11 +104,6 @@
   font-size: 17px;
   line-height: 1.6;
 }
-.skills-entry .skill-note {
-  margin-top: 6px;
-  font-size: 15px;
-  color: var(--shelf-muted);
-}
 .skills-entry-bottom {
   margin-top: 24px;
   display: flex;
@@ -115,13 +116,6 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-}
-.skills-footnote {
-  max-width: 470px;
-  color: var(--shelf-muted);
-  font-size: 14px;
-  line-height: 1.7;
-  margin-top: 32px;
 }
 .skills-footer {
   display: flex;
@@ -138,11 +132,6 @@
   display: inline-flex;
   gap: 8px;
   align-items: center;
-}
-.skills-footer p {
-  font-family: var(--font-serif);
-  font-style: italic;
-  font-size: 16px;
 }
 .skills-page a:hover {
   color: var(--shelf-accent);
@@ -192,9 +181,6 @@
   .skills-entry > p {
     font-size: 14px;
   }
-  .skills-entry .skill-note {
-    font-size: 13px;
-  }
   .skills-entry-bottom {
     flex-wrap: wrap;
     margin-top: 16px;
@@ -202,9 +188,5 @@
   }
   .skills-footer {
     gap: 24px 40px;
-  }
-  .skills-footer > p {
-    order: 3;
-    flex-basis: 100%;
   }
 }
