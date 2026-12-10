@@ -1,12 +1,23 @@
 import { note, song } from "walzerjs";
 
-// Two leaves slipping apart, then a little resonance from the binding.
+// Bronze leaves part on a low open fifth. The ninth arrives after the hinge.
 export default song(
-  { title: "On the desk", bpm: 480, bars: 1, loop: false, seed: 13 },
+  { title: "The seal yields", bpm: 154, bars: 1, loop: false, seed: 13 },
   {
-    arrival: note("d4").sound("sine").fm(0.46, 2.01).adsr(0.013, 0.22, 0.04, 0.13).gain(0.28),
-    cloth: note("d3 ~ ~ ~").sound("pink").bpf(1450).adsr(0.025, 0.092, 0.03, 0.07).gain(0.54),
-    paper: note("~ d4 ~ ~").sound("white").bpf(2900).adsr(0.018, 0.075, 0, 0.04).gain(0.32),
-    spine: note("~ a3 ~ ~").sound("triangle").lpf(800).adsr(0.003, 0.09, 0, 0.06).gain(0.23),
+    hinge: note("d3 ~ ~ ~").sound("pink").bpf(620).adsr(0.015, 0.1, 0.03, 0.08).gain(0.32),
+    bell: note("d3 ~ ~ ~")
+      .sound("sine")
+      .fm(0.86, 2.003)
+      .adsr(0.012, 0.5, 0.18, 0.58)
+      .room(0.23)
+      .gain(0.57),
+    bowl: note("d2").sound("triangle").lpf(310).adsr(0.06, 0.54, 0.04, 0.28).gain(0.43),
+    fifth: note("a3 ~ ~ ~")
+      .late(0.048)
+      .sound("sine")
+      .adsr(0.025, 0.45, 0.1, 0.42)
+      .room(0.2)
+      .gain(0.35),
+    air: note("~ e4 ~ ~").sound("sine").adsr(0.12, 0.4, 0.06, 0.34).room(0.28).gain(0.15),
   },
 );

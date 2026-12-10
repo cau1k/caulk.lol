@@ -1,9 +1,10 @@
 import { note, song } from "walzerjs";
 
-// Two strokes of a brass nib. The second note resolves the first.
+// A small, felted stamp leaves room for the reader's bronze resonance.
 export default song(
-  { title: "Nib", bpm: 720, bars: 1, loop: false, seed: 34 },
+  { title: "Impression", bpm: 530, bars: 1, loop: false, seed: 34 },
   {
-    nib: note("a4 d5 ~ ~").sound("sine").fm(0.4, 2).adsr(0.003, 0.063, 0, 0.045).gain(0.22),
+    die: note("a3 d4 ~ ~").sound("sine").fm(0.4, 2).adsr(0.006, 0.1, 0, 0.09).gain(0.41),
+    tap: note("d3 ~ ~ ~").sound("brown").bpf(630).adsr(0.002, 0.037, 0, 0.028).gain(0.33),
   },
 );
