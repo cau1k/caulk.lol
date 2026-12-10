@@ -2,6 +2,7 @@ import { ArrowRight, ChevronRight, RotateCcw, Zap } from "lucide-react";
 import { type MouseEvent, useEffect, useRef, useState } from "react";
 import { type Skill, skills } from "../catalog";
 import type { ShelfCue } from "../sound";
+import { posterImpact, type ScreenPoint } from "./impact";
 import type { OracleInput } from "./renderer";
 import "./oracle.css";
 
@@ -9,15 +10,18 @@ export function Oracle({
   openSkill,
   reading,
   play,
+  speechLevel,
 }: {
   openSkill: (skill: Skill) => void;
   reading: boolean;
-  play: (cue: ShelfCue, pan?: number) => void;
+  speechLevel: () => number;
+  play: (cue: ShelfCue, pan?: number, rate?: number) => void;
 }) {
   const [phase, setPhase] = useState<"gate" | "summon">("gate");
   const [skip, setSkip] = useState(false);
   const [invoking, setInvoking] = useState<string | null>(null);
   const stage = useRef<HTMLElement>(null);
+  const still = useRef<HTMLImageElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const firstCard = useRef<HTMLButtonElement>(null),
     approachButton = useRef<HTMLButtonElement>(null);
@@ -36,9 +40,11 @@ export function Oracle({
     pointerY: 0,
     paused: false,
     onThunder: () => {},
+    pick: null,
+    speechLevel,
   });
   useEffect(() => {
-    input.current.onThunder = (side) => play("thunder", side);
+    input.current.onThunder = (side) => play("distant", side);
     input.current.paused = reading;
   }, [play, reading]);
 
@@ -104,25 +110,22 @@ export function Oracle({
     setSkip(false);
     requestAnimationFrame(() => approachButton.current?.focus({ preventScroll: true }));
   }
-  function aim(x: number, y: number) {
-    const bounds = stage.current?.getBoundingClientRect();
-    if (!bounds) return;
-    input.current.target = {
-      x: (x - bounds.left) / bounds.width,
-      y: 1 - (y - bounds.top) / bounds.height,
-    };
-    input.current.strikes++;
+  function pointAt(x: number, y: number): ScreenPoint {
+    const bounds = stage.current!.getBoundingClientRect();
+    return { x: (x - bounds.left) / bounds.width, y: 1 - (y - bounds.top) / bounds.height };
   }
   function strike(event: MouseEvent<HTMLButtonElement>, direct: boolean) {
-    if (input.current.invoking) return;
-    if (direct && event.detail) aim(event.clientX, event.clientY);
-    else {
-      const bounds = stage.current?.getBoundingClientRect();
-      if (!bounds) return;
-      const side = input.current.strikes % 2 === 0 ? 0.24 : 0.76;
-      aim(bounds.left + bounds.width * side, bounds.top + bounds.height * 0.48);
-    }
-    play("thunder", (input.current.target?.x ?? 0.5) * 2 - 1);
+    if (input.current.invoking || !still.current) return;
+    const point = direct && event.detail ? pointAt(event.clientX, event.clientY) : null;
+    const target = input.current.pick
+      ? input.current.pick(point)
+      : posterImpact(still.current, point);
+    const rate = 0.92 + 0.16 * Math.random();
+    // Return stroke lands at 0.124 bars in the 110 BPM thunder score.
+    input.current.target = { ...target, returnAfter: (0.124 * 4 * 60) / (110 * rate) };
+    input.current.strikes++;
+    const pan = target.x * 2 - 1;
+    play(target.onActor ? "strikeJupiter" : "thunder", pan, rate);
   }
   function choose(skill: Skill, index: number, button: HTMLButtonElement) {
     if (input.current.invoking) return;
@@ -135,7 +138,11 @@ export function Oracle({
       return;
     }
     const bounds = button.getBoundingClientRect();
-    aim(bounds.left + bounds.width * 0.5, bounds.top + bounds.height * 0.5);
+    input.current.target = pointAt(
+      bounds.left + bounds.width * 0.5,
+      bounds.top + bounds.height * 0.5,
+    );
+    input.current.strikes++;
     input.current.held = true;
     input.current.invoking = true;
     input.current.choice = index;
@@ -178,7 +185,7 @@ export function Oracle({
       <div className="oracle-stage" ref={host} aria-hidden="true">
         <picture className="oracle-still">
           <source media="(max-aspect-ratio: 4/5)" srcSet="/media/skills/idol-tall.webp" />
-          <img fetchPriority="high" src="/media/skills/idol.webp" alt="" />
+          <img ref={still} fetchPriority="high" src="/media/skills/idol.webp" alt="" />
         </picture>
       </div>
       <div className="oracle-grain" aria-hidden="true" />

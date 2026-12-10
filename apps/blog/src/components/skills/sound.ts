@@ -41,7 +41,12 @@ export function useShelfSound(plain: boolean, reading: boolean) {
   }, [plain]);
 
   useEffect(() => mixer.current?.setReading(reading), [reading]);
-  const play = useCallback((cue: ShelfCue, pan = 0) => mixer.current?.play(cue, pan), []);
+  const play = useCallback(
+    (cue: ShelfCue, pan = 0, rate = 1) => mixer.current?.play(cue, pan, rate),
+    [],
+  );
+
+  const speechLevel = useCallback(() => mixer.current?.speechLevel() ?? 0, []);
 
   function toggle() {
     optedIn.current = !optedIn.current;
@@ -56,5 +61,5 @@ export function useShelfSound(plain: boolean, reading: boolean) {
     mixer.current.wake();
     play("copy");
   }
-  return { enabled, play, toggle };
+  return { enabled, play, speechLevel, toggle };
 }

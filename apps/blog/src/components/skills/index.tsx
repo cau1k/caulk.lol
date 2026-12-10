@@ -93,7 +93,12 @@ export function SkillsPage({ view }: { view: "scene" | "plain" }) {
             </section>
           </>
         ) : (
-          <Oracle openSkill={openSkill} reading={reading} play={sound.play} />
+          <Oracle
+            openSkill={openSkill}
+            reading={reading}
+            play={sound.play}
+            speechLevel={sound.speechLevel}
+          />
         )}
       </main>
       {plain && (

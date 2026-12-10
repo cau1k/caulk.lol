@@ -17,6 +17,7 @@ import {
   PerspectiveCamera,
   PointLight,
   Points,
+  Raycaster,
   RepeatWrapping,
   RGBAFormat,
   Scene,
@@ -28,6 +29,7 @@ import {
 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { makeAtmosphere } from "./atmosphere";
+import type { ScreenPoint, StrikeTarget } from "./impact";
 import { makeOrbit } from "./orbit";
 import { makeRelics } from "./relics";
 import { makeWeather } from "./weather";
@@ -36,7 +38,9 @@ export type OracleInput = {
   summoned: boolean;
   strikes: number;
   // Normalized viewport coordinates, with the origin at the lower left.
-  target: { x: number; y: number } | null;
+  target: StrikeTarget | null;
+  pick: ((point: ScreenPoint | null) => StrikeTarget) | null;
+  speechLevel: () => number;
   icons: (HTMLButtonElement | null)[];
   held: boolean;
   invoking: boolean;
@@ -170,6 +174,27 @@ export async function mountOracle(host: HTMLElement, input: OracleInput, signal:
   const screenHit = new Vector2(),
     endpoint = new Vector3(),
     projected = new Vector3();
+  const ray = new Raycaster();
+  const pointer = new Vector2();
+  // Pick against the camera and joints as last drawn. Keep the clicked point
+  // attached to its own piece of armor throughout the recoil and return stroke.
+  function pick(point: ScreenPoint | null): StrikeTarget {
+    if (!point) {
+      const local = new Vector3(0, 1.06, 0.46);
+      const contact = (worldPoint: Vector3) => chest.localToWorld(worldPoint.copy(local));
+      contact(projected).project(camera);
+      return { x: (projected.x + 1) / 2, y: (projected.y + 1) / 2, onActor: true, contact };
+    }
+    ray.setFromCamera(pointer.set(point.x * 2 - 1, point.y * 2 - 1), camera);
+    const [hit] = ray.intersectObject(idol, true);
+    if (!hit) return point;
+    const local = hit.object.worldToLocal(hit.point);
+    return {
+      ...point,
+      onActor: true,
+      contact: (worldPoint) => hit.object.localToWorld(worldPoint.copy(local)),
+    };
+  }
   let aimed = false,
     stormSeed = 14,
     echo = 0.32,
@@ -187,7 +212,8 @@ export async function mountOracle(host: HTMLElement, input: OracleInput, signal:
     castAt = -10,
     seen = input.strikes,
     approach = 0,
-    gaze = 0;
+    gaze = 0,
+    syllable = 0;
   let visible = true;
   const visibility = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
@@ -224,7 +250,7 @@ export async function mountOracle(host: HTMLElement, input: OracleInput, signal:
       wide = time - lastWide > 0.9 ? 1 : 0.15;
       if (wide === 1) lastWide = time;
       stormSeed = (Math.random() * 65535) | 0;
-      echo = 0.24 + Math.random() * 0.13;
+      echo = input.target?.returnAfter ?? 0.24 + Math.random() * 0.13;
       nextBolt = time + 5.8;
     } else if (time >= nextBolt) {
       boltAt = time;
@@ -261,8 +287,10 @@ export async function mountOracle(host: HTMLElement, input: OracleInput, signal:
       0.29 * Math.sin(time * 1.05) + gaze * 0.36 + turn * 0.43,
       0.074 * Math.sin(time * 1.34),
     );
-    jaw.rotation.x = 0.1 + 0.09 * Math.sin(time * 3.1) + cast * 0.3;
-    jaw.position.y = 0.092 + 0.032 * Math.sin(time * 3.1);
+    const mouth = input.speechLevel();
+    syllable = MathUtils.damp(syllable, mouth, mouth > syllable ? 30 : 15, dt);
+    jaw.rotation.x = syllable * 0.32 + 0.1 + 0.09 * Math.sin(time * 3.1) + cast * 0.3;
+    jaw.position.y = 0.092 - syllable * 0.2 + 0.032 * Math.sin(time * 3.1);
     limbs.forEach(({ sign, shoulder, elbow, hand, mantle, brazier }, i) => {
       const catchBolt = sign === side ? discharge : windup;
       const wave = Math.sin(time * 1.55 + i * 2.28);
@@ -312,7 +340,10 @@ export async function mountOracle(host: HTMLElement, input: OracleInput, signal:
     camera.updateMatrixWorld();
     const palm = side < 0 ? west : east;
     projected.copy(palm).project(camera);
-    if (aimed) {
+    if (aimed && input.target?.contact) {
+      projected.copy(input.target.contact(endpoint)).project(camera);
+      screenHit.set((projected.x + 1) / 2, (projected.y + 1) / 2);
+    } else if (aimed) {
       endpoint.set(screenHit.x * 2 - 1, screenHit.y * 2 - 1, projected.z - 0.003).unproject(camera);
     } else {
       screenHit.set((projected.x + 1) * 0.5, (projected.y + 1) * 0.5);
@@ -360,9 +391,11 @@ export async function mountOracle(host: HTMLElement, input: OracleInput, signal:
     if (input.invoking && rite === 1) input.onArrival?.();
   }
   draw(0);
+  input.pick = pick;
   host.dataset.ready = "";
   renderer.setAnimationLoop(draw);
   return () => {
+    input.pick = null;
     observer.disconnect();
     visibility.disconnect();
     renderer.setAnimationLoop(null);

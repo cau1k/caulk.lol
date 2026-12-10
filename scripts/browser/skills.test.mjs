@@ -92,6 +92,12 @@ async function observeSound(page, played) {
       if (this.loop) {
         window.templeBed = { gain: outputs.get(this).gain, context: this.context };
       }
+      if (/\/(audet|iterum|satis)\.wav$/.test(urls.get(this.buffer))) {
+        window.jupiterSpeaking = true;
+        this.addEventListener("ended", () => {
+          window.jupiterSpeaking = false;
+        });
+      }
       window.recordShelfCue(urls.get(this.buffer), this.loop);
     };
   });
@@ -173,6 +179,46 @@ test("ground taps cast thunder and the orbiting icons discharge before opening",
   await page.keyboard.press("Escape");
   await expect(stage.getByRole("button", { name: "Open Write Simply" })).toBeFocused();
 });
+
+for (const reduced of [false, true]) {
+  test(`Jupiter answers a direct hit in Latin with reduced motion ${reduced}`, async (t) => {
+    const page = await browser.newPage({
+      viewport: reduced ? { width: 390, height: 844 } : { width: 900, height: 690 },
+      reducedMotion: reduced ? "reduce" : "no-preference",
+      hasTouch: true,
+    });
+    t.after(() => page.close());
+    const cues = [];
+    const replies = () => cues.filter(({ cue }) => /^(audet|iterum|satis)\.wav$/.test(cue));
+    await observeSound(page, cues);
+    await page.goto(`${origin}/skills.html`);
+    const stage = page.locator(".oracle");
+    if (!reduced) await expect(stage.locator("canvas")).toBeVisible({ timeout: 20_000 });
+    await page.getByRole("button", { name: "Shelf sound" }).tap();
+    await expect.poll(() => cues.some(({ loop }) => loop)).toBe(true);
+    if (!reduced)
+      await expect
+        .poll(() => cues.some(({ cue }) => cue === "distant.wav"), { timeout: 15_000 })
+        .toBe(true);
+    const { x, y, width, height } = await stage.boundingBox();
+    const cast = (u, v) => page.touchscreen.tap(x + width * u, y + height * v);
+    await cast(0.09, 0.44);
+    await expect.poll(() => cues.some(({ cue }) => cue === "thunder.wav")).toBe(true);
+    assert.equal(replies().length, 0);
+    await cast(0.5, 0.44);
+    await expect.poll(() => replies().length).toBe(1);
+    // Dispatch a second cast in the same task while the first line is playing.
+    await stage.locator(".oracle-field").evaluate((button) => button.click());
+    assert.equal(replies().length, 1);
+    await page.getByRole("button", { name: "Skip intro" }).tap();
+    const command = page.getByRole("button", { name: "Call lightning" });
+    await page.waitForFunction(() => !window.jupiterSpeaking);
+    assert.equal(replies().length, 1, "rapid casts let the current words finish");
+    await command.press("Enter");
+    await expect.poll(() => replies().length).toBe(2);
+    assert.notEqual(replies()[0].cue, replies()[1].cue);
+  });
+}
 
 for (const width of [320, 390, 1440]) {
   for (const theme of ["light", "dark"]) {
@@ -328,10 +374,10 @@ test("the shelf plays Walzer cues on demand and keeps plaintext silent", async (
   await page.getByRole("button", { name: "Approach Jupiter" }).click();
   await expect.poll(() => cues().at(-1)).toBe("summon.wav");
   await page.getByRole("button", { name: "Call lightning" }).click();
-  await expect.poll(() => cues().at(-1)).toBe("thunder.wav");
+  await expect.poll(() => cues().slice(-2).sort()).toEqual(["audet.wav", "thunder.wav"]);
   await sound.click();
   await volume.click();
   await expect(reader).toBeVisible();
-  assert.equal(cues().length, 6);
+  assert.equal(cues().length, 7);
   await expect.poll(() => page.evaluate(() => window.templeBed.context.state)).toBe("suspended");
 });

@@ -26,6 +26,15 @@ npm run render -- /path/to/caulk.lol/scripts/audio/thunder.music.js --wasm --tai
 ffmpeg -i artifacts/thunder-wasm.wav -ac 1 -ar 24000 /path/to/caulk.lol/apps/blog/public/media/skills/thunder.wav
 ```
 
+A direct cast has an immediate crack and a second stroke around 270 ms. The cloud strike has about 360 ms of silence before the bass roll. A ray through the last drawn camera pose picks the piece of armor the player touched. The bolt follows that piece during recoil. The keyboard command aims at the breastplate. In the still scene the same interaction uses the contours of each poster.
+
+Jupiter cycles through _Quis audet?_, _Iterum?_, and _Satis est._ Each line finishes before another begins. The mixer reads the voice waveform to move his jaw. To regenerate the three mono clips, render the throat carrier in the Walzer checkout, then run the offline Latin voice and formant mix with eSpeak NG and FFmpeg installed.
+
+```sh
+npm run render -- /path/to/caulk.lol/scripts/audio/throat.music.js --wasm --tail=0
+python /path/to/caulk.lol/scripts/audio/voice.py artifacts/throat-wasm.wav
+```
+
 For the ambience, render `ambience.music.js` with the same Walzer command. Its 24-second arrangement includes lead-in and release time. Crossfade the last two seconds of the chosen take into its first two, then encode the loop:
 
 ```sh
