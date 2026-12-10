@@ -6,10 +6,12 @@ import { installCommand, type Skill } from "./catalog";
 export function SkillReader({
   skill,
   dialogRef,
+  illustrated,
   onCopy,
   onClose,
 }: {
   skill: Skill;
+  illustrated: boolean;
   dialogRef: RefObject<HTMLDialogElement | null>;
   onCopy: () => void;
   onClose: () => void;
@@ -48,9 +50,9 @@ export function SkillReader({
         </button>
       </div>
       <div className="skill-reader-body">
-        <span className="skill-ornament" aria-hidden="true">
-          ❧
-        </span>
+        {illustrated && (
+          <img className="skill-ornament" src={skill.art} width={60} height={60} alt="" />
+        )}
         <h2 id="skill-title">{skill.title}</h2>
         <p className="skill-byline">by {skill.author}</p>
         <p className="skill-reader-description">{skill.about}</p>

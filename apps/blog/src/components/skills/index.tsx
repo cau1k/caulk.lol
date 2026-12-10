@@ -11,7 +11,7 @@ export function SkillsPage({ view }: { view: "scene" | "plain" }) {
   const [selected, setSelected] = useState<Skill>(skills[0]);
   const [reading, setReading] = useState(false);
   const plain = view === "plain";
-  const sound = useShelfSound(plain);
+  const sound = useShelfSound(plain, reading);
   function openSkill(skill: Skill) {
     setSelected(skill);
     setReading(true);
@@ -26,20 +26,17 @@ export function SkillsPage({ view }: { view: "scene" | "plain" }) {
         </a>
         <div className="skills-controls">
           {!plain && (
-            <>
-              <button
-                type="button"
-                className="skills-sound"
-                aria-label="Shelf sound"
-                aria-pressed={sound.enabled}
-                title={sound.enabled ? "Mute sound" : "Enable sound"}
-                onClick={sound.toggle}
-              >
-                {sound.enabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
-                <span>Sound {sound.enabled ? "on" : "off"}</span>
-              </button>
-              <audio ref={sound.player} preload="none" />
-            </>
+            <button
+              type="button"
+              className="skills-sound"
+              aria-label="Shelf sound"
+              aria-pressed={sound.enabled}
+              title={sound.enabled ? "Mute sound" : "Enable sound"}
+              onClick={sound.toggle}
+            >
+              {sound.enabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
+              <span>Sound {sound.enabled ? "on" : "off"}</span>
+            </button>
           )}
           <nav className="skills-switch" aria-label="Page view">
             <a href="?view=scene" aria-current={!plain ? "page" : undefined}>
@@ -112,6 +109,7 @@ export function SkillsPage({ view }: { view: "scene" | "plain" }) {
       )}
       <SkillReader
         skill={selected}
+        illustrated={!plain}
         dialogRef={dialog}
         onCopy={() => sound.play("copy")}
         onClose={() => {

@@ -12,12 +12,11 @@ export function Oracle({
 }: {
   openSkill: (skill: Skill) => void;
   reading: boolean;
-  play: (cue: ShelfCue) => void;
+  play: (cue: ShelfCue, pan?: number) => void;
 }) {
   const [phase, setPhase] = useState<"gate" | "summon">("gate");
   const [skip, setSkip] = useState(false);
   const [invoking, setInvoking] = useState<string | null>(null);
-  const opening = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const stage = useRef<HTMLElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const firstCard = useRef<HTMLButtonElement>(null),
@@ -29,6 +28,9 @@ export function Oracle({
     icons: [],
     held: false,
     invoking: false,
+    choice: -1,
+    startedAt: 0,
+    onArrival: null,
     aim: 0,
     pointerX: 0,
     pointerY: 0,
@@ -36,7 +38,7 @@ export function Oracle({
     onThunder: () => {},
   });
   useEffect(() => {
-    input.current.onThunder = () => play("thunder");
+    input.current.onThunder = (side) => play("thunder", side);
     input.current.paused = reading;
   }, [play, reading]);
 
@@ -52,7 +54,10 @@ export function Oracle({
       controller?.abort();
       stop?.();
       stop = undefined;
-      if (preference.matches || !el) return;
+      if (preference.matches || !el) {
+        input.current.onArrival?.();
+        return;
+      }
       controller = new AbortController();
       const { signal } = controller;
       void import("./renderer")
@@ -72,7 +77,7 @@ export function Oracle({
       controller?.abort();
       stop?.();
       preference.removeEventListener("change", sync);
-      clearTimeout(opening.current);
+      input.current.onArrival = null;
     };
   }, []);
 
@@ -88,8 +93,8 @@ export function Oracle({
     if (keyboard) requestAnimationFrame(() => firstCard.current?.focus({ preventScroll: true }));
   }
   function replay() {
-    clearTimeout(opening.current);
-    opening.current = undefined;
+    input.current.onArrival = null;
+    input.current.choice = -1;
     input.current.invoking = false;
     input.current.held = false;
     setInvoking(null);
@@ -117,9 +122,9 @@ export function Oracle({
       const side = input.current.strikes % 2 === 0 ? 0.24 : 0.76;
       aim(bounds.left + bounds.width * side, bounds.top + bounds.height * 0.48);
     }
-    play("thunder");
+    play("thunder", (input.current.target?.x ?? 0.5) * 2 - 1);
   }
-  function choose(skill: Skill, button: HTMLButtonElement) {
+  function choose(skill: Skill, index: number, button: HTMLButtonElement) {
     if (input.current.invoking) return;
     button.focus({ preventScroll: true });
     if (
@@ -133,10 +138,13 @@ export function Oracle({
     aim(bounds.left + bounds.width * 0.5, bounds.top + bounds.height * 0.5);
     input.current.held = true;
     input.current.invoking = true;
+    input.current.choice = index;
+    input.current.startedAt = performance.now();
+    input.current.paused = false;
     setInvoking(skill.id);
-    play("invoke");
-    opening.current = setTimeout(() => {
-      opening.current = undefined;
+    play(skill.id === "walzer" ? "invoke" : "quill", (input.current.target?.x ?? 0.5) * 2 - 1);
+    input.current.onArrival = () => {
+      input.current.onArrival = null;
       // The native dialog now owns input. Unlock the relic here so the first click
       // after close is accepted even before React receives the native close event.
       input.current.paused = true;
@@ -144,7 +152,7 @@ export function Oracle({
       input.current.held = button.matches(":focus-visible");
       setInvoking(null);
       openSkill(skill);
-    }, 920);
+    };
   }
 
   return (
@@ -215,7 +223,7 @@ export function Oracle({
                 input.current.held = false;
                 input.current.aim = 0;
               }}
-              onClick={(event) => choose(skill, event.currentTarget)}
+              onClick={(event) => choose(skill, index, event.currentTarget)}
             >
               <img className="oracle-icon" src={skill.art} alt="" draggable={false} />
             </button>

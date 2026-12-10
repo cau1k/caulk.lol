@@ -12,6 +12,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(here))
 from mesh import Part, pivot, pigment, TAU
 from idol import make_idol
+from gifts import make_gifts
 
 rng = random.Random(509)
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -141,6 +142,7 @@ for name, r, teeth in [("Aureole", 1.19, 32), ("OuterDial", 1.38, 16)]:
                 4,
             )
     d.finish(glow)
+make_gifts(pigment("Relic enamel"), glow)
 out = here.parents[2] / "public/media/skills/oracle.glb"
 bpy.ops.export_scene.gltf(
     filepath=str(out),

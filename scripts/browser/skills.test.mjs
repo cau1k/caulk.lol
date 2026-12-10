@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdir } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { after, before, test } from "node:test";
@@ -46,6 +46,57 @@ after(async () => {
   await server?.close();
 });
 
+test("both gifts are closed, three-dimensional meshes in the shipped oracle", async () => {
+  const bytes = await readFile(resolve(blog, "public/media/skills/oracle.glb"));
+  const gltf = JSON.parse(bytes.toString("utf8", 20, 20 + bytes.readUInt32LE(12)));
+  for (const name of ["Quill", "Kithara"]) {
+    const pivot = gltf.nodes.find((node) => node.name === name);
+    assert.ok(pivot, name);
+    const pieces = pivot.children.flatMap((i) => gltf.meshes[gltf.nodes[i].mesh].primitives);
+    const positions = pieces.map((piece) => gltf.accessors[piece.attributes.POSITION]);
+    assert.ok(
+      positions.some(({ min, max }) => max[2] - min[2] > 0.19),
+      name + " has depth",
+    );
+  }
+});
+
+// Observe the real decoded buffers entering the audio graph, including loops.
+async function observeSound(page, played) {
+  await page.exposeFunction("recordShelfCue", (url, loop) => {
+    played.push({ cue: new URL(url).pathname.split("/").pop(), loop });
+  });
+  await page.addInitScript(() => {
+    const urls = new WeakMap();
+    const read = Response.prototype.arrayBuffer;
+    Response.prototype.arrayBuffer = async function () {
+      const bytes = await read.call(this);
+      urls.set(bytes, this.url);
+      return bytes;
+    };
+    const decode = BaseAudioContext.prototype.decodeAudioData;
+    BaseAudioContext.prototype.decodeAudioData = async function (bytes) {
+      const buffer = await decode.call(this, bytes);
+      urls.set(buffer, urls.get(bytes));
+      return buffer;
+    };
+    const connect = AudioNode.prototype.connect;
+    const outputs = new WeakMap();
+    AudioNode.prototype.connect = function (destination, ...args) {
+      outputs.set(this, destination);
+      return connect.call(this, destination, ...args);
+    };
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      start.apply(this, args);
+      if (this.loop) {
+        window.templeBed = { gain: outputs.get(this).gain, context: this.context };
+      }
+      window.recordShelfCue(urls.get(this.buffer), this.loop);
+    };
+  });
+}
+
 test("Jupiter moves before input and summons both playable skill cards", async (t) => {
   const page = await browser.newPage({ viewport: { width: 960, height: 700 } });
   t.after(() => page.close());
@@ -80,6 +131,8 @@ test("Jupiter moves before input and summons both playable skill cards", async (
 test("ground taps cast thunder and the orbiting icons discharge before opening", async (t) => {
   const page = await browser.newPage({ viewport: { width: 900, height: 690 }, hasTouch: true });
   t.after(() => page.close());
+  const cues = [];
+  await observeSound(page, cues);
   await page.goto(`${origin}/skills.html`);
   const stage = page.getByRole("region", { name: "Jupiter’s oracle" });
   await expect(stage.locator("canvas")).toBeVisible({ timeout: 20_000 });
@@ -93,19 +146,15 @@ test("ground taps cast thunder and the orbiting icons discharge before opening",
     ),
     "Cast lightning on the scene",
   );
-  const cues = [];
-  await page.exposeFunction("observeCast", (src) => cues.push(new URL(src).pathname));
-  await page.evaluate(() =>
-    document.addEventListener("playing", (e) => window.observeCast(e.target.currentSrc), true),
-  );
   await page.getByRole("button", { name: "Shelf sound" }).tap();
   await stage
     .getByRole("button", { name: "Cast lightning on the scene" })
     .tap({ position: { x: 122, y: 225 }, timeout: 2500 });
-  await expect.poll(() => cues.at(-1)).toBe("/media/skills/thunder.wav");
+  await expect.poll(() => cues.some(({ cue }) => cue === "thunder.wav")).toBe(true);
   await stage.getByRole("button", { name: "Skip intro" }).tap();
   const icon = stage.getByRole("button", { name: "Open Walzer" });
   await expect(icon).toHaveText("");
+  await expect(icon.locator("img")).toBeHidden();
   const start = await icon.boundingBox();
   assert.ok(start.width >= 44 && start.width <= 90);
   await expect
@@ -227,14 +276,10 @@ test("the shelf plays Walzer cues on demand and keeps plaintext silent", async (
   });
   t.after(() => page.close());
   const played = [];
-  await page.exposeFunction("recordShelfCue", (src) => played.push(new URL(src).pathname));
-  await page.addInitScript(() => {
-    document.addEventListener(
-      "playing",
-      (event) => window.recordShelfCue(event.target.currentSrc),
-      true,
-    );
-  });
+  await observeSound(page, played);
+  const roomLevel = () => page.evaluate(() => window.templeBed.gain.value);
+  const cues = () => played.filter((entry) => !entry.loop).map((entry) => entry.cue);
+  const beds = () => played.filter((entry) => entry.loop);
   await page.goto(`${origin}/skills.html`);
   const sound = page.getByRole("button", { name: "Shelf sound" });
   await expect(sound).toHaveAttribute("aria-pressed", "false", { timeout: 2000 });
@@ -251,18 +296,23 @@ test("the shelf plays Walzer cues on demand and keeps plaintext silent", async (
   assert.deepEqual(played, []);
 
   await sound.click();
-  await expect.poll(() => played.at(-1)).toBe("/media/skills/copy.wav");
+  await expect.poll(() => beds()).toEqual([{ cue: "ambience.mp3", loop: true }]);
+  await expect.poll(() => cues().at(-1)).toBe("copy.wav");
+  const fullVolume = await roomLevel();
   await volume.click();
-  await expect.poll(() => played.at(-1)).toBe("/media/skills/open.wav");
+  await expect.poll(() => cues().at(-1)).toBe("open.wav");
+  await expect.poll(roomLevel).toBeLessThan(fullVolume * 0.6);
   await reader.getByRole("button", { name: "Copy install command" }).click();
-  await expect.poll(() => played.at(-1)).toBe("/media/skills/copy.wav");
+  await expect.poll(() => cues().at(-1)).toBe("copy.wav");
   assert.match(
     await page.evaluate(() => navigator.clipboard.readText()),
     /\.agents\/skills\/walzer\/SKILL\.md/,
   );
   await page.keyboard.press("Escape");
-  await expect.poll(() => played.at(-1)).toBe("/media/skills/close.wav");
+  await expect.poll(() => cues().at(-1)).toBe("close.wav");
 
+  await expect.poll(roomLevel).toBeGreaterThan(fullVolume * 0.9);
+  assert.equal(beds().length, 1, "same loop survives reading and return");
   await page.reload();
   await expect(sound).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("link", { name: "Plaintext" }).click();
@@ -271,16 +321,17 @@ test("the shelf plays Walzer cues on demand and keeps plaintext silent", async (
   await expect(reader).toBeVisible();
   await reader.getByRole("button", { name: "Copy install command" }).click();
   await page.keyboard.press("Escape");
-  assert.equal(played.length, 4);
+  assert.equal(cues().length, 4);
   await page.reload();
   await page.goBack();
   await expect(page.getByRole("link", { name: "Scene" })).toHaveAttribute("aria-current", "page");
   await page.getByRole("button", { name: "Approach Jupiter" }).click();
-  await expect.poll(() => played.at(-1)).toBe("/media/skills/summon.wav");
+  await expect.poll(() => cues().at(-1)).toBe("summon.wav");
   await page.getByRole("button", { name: "Call lightning" }).click();
-  await expect.poll(() => played.at(-1)).toBe("/media/skills/thunder.wav");
+  await expect.poll(() => cues().at(-1)).toBe("thunder.wav");
   await sound.click();
   await volume.click();
   await expect(reader).toBeVisible();
-  assert.equal(played.length, 6);
+  assert.equal(cues().length, 6);
+  await expect.poll(() => page.evaluate(() => window.templeBed.context.state)).toBe("suspended");
 });

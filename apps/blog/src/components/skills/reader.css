@@ -43,9 +43,9 @@ html:has(.skill-reader[open]) {
 }
 .skill-ornament {
   display: block;
-  text-align: center;
-  color: #597c53;
-  font-size: 36px;
+  margin: 0 auto;
+  object-fit: contain;
+  image-rendering: pixelated;
 }
 .skill-reader h2 {
   margin-top: 8px;

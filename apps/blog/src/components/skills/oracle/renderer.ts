@@ -12,6 +12,7 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshLambertMaterial,
+  MeshPhongMaterial,
   NearestFilter,
   PerspectiveCamera,
   PointLight,
@@ -39,11 +40,14 @@ export type OracleInput = {
   icons: (HTMLButtonElement | null)[];
   held: boolean;
   invoking: boolean;
+  choice: number;
+  startedAt: number;
+  onArrival: (() => void) | null;
   aim: number;
   pointerX: number;
   pointerY: number;
   paused: boolean;
-  onThunder: () => void;
+  onThunder: (pan: number) => void;
 };
 
 /** A repeating, nearest-filtered pigment map gives the casting and masonry the same chipped surface. */
@@ -76,10 +80,22 @@ export async function mountOracle(host: HTMLElement, input: OracleInput, signal:
   const grain = patina();
   const metal = new MeshLambertMaterial({ vertexColors: true, map: grain, side: DoubleSide });
   const fire = new MeshBasicMaterial({ vertexColors: true, side: DoubleSide });
+  const enamel = new MeshPhongMaterial({
+    vertexColors: true,
+    side: DoubleSide,
+    flatShading: true,
+    shininess: 22,
+    specular: 0x65584a,
+    fog: false,
+  });
+  const finishes = new Map<string, Material>([
+    ["Oracle fire", fire],
+    ["Relic enamel", enamel],
+  ]);
   model.scene.traverse((object) => {
     if (!(object instanceof Mesh)) return;
     const original = object.material;
-    object.material = original.name === "Oracle fire" ? fire : metal;
+    object.material = finishes.get(original.name) ?? metal;
     original.dispose();
   });
   world.add(model.scene);
@@ -115,7 +131,7 @@ export async function mountOracle(host: HTMLElement, input: OracleInput, signal:
   world.add(arcLight);
   const weather = makeWeather();
   const relics = makeRelics();
-  const orbit = makeOrbit();
+  const orbit = makeOrbit([joint("Quill"), joint("Kithara")]);
   const atmosphere = makeAtmosphere(sky);
   world.add(weather.group, relics.group, orbit.group);
   const renderer = new WebGLRenderer({
@@ -160,7 +176,6 @@ export async function mountOracle(host: HTMLElement, input: OracleInput, signal:
     lastWide = -10,
     wide = 1,
     rite = 0;
-  let riteStarted: number | null = null;
   const framing = new Vector2();
   const west = new Vector3();
   const east = new Vector3();
@@ -189,10 +204,8 @@ export async function mountOracle(host: HTMLElement, input: OracleInput, signal:
     previous = now;
     time += dt;
     if (input.invoking) {
-      if (riteStarted === null || input.strikes !== seen) riteStarted = now;
-      rite = MathUtils.smoothstep(now - riteStarted, 0, 860);
+      rite = MathUtils.smoothstep(now - input.startedAt, 0, 860);
     } else {
-      riteStarted = null;
       rite = MathUtils.damp(rite, 0, 6.4, dt);
     }
     approach = MathUtils.damp(approach, Number(input.summoned), 2.4, dt);
@@ -222,7 +235,7 @@ export async function mountOracle(host: HTMLElement, input: OracleInput, signal:
       stormSeed = (Math.random() * 65535) | 0;
       side = -side;
       nextBolt = time + 4.6 + Math.random() * 1.8;
-      input.onThunder();
+      input.onThunder(side);
     }
     const age = time - castAt;
     const cast = age < 1.5 ? Math.sin(Math.PI * Math.min(1, age / 0.65)) * Math.exp(-age * 0.9) : 0;
@@ -326,6 +339,9 @@ export async function mountOracle(host: HTMLElement, input: OracleInput, signal:
       west,
       east,
       cast,
+      rite,
+      input.choice,
+      input.aim,
     );
     weather.frame(time, ageBolt, side, palm, cast, aimed ? endpoint : null, light, stormSeed, echo);
     atmosphere.render(
@@ -340,6 +356,8 @@ export async function mountOracle(host: HTMLElement, input: OracleInput, signal:
       rite,
       framing,
     );
+    // Commit the reader and its arrival sound only after the last seal frame was drawn.
+    if (input.invoking && rite === 1) input.onArrival?.();
   }
   draw(0);
   host.dataset.ready = "";
@@ -364,14 +382,13 @@ export async function mountOracle(host: HTMLElement, input: OracleInput, signal:
     });
     for (const material of materials) material.dispose();
     relics.dispose();
+    orbit.dispose();
     atmosphere.dispose();
     grain.dispose();
     renderer.dispose();
     canvas.remove();
     for (const icon of input.icons) {
       icon?.style.removeProperty("transform");
-      icon?.style.removeProperty("--depth");
-      icon?.style.removeProperty("--roll");
     }
     delete host.dataset.ready;
   };

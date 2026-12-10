@@ -225,6 +225,9 @@ html:has(.skills-game) {
   rotate: var(--roll);
   filter: drop-shadow(1px 2px 0 #110d21) drop-shadow(0 0 4px var(--aura));
 }
+.oracle-stage[data-ready] ~ .oracle-gifts .oracle-icon {
+  visibility: hidden;
+}
 .oracle-card:is(:hover, :focus-visible) .oracle-icon {
   filter: drop-shadow(0 0 1px white) drop-shadow(0 0 7px var(--aura));
 }
@@ -235,13 +238,6 @@ html:has(.skills-game) {
 }
 .oracle:not([data-skip]) .oracle-icon {
   animation: oracle-appear 0.55s cubic-bezier(0.2, 0.75, 0.3, 1) both;
-}
-.oracle[data-invoking] .oracle-icon {
-  opacity: 0;
-  transition: opacity 0.26s;
-}
-.oracle[data-invoking] .oracle-card[data-chosen] .oracle-icon {
-  animation: oracle-transmute 0.5s both;
 }
 .oracle[data-invoking] :is(.oracle-speech, .oracle-foot) {
   animation: none;
@@ -269,22 +265,6 @@ html:has(.skills-game) {
   to {
     opacity: 1;
     transform: none;
-  }
-}
-@keyframes oracle-transmute {
-  0% {
-    opacity: 1;
-    transform: scale(1);
-    filter: brightness(2);
-  }
-  55% {
-    opacity: 1;
-    transform: scale(1.4) rotateY(80deg);
-    filter: brightness(2.6);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(0.6) rotateY(145deg);
   }
 }
 @keyframes oracle-sky {
