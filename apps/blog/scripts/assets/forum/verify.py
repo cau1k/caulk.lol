@@ -1,6 +1,16 @@
 """Check actual posed geometry in the saved Blender file before packing for the web."""
 
+import sys
+from math import asin, atan2, degrees, radians
+from pathlib import Path
+
 import bpy
+from mathutils import Quaternion, Vector
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from skin import front, up
+from skin import side as across
 
 scene = bpy.context.scene
 actor = scene.objects["Orator"]
@@ -72,3 +82,48 @@ for part in guides.objects:
     assert len(part.modifiers) == 1, (part.name, list(part.modifiers.keys()))
     assert len(part.vertex_groups) == 2, part.name
     assert all(group.name in skeleton for group in part.vertex_groups), part.name
+
+
+def orientation(bone):
+    return bone.matrix.to_quaternion() @ bone.bone.matrix_local.to_quaternion().inverted()
+
+
+# Measure the rendered face in statue space. Per-joint limits alone miss roll
+# accumulated across a bent spine. The scan's positive depth points inward.
+reader = scene.timeline_markers["Address the reader"].frame
+moon = scene.timeline_markers["Moon"].frame
+neck = [skeleton[name] for name in ("C7", "C4", "Atlas", "Skull")]
+elevations, rolls = [], []
+for f in range(reader, moon + 1):
+    scene.frame_set(f)
+    for joint in neck:
+        assert (joint.head - joint.parent.tail).length < 0.0001, (f, joint.name)
+    q = orientation(skeleton["Skull"])
+    elevations.append(degrees(asin((q @ -Vector(front)).z)))
+    rolls.append(degrees(atan2((q @ Vector(across)).z, (q @ Vector(up)).z)))
+assert max(map(abs, rolls)) < 8, ("Head roll", rolls)
+assert max(rolls) - min(rolls) < 4, ("Head roll drift", rolls)
+assert 6 < elevations[-1] < 13, ("Moon gaze", elevations[-1])
+assert all(0 < b - a < 2 for a, b in zip(elevations, elevations[1:])), elevations
+
+# The throat behind the hinge must stay with the neck during a vowel.
+for v in body.data.vertices:
+    if v.co.x < 0.4 and v.co.z > 1.4:
+        for g in v.groups:
+            if groups[g.group] == "Mandible":
+                assert g.weight < 0.01, (v.index, g.weight)
+
+# Deliberately overdrive each axis in both directions. Check the evaluated
+# local transform after constraints, since raw keys still contain the input.
+for bone in neck:
+    assert bone.bone.use_connect, bone.name
+    for axis in ((1, 0, 0), (0, 1, 0), (0, 0, 1)):
+        for sign in (-1, 1):
+            scene.frame_set(reader)
+            bone.rotation_quaternion = Quaternion(axis, sign * radians(55))
+            bpy.context.view_layer.update()
+            local = actor.convert_space(
+                pose_bone=bone, matrix=bone.matrix, from_space="POSE", to_space="LOCAL"
+            )
+            assert degrees(local.to_quaternion().angle) < 26, (bone.name, axis, sign)
+scene.frame_set(reader)
