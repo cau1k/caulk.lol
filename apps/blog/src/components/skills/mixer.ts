@@ -1,18 +1,30 @@
-/** One continuous temple bed, with independent short-lived voices above it.
+/** One continuous room tone, with independent short-lived voices above it.
  * Suspending the context freezes the playhead, including the loop's position. */
-const cues = ["open", "close", "copy", "summon", "thunder", "distant", "invoke", "quill"] as const;
+const shared = ["open", "close", "copy", "invoke", "quill"] as const;
+const temple = [...shared, "summon", "thunder", "distant"] as const;
+const archive = ["glass", "awaken", "murmur", "comet", ...shared] as const;
 const lines = ["audet", "iterum", "satis"] as const;
-type Render = (typeof cues)[number] | (typeof lines)[number] | "ambience";
-export type ShelfCue = (typeof cues)[number] | "strikeJupiter";
+type Sample = (typeof temple)[number] | (typeof archive)[number];
+type Render = Sample | (typeof lines)[number] | "ambience" | "library";
+export type ShelfCue = Sample | "strikeJupiter";
+export type Play = (cue: ShelfCue, pan?: number, rate?: number, gain?: number) => void;
 
-export function createTempleMixer() {
+export function createMixer(inTemple: boolean) {
   const context = new AudioContext();
   const master = context.createGain();
   const room = context.createGain();
   master.gain.value = 0;
   room.gain.value = 0.48;
   room.connect(master);
-  master.connect(context.destination);
+  // Catch overlapping notes and impacts without compressing the quiet bed.
+  const limiter = context.createDynamicsCompressor();
+  limiter.threshold.value = -6;
+  limiter.knee.value = 4;
+  limiter.ratio.value = 12;
+  limiter.attack.value = 0.003;
+  limiter.release.value = 0.18;
+  master.connect(limiter);
+  limiter.connect(context.destination);
   const mouth = context.createAnalyser();
   mouth.fftSize = 512;
   const waveform = new Uint8Array(mouth.fftSize);
@@ -33,9 +45,12 @@ export function createTempleMixer() {
   function load(cue: Render) {
     const cached = buffers.get(cue);
     if (cached) return cached;
-    const pending = fetch(`/media/skills/${cue}.${cue === "ambience" ? "mp3" : "wav"}`, {
-      signal: controller.signal,
-    })
+    const pending = fetch(
+      `/media/skills/${cue}.${cue === "ambience" || cue === "library" ? "mp3" : "wav"}`,
+      {
+        signal: controller.signal,
+      },
+    )
       .then(async (response) => {
         if (!response.ok) throw new Error(`Shelf sound ${cue} returned ${response.status}`);
         return context.decodeAudioData(await response.arrayBuffer());
@@ -48,7 +63,7 @@ export function createTempleMixer() {
     return pending;
   }
   function report(error: unknown) {
-    if (!controller.signal.aborted) console.warn("Temple audio could not play", error);
+    if (!controller.signal.aborted) console.warn("Shelf audio could not play", error);
   }
   function wake() {
     if (controller.signal.aborted) return;
@@ -65,10 +80,10 @@ export function createTempleMixer() {
       .then(async () => {
         if (!active || generation !== ticket) return;
         master.gain.setTargetAtTime(0.84, context.currentTime, 0.035);
-        for (const cue of cues) void load(cue).catch(report);
-        void load(lines[nextLine]).catch(report);
+        for (const cue of inTemple ? temple : archive) void load(cue).catch(report);
+        if (inTemple) void load(lines[nextLine]).catch(report);
         if (bed) return;
-        const buffer = await load("ambience");
+        const buffer = await load(inTemple ? "ambience" : "library");
         if (!active || generation !== ticket) return;
         bed = context.createBufferSource();
         bed.buffer = buffer;
@@ -133,7 +148,7 @@ export function createTempleMixer() {
     for (const value of waveform) power += ((value - 128) / 128) ** 2;
     return Math.min(1, 9 * Math.sqrt(power / waveform.length));
   }
-  function play(cue: ShelfCue, pan = 0, rate = 1) {
+  function play(cue: ShelfCue, pan = 0, rate = 1, gain = 1) {
     if (!active) return;
     const ticket = generation;
     const render = cue === "strikeJupiter" ? "thunder" : cue;
@@ -146,10 +161,12 @@ export function createTempleMixer() {
         position.pan.value = pan * 0.68;
         source.connect(position);
         const level = context.createGain();
+        source.playbackRate.value = rate;
+        level.gain.value = gain;
         if (render === "thunder") {
           const since = context.currentTime - lastCrack;
           level.gain.value = Math.min(1, 0.46 + since * 1.8);
-          source.playbackRate.value = rate;
+
           lastCrack = context.currentTime;
         }
         position.connect(level);

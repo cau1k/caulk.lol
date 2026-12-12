@@ -1,22 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { createTempleMixer, type ShelfCue } from "./mixer";
+import { createMixer, type Play } from "./mixer";
 
 export type { ShelfCue } from "./mixer";
 const preference = "caulk-shelf-sound";
 
-export function useShelfSound(plain: boolean, reading: boolean) {
-  const mixer = useRef<ReturnType<typeof createTempleMixer> | null>(null);
+export function useShelfSound(plain: boolean, reading: boolean, inTemple: boolean) {
+  const mixer = useRef<ReturnType<typeof createMixer> | null>(null);
   const optedIn = useRef(false);
-  const [enabled, setEnabled] = useState(false);
+  const [enabled, setEnabled] = useState(true);
 
   useEffect(() => {
-    optedIn.current = localStorage.getItem(preference) === "on";
+    optedIn.current = localStorage.getItem(preference) !== "off";
     setEnabled(optedIn.current);
     if (plain) return;
     function unlock(event: Event) {
       if (!optedIn.current || document.hidden) return;
+      if (event instanceof KeyboardEvent && !/^(Enter| |[1-8]|Escape|r)$/i.test(event.key)) return;
       if (event.target instanceof Element && event.target.closest("a, .skills-sound")) return;
-      mixer.current ??= createTempleMixer();
+      mixer.current ??= createMixer(inTemple);
       mixer.current.wake();
     }
     function visibility() {
@@ -38,17 +39,15 @@ export function useShelfSound(plain: boolean, reading: boolean) {
       mixer.current?.dispose();
       mixer.current = null;
     };
-  }, [plain]);
+  }, [plain, inTemple]);
 
   useEffect(() => mixer.current?.setReading(reading), [reading]);
-  const play = useCallback(
-    (cue: ShelfCue, pan = 0, rate = 1) => mixer.current?.play(cue, pan, rate),
-    [],
-  );
+  const play = useCallback<Play>((...args) => mixer.current?.play(...args), []);
 
   const speechLevel = useCallback(() => mixer.current?.speechLevel() ?? 0, []);
 
   function toggle() {
+    if (plain) return;
     optedIn.current = !optedIn.current;
     setEnabled(optedIn.current);
     localStorage.setItem(preference, optedIn.current ? "on" : "off");
@@ -56,7 +55,7 @@ export function useShelfSound(plain: boolean, reading: boolean) {
       mixer.current?.sleep();
       return;
     }
-    mixer.current ??= createTempleMixer();
+    mixer.current ??= createMixer(inTemple);
     mixer.current.setReading(reading);
     mixer.current.wake();
     play("copy");
