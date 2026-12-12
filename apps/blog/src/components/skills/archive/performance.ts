@@ -1,9 +1,9 @@
 // Gates match plates.py. The texture stores two samples per three pixels of
 // the actor camera. All indices here are zero based.
-const head = { cols: 18, offset: 0, x: 300, y: 0, w: 276, h: 414 };
+const head = { cols: 18, offset: 0, x: 246, y: 0, w: 330, h: 414 };
 const hand = { cols: 12, offset: 3312, x: 375, y: 384, w: 180, h: 180 };
-const chest = { cols: 18, offset: 3492, x: 48, y: 54, w: 306, h: 300 };
-const hem = { cols: 9, offset: 3792, x: 18, y: 300, w: 540, h: 324 };
+const chest = { cols: 19, offset: 3492, x: 36, y: 54, w: 312, h: 312 };
+const hem = { cols: 9, offset: 4428, x: 18, y: 300, w: 540, h: 324 };
 const scale = 2 / 3;
 
 export function performancePlate(canvas: HTMLCanvasElement, atlas: HTMLImageElement) {
@@ -43,6 +43,22 @@ export function performancePlate(canvas: HTMLCanvasElement, atlas: HTMLImageElem
     paint(head, cell(level), weight * (1 - depth + level));
     paint(head, cell(level + 1), weight * (depth - level));
   }
+  // Five turns share their centre pose with the start of the lift.
+  // Only the neck continues past eye contact (position 40) to the moon.
+  // Each row repeats these poses at a different depth of inhalation.
+  function torso(raised: boolean, position: number, ribs: number) {
+    const column = raised ? Math.min(1, position / 40) * 14 : position / 12;
+    const first = Math.floor(column);
+    const depth = ribs * 2;
+    const row = Math.floor(depth);
+    function breathe(i: number, weight: number) {
+      const cell = !raised ? i : i === 0 ? 2 : i + 4;
+      paint(chest, row * chest.cols + cell, weight * (1 - depth + row));
+      paint(chest, (row + 1) * chest.cols + cell, weight * (depth - row));
+    }
+    breathe(first, 1 - column + first);
+    breathe(first + 1, column - first);
+  }
   return (raised: boolean, pose: number, jaw: number, flex: number, ribs: number, fold: number) => {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     const position = raised
@@ -53,7 +69,7 @@ export function performancePlate(canvas: HTMLCanvasElement, atlas: HTMLImageElem
     portrait(cell(index), jaw, 1 - position + index);
     portrait(cell(index + 1), jaw, position - index);
     sample(hand, flex * 11);
-    sample(chest, ribs * 17);
+    torso(raised, position, ribs);
     sample(hem, fold * 42);
     canvas.dataset.pose = String(raised ? 48 + position : pose);
     canvas.dataset.jaw = String(jaw);

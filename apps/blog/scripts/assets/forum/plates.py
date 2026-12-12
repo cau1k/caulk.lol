@@ -8,12 +8,13 @@ import numpy as np
 
 source, media = map(Path, sys.argv[sys.argv.index("--") + 1 :])
 
-# In the 660 × 620 projection the wrist moves with the head. The left hand,
-# the upper chest and the fabric have separate clocks. Feather the boundaries
-# over stationary parts of the scan so premultiplied colors sum to one.
+# Follow the slant of the neck from the laurel to the forearm. The head
+# and chest share a pose, while the jaw and ribs have independent clocks.
+# Feather the overlap so premultiplied colors sum to one.
 y, x = np.mgrid[:620, :660]
-gaze = np.clip((x - 311) / 24, 0, 1) * np.clip((409 - y) / 28, 0, 1)
-body = (1 - gaze) * np.clip((348 - y) / 36, 0, 1)
+join = 266 + 54 * np.clip((y - 118) / 108, 0, 1)
+gaze = np.clip((x - join) / 24, 0, 1) * np.clip((409 - y) / 28, 0, 1)
+body = (1 - gaze) * np.clip((366 - y) / 33, 0, 1)
 hand = (
     np.clip((x - 389) / 30, 0, 1) * np.clip((y - 412) / 18, 0, 1) * np.clip((561 - y) / 22, 0, 1)
 )
@@ -23,12 +24,12 @@ hem = 1 - gaze - body - hand
 # Keep tiles on a multiple of three. The final sheet is sampled at 2/3
 # scale, still above both of the temple's camera resolutions.
 tracks = [
-    (1, 144, 18, 300, 0, 276, 414, 0, gaze),
+    (1, 144, 18, 246, 0, 330, 414, 0, gaze),
     (145, 12, 12, 375, 384, 180, 180, 3312, hand),
-    (157, 18, 18, 48, 54, 306, 300, 3492, body),
-    (175, 42, 9, 18, 300, 540, 324, 3792, hem),
+    (157, 57, 19, 36, 54, 312, 312, 3492, body),
+    (214, 42, 9, 18, 300, 540, 324, 4428, hem),
 ]
-sheet = np.zeros((5412, 5508, 4), dtype=np.uint8)
+sheet = np.zeros((6048, 5940, 4), dtype=np.uint8)
 with subprocess.Popen(
     [
         "ffmpeg",
@@ -37,7 +38,7 @@ with subprocess.Popen(
         "-i",
         str(source / "pose%04d.png"),
         "-frames:v",
-        "216",
+        "255",
         "-pix_fmt",
         "rgba",
         "-f",
@@ -73,13 +74,13 @@ subprocess.run(
         "-pixel_format",
         "rgba",
         "-video_size",
-        "5508x5412",
+        "5940x6048",
         "-i",
         "-",
         "-frames:v",
         "1",
         "-vf",
-        "scale=3672:3608:flags=lanczos",
+        "scale=3960:4032:flags=lanczos",
         "-c:v",
         "libwebp",
         "-quality",

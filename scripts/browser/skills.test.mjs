@@ -253,11 +253,13 @@ test("the Thinker's shoulder follows his turn while his elbow stays planted", as
       // The edge of the mantle outlines the near shoulder. Trace the
       // opposite edge of the negative space directly under the upper arm.
       function edge(top, left, width) {
-        return Array.from({ length: width }, (_, i) => {
-          let y = top;
-          while (y < 620 && data[4 * (660 * y + left + i) + 3] < 128) y++;
-          return y;
-        }).reduce((a, b) => a + b, 0) / width;
+        return (
+          Array.from({ length: width }, (_, i) => {
+            let y = top;
+            while (y < 620 && data[4 * (660 * y + left + i) + 3] < 128) y++;
+            return y;
+          }).reduce((a, b) => a + b, 0) / width
+        );
       }
       return { shoulder: edge(60, 145, 130), knee: edge(380, 336, 10) };
     });

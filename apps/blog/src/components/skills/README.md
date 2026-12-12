@@ -30,7 +30,7 @@ curl -fL 'https://zenodo.org/api/records/10328263/files/08a1e693c9674a3292dec229
 bash apps/blog/scripts/assets/forum/render.sh "$work/scan.glb" "$work"
 ```
 
-`attention.py` renders the actor separately. The figure still casts shadows and reflections in the room. `anatomy.py` cuts the fused jaw and hand apart on the original scan, closes the surfaces, models the lips and weights the seven bones. The hand follows the radius and wrist while the elbow stays on the knee. The laurel follows the skull. `breath.py` adds shape keys to the chest, pinned wool and embroidery.
+`attention.py` renders the actor separately. The figure still casts shadows and reflections in the room. `anatomy.py` cuts the fused jaw and hand apart on the original scan, closes the surfaces, models the lips and weights the nine bones. The chin leads the turn. The thorax carries the neck, clasp and upper mantle toward the reader. The upper arm pivots from the planted elbow toward the moving shoulder while the forearm and wrist release the hand. The laurel follows the skull. `breath.py` adds shape keys to the chest, pinned wool and embroidery.
 
 The timeline in `attention.blend` is a library of poses. Use its markers to inspect each movement.
 
@@ -40,12 +40,12 @@ The timeline in `attention.blend` is a library of poses. Use its markers to insp
 | 50–105 | Lift from the hand, face the reader at 89, follow the moon |
 | 106–144 | Repeat frames 82–94 at three more jaw openings |
 | 145–156 | Uncurl the other hand |
-| 157–174 | Breathe in and raise the shoulder and clasp |
-| 175–216 | Send two waves along the mantle |
+| 157–213 | Repeat five turns and fourteen lifts at rest, half breath and full breath |
+| 214–255 | Send two waves along the mantle |
 
 `plates.py` packs the four overlapping regions into `orator.webp`. Its gates use the same camera coordinates as `archive/performance.ts`. The masks sum to one. The player blends up to four head poses so he can nod while speaking. `archive/posture.ts` controls how long each turn takes. It lets the chin settle onto the hand before changing axes. A single nod follows the first vowel of each phrase. The jaw stays within the thirteen talking poses.
 
-Each of the eighteen rib poses adds an equal fraction of the small chest expansion. `archive/respiration.ts` varies the extent of each breath and eases the rise and fall to zero velocity on either side of that peak. A longer release leads into a short pause. The hanging wool responds to the wind independently. The clocks stop when a dialog opens or the tab is hidden.
+The player samples the chest at the same angle as the head, then blends between adjacent breath depths. The chest settles at eye contact while the neck continues up to the moon. `archive/respiration.ts` varies the extent of each breath and eases the rise and fall to zero velocity on either side of that peak. A longer release leads into a short pause. The hanging wool responds to the wind independently. The clocks stop when a dialog opens or the tab is hidden.
 
 `clouds.py` bends a thin layer of moonlit mist with a broad current. A second noise field stretches the finer strands along the wind. Both fields follow closed paths over forty frames. Keep their exposure low enough for the stone and stars to show through the overlapping layers. `stars.py` draws the seven stars and connecting threads. `archive/weather.ts` samples both Blender passes behind the figure. In portrait the brass from `occlusion.py` stays in front of the hem. `archive/screen.ts` projects the movie, sky and actor through the same resolution limit, pigment map and 74-level dither as the storm temple. Both rooms import `grain.ts` and share the scanlines in `scene.css`. The reader and captions stay at display resolution.
 
