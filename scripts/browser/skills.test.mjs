@@ -546,7 +546,21 @@ test("WebKit can open a book and turn the reader in landscape", async (t) => {
   const played = [];
   await observeSound(page, played);
   const tap = (name) => page.getByRole("button", { name, exact: true }).tap();
+  // The deployed static host serves the complete file even to byte-range
+  // requests. WebKit can fire 'playing' and still stall on frame zero.
+  const requests = [];
+  await page.route("**/media/skills/forum.mp4", async (route) => {
+    requests.push(route.request().resourceType());
+    await route.fulfill({
+      path: resolve(blog, "public/media/skills/forum.mp4"),
+      status: 200,
+      contentType: "video/mp4",
+    });
+  });
   await page.goto(`${origin}/skills.html`);
+  const video = page.locator(".archive video");
+  await expect.poll(() => video.evaluate((el) => el.currentTime)).toBeGreaterThan(0.05);
+  assert.deepEqual(requests, ["fetch"]);
   await tap("Call shooting stars");
   await tap("Sound the west brazier");
   await tap("Change the light");
@@ -575,10 +589,9 @@ test("the philosopher, moon and braziers stay reachable around the books", async
     [1440, 900],
   ]) {
     await page.setViewportSize({ width, height });
-    await expect(film).toHaveAttribute(
-      "src",
-      width / height <= 0.9 ? "/media/skills/forum-tall.mp4" : "/media/skills/forum.mp4",
-    );
+    await expect
+      .poll(() => film.evaluate((el) => Math.sign(el.videoWidth - el.videoHeight)))
+      .toBe(width / height <= 0.9 ? -1 : 1);
     // Locator.click can find a free corner even if the center is covered.
     const misses = await page.locator(".archive-art button, .archive-book").evaluateAll((buttons) =>
       buttons

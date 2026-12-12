@@ -18,6 +18,7 @@ export function Forum({
   const film = useRef<HTMLVideoElement>(null);
   const figure = useRef<HTMLCanvasElement>(null);
   const [tall, setTall] = useState<boolean>();
+  const [source, setSource] = useState<string>();
   const [atlas, setAtlas] = useState<HTMLImageElement>();
   const [ready, setReady] = useState(false);
 
@@ -31,6 +32,31 @@ export function Forum({
     media.addEventListener("change", orient);
     return () => media.removeEventListener("change", orient);
   }, []);
+
+  // The static host returns 200 for range requests. WebKit expects 206 and
+  // can stall after 'playing'. Give it the complete short, seekable loop.
+  useEffect(() => {
+    if (still || tall === undefined) return;
+    const request = new AbortController();
+    let url: string | undefined;
+    const path = tall ? "/media/skills/forum-tall.mp4" : "/media/skills/forum.mp4";
+    async function load() {
+      const response = await fetch(path, { signal: request.signal });
+      if (!response.ok) throw new Error(`${path} returned ${response.status}`);
+      const movie = await response.blob();
+      if (request.signal.aborted) return;
+      url = URL.createObjectURL(movie);
+      setSource(url);
+    }
+    void load().catch((error: unknown) => {
+      if (!request.signal.aborted) console.error("Could not load the forum", error);
+    });
+    return () => {
+      request.abort();
+      if (url) URL.revokeObjectURL(url);
+      setSource(undefined);
+    };
+  }, [still, tall]);
 
   useEffect(() => {
     if (still) return;
@@ -54,7 +80,7 @@ export function Forum({
     const video = film.current;
     const canvas = figure.current;
     const root = stage.current;
-    if (!video || !canvas || !root || !atlas || paused) return;
+    if (!video || !canvas || !root || !atlas || !source || paused) return;
     let stop: (() => void) | undefined;
     const sync = () => {
       stop?.();
@@ -73,7 +99,7 @@ export function Forum({
       stop?.();
       video.pause();
     };
-  }, [paused, tall, still, atlas, stage]);
+  }, [paused, source, atlas, stage]);
 
   return (
     <>
@@ -85,7 +111,7 @@ export function Forum({
         <div className="archive-film" data-ready={ready || undefined} aria-hidden="true">
           <video
             ref={film}
-            src={tall ? "/media/skills/forum-tall.mp4" : "/media/skills/forum.mp4"}
+            src={source}
             muted
             playsInline
             loop
