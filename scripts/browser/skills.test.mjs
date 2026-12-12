@@ -188,6 +188,20 @@ test("leaving a book in the first frame cancels the pending page turn", async (t
   await expect.poll(actualCover, { timeout: 2000 }).toBe(true);
 });
 
+test("the shelf accepts the next book as soon as the reader closes", async (t) => {
+  const page = await browser.newPage({ reducedMotion: "reduce" });
+  t.after(() => page.close());
+  await page.goto(`${origin}/skills.html`);
+  await page.getByRole("button", { name: "Open Walzer" }).click();
+  // The browser restores focus immediately, then queues a separate close
+  // event. Make the next selection before that event can run.
+  await page.getByRole("dialog", { name: "Walzer" }).evaluate((dialog) => {
+    dialog.close();
+    document.querySelector(".archive-book").click();
+  });
+  await expect(page.getByRole("dialog", { name: "Write Simply" })).toBeVisible();
+});
+
 test("turn pages, try both skills, unlock the temple and return", async (t) => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true });
   t.after(() => page.close());

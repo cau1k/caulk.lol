@@ -58,7 +58,9 @@ export function Shelf({
       el.scrollBy({ left: delta * el.clientWidth * 0.76, behavior: still ? "instant" : "smooth" });
   }
   function choose(skill: Skill, button: HTMLButtonElement) {
-    if (choice || paused) return;
+    // A native modal makes the shelf inert until it closes. React's paused
+    // state can lag restored focus by a frame, so only guard an active turn.
+    if (choice) return;
     button.focus({ preventScroll: true });
     launcher.current = button;
     if (still) {
@@ -90,7 +92,7 @@ export function Shelf({
             still={still}
             active={selected === skill}
             chosen={choice === skill}
-            disabled={!!choice || paused}
+            paused={!!choice || paused}
             play={play}
             choose={(button) => choose(skill, button)}
             arrive={() => {

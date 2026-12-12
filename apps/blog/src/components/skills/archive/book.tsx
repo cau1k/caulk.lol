@@ -15,7 +15,7 @@ export function Book({
   still,
   active,
   chosen,
-  disabled,
+  paused,
   play,
   choose,
   arrive,
@@ -24,7 +24,7 @@ export function Book({
   still: boolean;
   active: boolean;
   chosen: boolean;
-  disabled: boolean;
+  paused: boolean;
   play: Play;
   choose: (button: HTMLButtonElement) => void;
   arrive: () => void;
@@ -34,7 +34,7 @@ export function Book({
   const [near, setNear] = useState(false);
   const [hover, setHover] = useState(false);
   const [focus, setFocus] = useState(false);
-  const preview = (hover || focus) && !disabled;
+  const preview = (hover || focus) && !paused;
   const open = chosen || preview;
   const [binding, setBinding] = useState("closed");
   const onArrival = useRef(arrive);
@@ -125,9 +125,7 @@ export function Book({
       onPointerLeave={() => setHover(false)}
       onFocus={(event) => setFocus(event.currentTarget.matches(":focus-visible"))}
       onBlur={() => setFocus(false)}
-      onClick={(event) => {
-        if (!disabled) choose(event.currentTarget);
-      }}
+      onClick={(event) => choose(event.currentTarget)}
     >
       <span
         className="archive-binding"
