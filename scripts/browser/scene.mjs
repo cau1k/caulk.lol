@@ -43,9 +43,13 @@ export async function assertFooterPlayback(page, origin, touch = false) {
     .toBeGreaterThan(first + 1);
 
   if (!touch) {
-    const pose = await canvas.screenshot();
+    // Hover already brought the canvas into view. Capture the same rectangle
+    // twice without waiting for another scroll and layout check per GPU frame.
+    const clip = await canvas.boundingBox();
+    assert.ok(clip);
+    const pose = await page.screenshot({ clip });
     await expect
-      .poll(async () => !(await canvas.screenshot()).equals(pose), { timeout: 30000 })
+      .poll(async () => !(await page.screenshot({ clip })).equals(pose), { timeout: 30000 })
       .toBe(true);
   }
   if (touch) await control.tap();
