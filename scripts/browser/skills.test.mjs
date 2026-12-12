@@ -310,7 +310,19 @@ test("the Thinker lifts his head from his hand and only speaks one Latin line at
   // moon sits beyond the talking poses on the same Blender strip.
   await page.getByRole("button", { name: "Call shooting stars" }).click();
   await expect(page.locator(".archive-message")).toBeEmpty({ timeout: 7000 });
-  await expect.poll(() => figure.evaluate((el) => Number(el.dataset.pose))).toBeGreaterThan(100);
+  await expect.poll(() => figure.evaluate((el) => Number(el.dataset.pose))).toBeGreaterThan(103);
+  // Project the highest solid pixel of the raised laurel through the
+  // landscape gate in forum.frag. The title must leave him headroom.
+  const crown = await figure.evaluate((canvas) => {
+    const { width, height } = canvas;
+    const { data } = canvas.getContext("2d").getImageData(0, 0, width, height);
+    const first = data.findIndex((alpha, i) => i % 4 === 3 && alpha > 180);
+    const row = Math.floor(first / (width * 4));
+    const screen = document.querySelector(".archive-screen").getBoundingClientRect();
+    return screen.top + screen.height * (0.04 + (0.62 * row) / height);
+  });
+  const title = await page.getByRole("heading", { name: "The Skill Archive" }).boundingBox();
+  assert.ok(title.y + title.height < crown, "The raised laurel overlaps the title");
 });
 
 test("the philosopher remembers the moon, even with motion disabled", async (t) => {

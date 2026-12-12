@@ -311,6 +311,22 @@
     min-height: 30px;
   }
 }
+/* The wide camera leaves just over 5% above the raised laurel. */
+@media (aspect-ratio > 9/10) {
+  .archive-heading {
+    top: min(3.1%, 63px);
+    font-size: min(3vw, 3.8svh, 60px);
+  }
+  .skills-game:has(.archive) .skills-header {
+    padding-block: clamp(1px, 3.1svh - 21px, 42px);
+  }
+}
+@media (aspect-ratio > 9/10) and (max-width: 800px) {
+  .archive-heading i,
+  .skills-game:has(.archive) .skills-sound span {
+    display: none;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .archive *,
   .archive *::before,
