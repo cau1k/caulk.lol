@@ -1,17 +1,23 @@
 import { ArrowUpRight, CircleHelp, X, Zap } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { skills, type Skill } from "../catalog";
-import type { Play } from "../mixer";
+import type { Play, Speak, Line } from "../mixer";
 import { Forum } from "./forum";
 import { Shelf } from "./shelf";
 import { enchant } from "./spells";
+import timings from "./timing.json";
 import "./room.css";
 
-const replies = [
-  "One thought is enough to begin.",
-  "Even Jupiter pauses before he speaks.",
-  "There. You’ve woken the god of thunder.",
-];
+const replies = {
+  salve: ["Salvē, viātor.", "Greetings, traveler."],
+  quid: ["Quid quaeris?", "What do you seek?"],
+  festina: ["Festīnā lentē.", "Make haste slowly."],
+  astra: ["Per aspera ad astra.", "Through hardship to the stars."],
+  aperi: ["Aperī librum.", "Open the book."],
+  sapere: ["Sapere audē.", "Dare to know."],
+  ventus: ["Audī. Ventus surgit.", "Listen. The wind is rising."],
+} satisfies Record<Line, [string, string]>;
+const dialogue: Line[] = ["salve", "quid", "aperi", "sapere", "festina", "astra", "ventus"];
 const shortcuts = [
   ["← →", "Browse books"],
   ["PgUp / PgDn", "Turn a page"],
@@ -28,9 +34,20 @@ type ArchiveProps = {
   seen: Set<string>;
   visitTemple: () => void;
   play: Play;
+  speak: Speak;
+  speechLevel: () => number;
 };
 
-export function Archive({ openSkill, selected, reading, seen, visitTemple, play }: ArchiveProps) {
+export function Archive({
+  openSkill,
+  selected,
+  reading,
+  seen,
+  visitTemple,
+  play,
+  speak,
+  speechLevel,
+}: ArchiveProps) {
   const stage = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const sparks = useRef<ReturnType<typeof enchant> | null>(null);
@@ -38,7 +55,9 @@ export function Archive({ openSkill, selected, reading, seen, visitTemple, play 
   const [reduced, setReduced] = useState(true);
   const [light, setLight] = useState(0);
   const [talk, setTalk] = useState(0);
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState<Line>();
+  const thought = useRef<Line | null>(null);
+  const next = useRef(0);
   const hide = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [helping, setHelping] = useState(false);
   const paused = reading || helping;
@@ -63,11 +82,6 @@ export function Archive({ openSkill, selected, reading, seen, visitTemple, play 
     };
   }, [reduced, paused]);
 
-  function say(text: string) {
-    clearTimeout(hide.current);
-    setMessage(text);
-    hide.current = setTimeout(() => setMessage(""), 2800);
-  }
   function changeLight() {
     setLight((old) => (old + 1) % 3);
     play("glass", 0.57, 0.5, 0.68);
@@ -77,10 +91,17 @@ export function Archive({ openSkill, selected, reading, seen, visitTemple, play 
     setHelping(true);
     play("open");
   }
-  function speak() {
-    play("murmur", 0, [1, 0.84, 0.72][talk % 3]);
-    say(replies[talk % 3]);
-    setTalk(talk + 1);
+  function consult() {
+    setTalk((count) => count + 1);
+    if (message) return;
+    const line =
+      next.current > 0 && thought.current
+        ? thought.current
+        : dialogue[next.current++ % dialogue.length];
+    thought.current = null;
+    setMessage(line);
+    const done = () => setMessage(undefined);
+    if (!speak(line, done)) hide.current = setTimeout(done, timings[line].duration * 1000 + 560);
   }
 
   const shortcut = useEffectEvent((event: KeyboardEvent) => {
@@ -120,9 +141,15 @@ export function Archive({ openSkill, selected, reading, seen, visitTemple, play 
   }
 
   return (
-    <section ref={stage} className="archive" aria-label="The archive" data-light={light}>
+    <section
+      ref={stage}
+      className="archive"
+      aria-label="The archive"
+      data-light={light}
+      data-speaking={message}
+    >
       <div className="archive-art">
-        <Forum still={reduced} paused={paused} stage={stage} />
+        <Forum speechLevel={speechLevel} still={reduced} paused={paused} stage={stage} />
         {!reduced &&
           (["west", "east"] as const).map((side) => (
             <button
@@ -130,22 +157,24 @@ export function Archive({ openSkill, selected, reading, seen, visitTemple, play 
               type="button"
               className={`archive-sky ${side}`}
               aria-label={`Part the ${side} clouds`}
-              onClick={() =>
-                play("wisp", side === "west" ? -0.57 : 0.57, side === "west" ? 0.71 : 0.87, 0.47)
-              }
+              onClick={() => {
+                thought.current = "ventus";
+                play("wisp", side === "west" ? -0.57 : 0.57, side === "west" ? 0.71 : 0.87, 0.47);
+              }}
             />
           ))}
         <button
           type="button"
           className="archive-philosopher"
           aria-label="Consult the philosopher"
-          onClick={speak}
+          onClick={consult}
         />
         <button
           type="button"
           className="archive-moon"
           aria-label="Call shooting stars"
           onClick={(event) => {
+            thought.current = "astra";
             sparks.current?.shower();
             play(
               "comet",
@@ -180,8 +209,13 @@ export function Archive({ openSkill, selected, reading, seen, visitTemple, play 
         The Skill Archive
         <i aria-hidden="true" />
       </h1>
-      <div className="archive-message" role="status">
-        {message}
+      <div className="archive-message" role="status" aria-atomic="true">
+        {message && !paused && (
+          <span key={message}>
+            <span lang="la">{replies[message][0]}</span>
+            <small>{replies[message][1]}</small>
+          </span>
+        )}
       </div>
       <Shelf
         selected={selected}
@@ -234,8 +268,8 @@ export function Archive({ openSkill, selected, reading, seen, visitTemple, play 
           the corners to turn pages.
         </p>
         <p>
-          Try the clouds, the moon and the two fires. Read every book or ask the philosopher three
-          times to find the storm temple.
+          Tap the philosopher to hear him speak Latin. Try the clouds or moon before asking again.
+          Read every book or ask three times to find the storm temple.
         </p>
         <button
           type="button"

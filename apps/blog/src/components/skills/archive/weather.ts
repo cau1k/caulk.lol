@@ -68,7 +68,7 @@ export function weather(
     time += dt;
     phase += dt * (0.52 + wind * 0.48);
     const age = time - pulse.at;
-    if (time - painted < 1 / (age < 4 ? 30 : 20)) return;
+    if (time - painted < 1 / (age < 4 ? 30 : 20)) return false;
     const ease = 1 - Math.exp(-(time - painted) * 4);
     painted = time;
     influence += (Number(following) - influence) * ease;
@@ -106,6 +106,7 @@ export function weather(
       show(stars, (age / 3.8) * frames, width * (tall ? 0.51 : 0.24), 0.96);
       ctx.restore();
     }
+    return true;
   }
   return {
     paint,

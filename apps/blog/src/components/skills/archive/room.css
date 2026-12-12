@@ -20,39 +20,30 @@
   translate: -50% 0;
   mask-image: linear-gradient(to right, transparent, black 6%, black 94%, transparent);
 }
-.archive-art :is(video, img, .archive-film) {
+.archive-art :is(video, img, .archive-film, .archive-screen) {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   pointer-events: none;
 }
-.archive-art video {
-  /* The camera gate is sized by CSS. Letterboxing only the moving pass
-     shifts its wrist away from the foreground actor on narrow phones. */
-  object-fit: fill;
-}
-.archive-film:not([data-ready]) {
+/* Retain the camera gates for pointer coordinates. The visible screen
+   projects these three sources together at the temple's pixel pitch. */
+.archive-film:not([data-ready]),
+.archive-film :is(video, .archive-clouds, .archive-thinker) {
   opacity: 0;
 }
-.archive-clouds {
-  position: absolute;
-  inset: 0 0 auto;
-  width: 100%;
-  height: 56%;
-  pointer-events: none;
-  mix-blend-mode: screen;
+.archive-screen,
+.archive-art picture img,
+.archive-binding {
+  image-rendering: pixelated;
 }
-/* attention.py renders a 660 × 620 gate in a 1600 × 1000 shot. Portrait
-   uses the same projection with a 38 mm lens in place of the 46 mm lens. */
+.archive-clouds,
 .archive-thinker {
   position: absolute;
-  left: 50%;
-  translate: -50% 0;
-  width: 41.25%;
-  top: 4%;
-  height: 62%;
-  mask-image: linear-gradient(to bottom, black 98%, transparent);
+  inset: 0;
+  width: 100%;
+  height: 56%;
 }
 .archive-art {
   transition: filter 1.3s;
@@ -81,24 +72,12 @@
     ),
     radial-gradient(ellipse at 50% 43%, transparent 35%, #06041c24 63%, #010214c2);
 }
-/* Keep the dot pitch fixed in screen space while the film, cloth, and
-   books move underneath. The heading, footer and reader keep clean type. */
 .archive::after {
   content: "";
   position: absolute;
   inset: 0;
   z-index: 4;
   pointer-events: none;
-  background:
-    url("/media/skills/screen.webp") repeat,
-    repeating-linear-gradient(
-      to bottom,
-      #07031227 0 1px,
-      transparent 1px 2px,
-      #0503131a 2px 3px,
-      #ffdc9006 3px 4px
-    );
-  opacity: 0.8;
 }
 .archive-sparks {
   position: absolute;
@@ -143,10 +122,10 @@
   height: 11%;
 }
 .archive-philosopher {
-  left: 56%;
+  left: 55%;
   top: 29%;
-  width: 23%;
-  height: 34%;
+  width: 26%;
+  height: 44%;
 }
 .archive-brazier {
   top: 49%;
@@ -228,9 +207,9 @@
 .archive-message {
   z-index: 4;
   position: absolute;
-  top: 54%;
+  top: 52%;
   left: 50%;
-  translate: -50%;
+  translate: -50% -50%;
   font: italic 500 clamp(16px, 1.6vw, 23px)/1.2 var(--font-serif);
   text-shadow: 0 2px 6px #010210;
   text-align: center;
@@ -243,25 +222,27 @@
 .archive-message:not(:empty) {
   opacity: 1;
   transition: opacity 0.45s;
-  padding: 8px 22px;
-  background: linear-gradient(to right, transparent, #090518e0 13% 87%, transparent);
+  padding: 18px clamp(34px, 5vw, 82px);
+  background: radial-gradient(ellipse closest-side, #060313f5 0%, #060313cc 53%, transparent);
+  text-shadow:
+    0 1px 2px #030110,
+    0 0 8px #030110,
+    0 0 12px #030110;
+}
+.archive-message small {
+  display: block;
+  margin-top: 3px;
+  color: #e3d5bd;
+  font: 400 clamp(12px, 1.05vw, 16px)/1.25 var(--font-serif);
+}
+.archive-message [lang] {
+  font: 600 clamp(16px, 1.65vw, 23px)/1.2 var(--display);
+  color: var(--gold);
+  letter-spacing: 0.055em;
 }
 @media (max-aspect-ratio: 9/10) {
   .archive-art {
     width: clamp(53svh, 100%, 66svh);
-  }
-  .archive-thinker {
-    width: calc(110% * 38 / 46);
-    height: calc(62% * 38 / 46);
-    top: 12%;
-    /* This camera sees the west fire in front of the moving hem. The brass
-       has a hard silhouette, but a flame lights the fabric along its edge. */
-    mask-image:
-      url("/media/skills/bowl.webp"),
-      radial-gradient(ellipse 9% 12% at 8.4% 76.5%, transparent 45%, black),
-      linear-gradient(to bottom, black 98%, transparent);
-    mask-size: 100% 100%;
-    mask-composite: intersect;
   }
   .archive-art .archive-sky.west {
     top: 29%;
@@ -279,10 +260,10 @@
     height: 9%;
   }
   .archive-philosopher {
-    left: 63%;
-    top: 30%;
-    width: 42%;
-    height: 23%;
+    left: 60%;
+    top: 33%;
+    width: 49%;
+    height: 36%;
   }
   .archive-brazier {
     width: 18%;

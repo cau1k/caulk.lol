@@ -90,6 +90,5 @@ void main(){
     scene+=appear*(etch*mix(vec3(.91,.74,.40),vec3(.52,1.,.91),clamp(1.-ringB*9.,0.,1.))+glow*vec3(.29,.70,.65));
   }
   // Quantize only the atmospheric light, with a small ordered screen-door grain.
-  float grain=fract(dot(mod(gl_FragCoord.xy,4.),vec2(.5,.28125)));
-  gl_FragColor=vec4(floor(clamp(scene,0.,1.)*74.+grain)/74.,1.);
+  gl_FragColor=vec4(dither(scene),1.);
 }

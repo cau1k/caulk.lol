@@ -151,6 +151,8 @@ export function SkillsPage({ view }: { view: "scene" | "plain" }) {
           </>
         ) : room !== "temple" ? (
           <Archive
+            speak={sound.speak}
+            speechLevel={sound.speechLevel}
             visitTemple={() => setRoom("temple")}
             seen={seen}
             openSkill={openSkill}

@@ -10,7 +10,7 @@ Add a skill in `catalog.ts` with a stable ID, a title, a binding name and its re
 
 The illustrated reader fetches the same pinned Markdown file as the install command on first open. The host must allow cross-origin reads. `folio/manuscript.tsx` caches the text in memory for the lifetime of the page and typesets the reviewed Markdown subset as React elements. Check new manuscripts for unsupported syntax. The front matter stays in the install file. The body flows across two columns on desktop or one on phones. After fonts load or the viewport changes, `folio/index.tsx` counts columns again and updates the tab order.
 
-The Thinker follows a passing pointer, looks at books and turns further on a deliberate press. His brow lifts toward the moon. Passing through a cloud displaces it. Press either bank or the moon to reveal a crown of stars and send a gust through the wool. The two fires sound a harp and change the light. Read the collection or consult the philosopher three times to find the storm temple. Sound starts on the first gesture. M mutes the mix and remembers the setting. Plaintext never creates an audio context.
+The Thinker follows a passing pointer, looks at books and turns further on a deliberate press. He lifts his chin away from his hand to greet the reader. Tap him to hear a Latin line with an English translation. After the greeting, tap the moon or the clouds before the next question to change his answer. Passing through a cloud displaces it. Press either bank or the moon to reveal a crown of stars and send a gust through the wool. The two fires sound a harp and change the light. Read the collection or consult the philosopher three times to find the storm temple. Sound starts on the first gesture. M mutes the mix and remembers the setting. Plaintext never creates an audio context.
 
 Each camera has its own lens, moon and braziers. Keep the media query in `archive/forum.tsx` aligned with the portrait rules in `archive/room.css`. The video and the gesture canvas share a single projection. Reduced motion uses the complete still and the book covers. The video and actor pause behind dialogs and in hidden tabs.
 
@@ -30,11 +30,35 @@ curl -fL 'https://zenodo.org/api/records/10328263/files/08a1e693c9674a3292dec229
 bash apps/blog/scripts/assets/forum/render.sh "$work/scan.glb" "$work"
 ```
 
-`attention.py` separates the figure down to the table from the 192-frame room loop. The actor keeps casting shadows and reflections in the room. The editable `attention.blend` has three actions. Frames 1–60 turn and lift the head around the supporting hand. Frames 61–78 expand the chest and lift the shoulder under the pin. Frames 79–120 send two travelling waves through the wool and embroidery. `breath.py` builds those shape keys. `occlusion.py` keeps the nearer portrait brazier in front of the robe.
+`attention.py` renders the actor separately. The figure still casts shadows and reflections in the room. `anatomy.py` cuts the fused jaw and hand apart on the original scan, closes the surfaces, models the lips and weights the seven bones. The hand follows the radius and wrist while the elbow stays on the knee. The laurel follows the skull. `breath.py` adds shape keys to the chest, pinned wool and embroidery.
 
-`plates.py` uses Blender’s bundled NumPy and FFmpeg to fit these three regions into one transparent sheet. Its feathered masks sum to one. Keep the matching tile rectangles in `archive/attention.ts` in sync. `archive/respiration.ts` varies the pace, depth and pause of each breath and eases the wind toward a new speed every few seconds. These clocks stop when a dialog opens or the tab is hidden.
+The timeline in `attention.blend` is a library of poses. Use its markers to inspect each movement.
 
-`clouds.py` animates a closed path through a four-dimensional noise field inside a lit volume. `stars.py` draws the seven stars and connecting threads. `archive/weather.ts` samples both Blender passes behind the figure. The warm dot screen in `screen.webp` and horizontal lines stay fixed in display space so the moving plates share one texture.
+| Frames | Action |
+| --- | --- |
+| 1–49 | Left to right, resting on the hand at 25 |
+| 50–105 | Lift from the hand, face the reader at 89, follow the moon |
+| 106–144 | Repeat frames 82–94 at three more jaw openings |
+| 145–156 | Uncurl the other hand |
+| 157–174 | Breathe in and raise the shoulder and clasp |
+| 175–216 | Send two waves along the mantle |
+
+`plates.py` packs the four overlapping regions into `orator.webp`. Its gates use the same camera coordinates as `archive/performance.ts`. The masks sum to one. The player blends up to four head poses so he can nod while speaking. `archive/respiration.ts` varies the pace, depth and pause of each breath and eases the wind toward a new speed every few seconds. The clocks stop when a dialog opens or the tab is hidden.
+
+`clouds.py` animates a closed path through a four-dimensional noise field inside a lit volume. `stars.py` draws the seven stars and connecting threads. `archive/weather.ts` samples both Blender passes behind the figure. In portrait the brass from `occlusion.py` stays in front of the hem. `archive/screen.ts` projects the movie, sky and actor through the same resolution limit, pigment map and 74-level dither as the storm temple. Both rooms import `grain.ts` and share the scanlines in `scene.css`. The reader and captions stay at display resolution.
+
+## Rendering the philosopher’s voice
+
+The seven Latin performances use Kokoro-82M v1 with a blend of the Nicola and Onyx voices. `scripts/audio/vox.py` pins the model and voice checksums, supplies the phonemes and pauses, and adds early reflections and a short stone-room tail. Only the compressed recordings and timed jaw curves go to the browser. Regenerate both together using uv and FFmpeg.
+
+```sh
+work=$(mktemp -d)
+uv run scripts/audio/vox.py "$work"
+cp "$work"/out/*.mp3 apps/blog/public/media/skills/
+cp "$work/out/timing.json" apps/blog/src/components/skills/archive/
+```
+
+The mixer gives the head a 560 ms lead, then samples the jaw at 40 Hz against the audio clock. Each line reserves the voice until its tail ends. Mute, a hidden tab or opening a book cancels pending speech. With sound off, the Latin and translation still appear. With reduced motion, the voice remains available over the still image.
 
 `books.py` mounts the quill and lyre on separate leather bindings. `vellum.py` builds both sides of each leaf along an arc of constant length. The cover rotates at the spine, then each page turns with a slight corner lead. `archive/book.tsx` plays the 6 × 6 sheet using the Web Animations API. `effects.py` supplies the smaller sky and fire accents.
 
@@ -42,11 +66,11 @@ The same build runs `codex.py` and `seal.py` for each binding, leaving editable 
 
 ## Rendering the archive score
 
-All scores in `scripts/audio/` run offline in Walzer at revision `0409ec4`. See `.agents/skills/walzer/SKILL.md` for setup. From the Walzer checkout, set `repo` to the absolute path of this repository and run the following with FFmpeg installed.
+Instrumental scores in `scripts/audio/` run offline in Walzer at revision `0409ec4`. See `.agents/skills/walzer/SKILL.md` for setup. From the Walzer checkout, set `repo` to the absolute path of this repository and run the following with FFmpeg installed.
 
 ```sh
 media="$repo/apps/blog/public/media/skills"
-for cue in glass harp wisp awaken murmur comet library; do
+for cue in glass harp wisp awaken comet library; do
   npm run render -- "$repo/scripts/audio/$cue.music.js" --wasm --tail=0
 done
 
@@ -59,7 +83,6 @@ render_cue glass 2 1.75 1
 render_cue harp -4 1.87 1
 render_cue wisp 10 1.47 1
 render_cue awaken -1 2.54 2
-render_cue murmur 6 1.05 1
 render_cue comet 6 2.54 2
 
 # The last bar reprises the first. Crossfade those bars to preserve the reverb.

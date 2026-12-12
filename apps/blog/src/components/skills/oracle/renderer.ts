@@ -1,8 +1,8 @@
+import { patina, resolution } from "../grain";
 import {
   AnimationMixer,
   Color,
   LoopOnce,
-  DataTexture,
   DirectionalLight,
   DoubleSide,
   FogExp2,
@@ -15,13 +15,10 @@ import {
   MeshBasicMaterial,
   MeshLambertMaterial,
   MeshPhongMaterial,
-  NearestFilter,
   PerspectiveCamera,
   PointLight,
   Points,
   Raycaster,
-  RepeatWrapping,
-  RGBAFormat,
   Scene,
   Sprite,
   TextureLoader,
@@ -55,23 +52,6 @@ export type OracleInput = {
   paused: boolean;
   onThunder: (pan: number) => void;
 };
-
-/** A repeating, nearest-filtered pigment map gives the casting and masonry the same chipped surface. */
-function patina() {
-  let seed = 211;
-  const pixels = new Uint8Array(48 * 48 * 4);
-  for (let i = 0; i < pixels.length; i += 4) {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    const chip = seed >>> 24;
-    const value = chip < 12 ? 124 : chip < 58 ? 185 : chip < 210 ? 224 : 252;
-    pixels.set([value, value, value, 255], i);
-  }
-  const texture = new DataTexture(pixels, 48, 48, RGBAFormat);
-  texture.wrapS = texture.wrapT = RepeatWrapping;
-  texture.magFilter = texture.minFilter = NearestFilter;
-  texture.needsUpdate = true;
-  return texture;
-}
 
 export async function mountOracle(host: HTMLElement, input: OracleInput, signal: AbortSignal) {
   const response = await fetch("/media/skills/oracle.glb", { signal });
@@ -172,9 +152,7 @@ export async function mountOracle(host: HTMLElement, input: OracleInput, signal:
     camera.zoom = Math.min(1, Math.max(0.55, aspect * 1.12));
     camera.updateProjectionMatrix();
     // Deliberately render at console resolution, including on high-DPI displays.
-    const scale = Math.min(0.83, 720 / width, 510 / height);
-    const w = Math.round(width * scale),
-      h = Math.round(height * scale);
+    const [w, h] = resolution(width, height);
     renderer.setSize(w, h, false);
     atmosphere.resize(w, h);
   }

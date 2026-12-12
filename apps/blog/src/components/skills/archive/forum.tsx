@@ -9,19 +9,25 @@ const portrait = "(max-aspect-ratio: 9/10)";
 export function Forum({
   still,
   paused,
+  speechLevel,
   stage,
 }: {
   still: boolean;
   paused: boolean;
+  speechLevel: () => number;
   stage: RefObject<HTMLElement | null>;
 }) {
   const film = useRef<HTMLVideoElement>(null);
+  const screen = useRef<HTMLCanvasElement>(null);
   const figure = useRef<HTMLCanvasElement>(null);
   const sky = useRef<HTMLCanvasElement>(null);
   const actions = useRef<ReturnType<typeof attention> | null>(null);
   const [tall, setTall] = useState<boolean>();
   const [source, setSource] = useState<string>();
-  const [plates, setPlates] = useState<HTMLImageElement[]>();
+  const [plates, setPlates] = useState<{
+    images: HTMLImageElement[];
+    project: typeof import("./screen").projection;
+  }>();
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -65,15 +71,15 @@ export function Forum({
 
   useEffect(() => {
     if (still) return;
-    const images = ["thinker", "cloud", "stars"].map((name) => {
+    const images = ["orator", "cloud", "stars", "bowl"].map((name) => {
       const image = new Image();
       image.src = `/media/skills/${name}.webp`;
       return image;
     });
     let active = true;
-    void Promise.all(images.map((image) => image.decode()))
-      .then(() => {
-        if (active) setPlates(images);
+    void Promise.all([import("./screen"), ...images.map((image) => image.decode())])
+      .then(([{ projection }]) => {
+        if (active) setPlates({ images, project: projection });
       })
       .catch((error: unknown) => console.error("Could not decode the archive plates", error));
     return () => {
@@ -87,12 +93,31 @@ export function Forum({
     const canvas = figure.current;
     const clouds = sky.current;
     const root = stage.current;
-    if (!canvas || !clouds || !root || !plates || tall === undefined) return;
-    actions.current = attention(canvas, clouds, root, plates, tall);
+    if (
+      !canvas ||
+      !clouds ||
+      !root ||
+      !plates ||
+      tall === undefined ||
+      !screen.current ||
+      !film.current
+    )
+      return;
+    const output = plates.project(
+      screen.current,
+      film.current,
+      canvas,
+      clouds,
+      plates.images[3],
+      tall,
+      () => setReady(true),
+    );
+    actions.current = attention(canvas, clouds, root, plates.images, tall, output, speechLevel);
     return () => {
+      actions.current?.dispose();
       actions.current = null;
     };
-  }, [plates, stage, tall]);
+  }, [plates, stage, tall, speechLevel]);
 
   // Pausing for a book holds the pose, air and current breath together.
   useEffect(() => {
@@ -115,7 +140,7 @@ export function Forum({
       scene.stop();
       video.pause();
     };
-  }, [paused, source, plates, stage, tall]);
+  }, [paused, source, plates, stage, tall, speechLevel]);
 
   return (
     <>
@@ -125,17 +150,10 @@ export function Forum({
       </picture>
       {!still && tall !== undefined && (
         <div className="archive-film" data-ready={ready || undefined} aria-hidden="true">
-          <video
-            ref={film}
-            src={source}
-            muted
-            playsInline
-            loop
-            disablePictureInPicture
-            onPlaying={() => setReady(true)}
-          />
+          <video ref={film} src={source} muted playsInline loop disablePictureInPicture />
           <canvas className="archive-clouds" ref={sky} />
           <canvas className="archive-thinker" ref={figure} />
+          <canvas className="archive-screen" ref={screen} />
         </div>
       )}
     </>
