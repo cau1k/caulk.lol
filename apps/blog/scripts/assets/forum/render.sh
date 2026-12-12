@@ -21,9 +21,15 @@ atlas() {
 }
 render wide forum archive 1536
 render tall forum-tall portrait 768
+blender -b "$work/tall/forum.blend" --python-exit-code 1 -P "$src/occlusion.py" -- "$work"
+ffmpeg -y -i "$work/bowl.png" -vf 'format=rgba,lutrgb=r=0:g=0:b=0:a=negval' \
+  -c:v libwebp -lossless 1 "$media/bowl.webp"
 blender -b --python-exit-code 1 -P "$src/build.py" -- "$scan" "$work" actor save render
-ffmpeg -y -framerate 24 -i "$work/pose%04d.png" -vf tile=6x10 -frames:v 1 \
-  -c:v libwebp -quality 85 "$media/thinker.webp"
+blender -b --factory-startup --python-exit-code 1 -P "$src/plates.py" -- "$work" "$media"
+blender -b --python-exit-code 1 -P "$src/clouds.py" -- "$work" render
+atlas cloud 8x5 91
+blender -b --python-exit-code 1 -P "$src/stars.py" -- "$work"
+atlas stars 8x5 93
 for name in quill lyre; do
   blender -b --python-exit-code 1 -P "$src/books.py" -- "$work" "$name" render
   atlas "$name" 6x6 90 -book
