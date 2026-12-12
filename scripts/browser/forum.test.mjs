@@ -5,6 +5,34 @@ import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { chromium } from "playwright";
 
+test("moonlit mist stays translucent throughout the Blender loop", async (t) => {
+  const browser = await chromium.launch({ executablePath: process.env.PERF_CHROMIUM });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  const atlas = await readFile(
+    new URL("../../apps/blog/public/media/skills/cloud.webp", import.meta.url),
+  );
+  const exposures = await page.evaluate(async (base64) => {
+    const image = new Image();
+    image.src = "data:image/webp;base64," + base64;
+    await image.decode();
+    // The sky pass is additive. Measure the green channel before grain,
+    // at the resolution where the mist is actually composited.
+    const canvas = document.createElement("canvas");
+    canvas.width = 224;
+    canvas.height = 96;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    return Array.from({ length: 40 }, (_, frame) => {
+      ctx.drawImage(image, (frame % 8) * 448, Math.floor(frame / 8) * 192, 448, 192, 0, 0, 224, 96);
+      const pixels = ctx.getImageData(0, 0, 224, 96).data;
+      const green = pixels.filter((_, i) => i % 4 === 1);
+      return green.reduce((sum, value) => sum + value, 0) / green.length;
+    });
+  }, atlas.toString("base64"));
+  assert.ok(Math.min(...exposures) > 4, "the mist never disappears");
+  assert.ok(Math.max(...exposures) < 28, "the mist never fills in like a solid cloud");
+});
+
 test("a full Blender inhale barely lifts the Thinker's shoulder", async (t) => {
   const browser = await chromium.launch({ executablePath: process.env.PERF_CHROMIUM });
   t.after(() => browser.close());
