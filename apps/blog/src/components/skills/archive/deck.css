@@ -39,9 +39,10 @@
     radial-gradient(ellipse 68% 13% at 50% var(--shine, -25%), #fff1c52b, transparent),
     radial-gradient(circle at 50% 40%, var(--tint), transparent 60%), #090b22f5;
   transform: rotate(var(--lean));
+  /* WebKit's compositor can crash when a page turn interpolates brightness
+     back to "none" on a card with filtered children. Keep lighting discrete. */
   transition:
     transform 0.32s,
-    filter 0.28s,
     box-shadow 0.28s;
   color: var(--gold);
   box-shadow:
@@ -115,7 +116,6 @@
   from {
     transform: translate(calc(50vw - var(--side)), 6svh) scale(1.5) rotateY(-75deg);
     opacity: 0;
-    filter: brightness(1.8);
   }
   to {
     transform: none;
@@ -216,7 +216,6 @@
     left: 50%;
     top: 50%;
     transform: scale(2.3) rotateY(179deg);
-    filter: brightness(2.2);
     opacity: 0.1;
   }
 }
@@ -327,4 +326,11 @@
   .archive[data-page]::after {
     animation: none;
   }
+}
+
+/* The open page covers the deck. Pause the moving seals so the backdrop
+   only has to be composited once while reading. */
+.archive[data-page] *,
+.archive[data-page] *::after {
+  animation-play-state: paused;
 }

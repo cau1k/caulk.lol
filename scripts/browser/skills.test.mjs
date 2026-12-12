@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { after, before, test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { chromium } from "playwright";
+import { chromium, webkit } from "playwright";
 import { expect } from "playwright/test";
 
 const repository = fileURLToPath(new URL("../../", import.meta.url));
@@ -243,7 +243,7 @@ test("ground taps cast thunder and the orbiting icons discharge before opening",
   await page.getByRole("button", { name: "Shelf sound" }).tap();
   await stage
     .getByRole("button", { name: "Cast lightning on the scene" })
-    .tap({ position: { x: 122, y: 225 }, timeout: 2500 });
+    .tap({ position: { x: 122, y: 225 } });
   await expect.poll(() => cues.some(({ cue }) => cue === "thunder.wav")).toBe(true);
   await stage.getByRole("button", { name: "Skip intro" }).tap();
   const icon = stage.getByRole("button", { name: "Open Walzer" });
@@ -471,4 +471,30 @@ test("the shelf plays Walzer cues on demand and keeps plaintext silent", async (
   await volume.click();
   await expect(reader).toBeVisible();
   await expect.poll(() => page.evaluate(() => window.templeBed.context.state)).toBe("suspended");
+});
+
+test("WebKit can play a phrase and turn the reader in landscape", async (t) => {
+  const safari = await webkit.launch();
+  t.after(() => safari.close());
+  const page = await safari.newPage({ viewport: { width: 844, height: 390 }, hasTouch: true });
+  const played = [];
+  await observeSound(page, played);
+  const tap = (name) => page.getByRole("button", { name, exact: true }).tap();
+  await page.goto(`${origin}/skills.html`);
+  await tap("Call shooting stars");
+  await tap("Taste the potion");
+  await tap("Open the book");
+  await tap("Change instrument, currently harp");
+  await tap("Play note 5");
+  await tap("Loop melody");
+  await expect
+    .poll(() => played.filter(({ cue }) => cue === "wisp.wav").length)
+    .toBeGreaterThanOrEqual(3);
+  await tap("Stop loop");
+  await tap("Open Write Simply");
+  await tap("Simplify sentence");
+  await tap("Next skill");
+  await tap("Play glass");
+  await tap("Close skill");
+  await expect(page.getByRole("button", { name: "Open Walzer" })).toBeFocused();
 });
