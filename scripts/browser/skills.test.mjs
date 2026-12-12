@@ -154,6 +154,40 @@ test("the books are in the room, with quiet, reversible responses before a click
   await expect(sound).toHaveAttribute("aria-pressed", "false");
 });
 
+test("leaving a book in the first frame cancels the pending page turn", async (t) => {
+  const page = await browser.newPage();
+  t.after(() => page.close());
+  await page.goto(`${origin}/skills.html`);
+  const first = page.locator(".archive-book").first();
+  await page.locator(".archive-film[data-ready]").waitFor();
+  // A fast crossing or focus restoration can enter and leave in the same
+  // frame. Deliver the exit before the browser advances the animation clock.
+  await first.evaluate(
+    (book) =>
+      new Promise((resolve) => {
+        const observer = new MutationObserver(() => {
+          if (book.dataset.binding !== "opening") return;
+          observer.disconnect();
+          book.dispatchEvent(
+            new PointerEvent("pointerout", { bubbles: true, pointerType: "mouse" }),
+          );
+          resolve();
+        });
+        observer.observe(book, { attributes: true, attributeFilter: ["data-binding"] });
+        book.dispatchEvent(
+          new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse" }),
+        );
+      }),
+  );
+  await expect(first).toHaveAttribute("data-binding", "closed");
+  const actualCover = () =>
+    first.locator(".archive-binding").evaluate((el) => {
+      const [action] = el.getAnimations();
+      return action.currentTime === 0 && action.playState !== "running";
+    });
+  await expect.poll(actualCover, { timeout: 2000 }).toBe(true);
+});
+
 test("turn pages, try both skills, unlock the temple and return", async (t) => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true });
   t.after(() => page.close());

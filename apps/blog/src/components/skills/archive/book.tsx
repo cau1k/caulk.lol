@@ -77,6 +77,10 @@ export function Book({
       if (chosen) onArrival.current();
     };
     if (open ? elapsed >= duration : elapsed <= 0) {
+      // A second focus or pointer event can reverse play() before its first
+      // frame. Cancel that pending playback even if the cover is already here.
+      action.pause();
+      action.currentTime = open ? duration : 0;
       end();
       return;
     }
