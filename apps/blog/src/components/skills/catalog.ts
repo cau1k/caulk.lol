@@ -3,6 +3,7 @@
 export const skills = [
   {
     id: "write-simply",
+    binding: "quill",
     title: "Write Simply",
     author: "Maharshi Pandya",
     category: "Writing",
@@ -20,6 +21,7 @@ export const skills = [
   },
   {
     id: "walzer",
+    binding: "lyre",
     title: "Walzer",
     author: "caulk.lol",
     category: "Sound design",

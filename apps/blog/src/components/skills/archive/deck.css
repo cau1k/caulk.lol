@@ -1,179 +1,112 @@
-.archive-deck {
+/* A single row of books stands on the marble. Keep a constant reading
+   size for larger collections and scroll the surplus along the table. */
+.archive-shelf {
+  position: absolute;
+  z-index: 3;
+  inset: 40% 0 3%;
+  pointer-events: none;
+  --volume: min(25svh, 31vw);
+  --pitch: min(42svh, 45vw);
+}
+.archive-books {
   position: absolute;
   inset: 0;
-  z-index: 3;
-  pointer-events: none;
-}
-.archive-card {
-  --side: 21vw;
-  --seal: #8af6e3;
-  --size: clamp(130px, min(19vw, 30svh), 320px);
-  position: absolute;
-  width: var(--size);
-  aspect-ratio: 324/440;
-  left: var(--side);
-  top: 37%;
-  translate: -50% -50%;
-  pointer-events: auto;
-}
-.archive-card:nth-child(2) {
-  --side: 79vw;
-  --seal: #e3b4ff;
-}
-.archive-plate {
-  display: block;
-  width: 100%;
-  height: 100%;
-  background-size: 500% 400%;
-  background-position: 100% 100%;
-  background-repeat: no-repeat;
-  color: var(--gold);
-  pointer-events: none;
-  filter: drop-shadow(0 14px 15px #01011cbd);
-}
-.archive-card:is(:hover, :focus-visible) .archive-plate {
-  filter: brightness(1.19) drop-shadow(0 0 15px color-mix(in srgb, var(--seal) 50%, transparent));
-}
-.archive-plate > span > * {
-  position: absolute;
-  white-space: nowrap;
-  left: 50%;
-  translate: -50% -50%;
-}
-.archive-plate > span > span {
-  top: 12.4%;
-  font: 600 calc(var(--size)*0.067) var(--display);
-}
-.archive-plate strong {
-  top: 71%;
-  font: 600 calc(var(--size)*0.094) var(--display);
-  text-shadow: 0 2px 5px #02031c;
-}
-.archive-plate small {
-  top: 78%;
-  font: 500 clamp(8px, calc(var(--size)*0.049), 14px) var(--font-mono);
-  color: var(--seal);
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-}
-.archive-plate i {
-  top: 86%;
-  font: normal calc(var(--size)*0.075) var(--font-sans);
-}
-.archive-card[data-seen] i {
-  color: var(--seal);
-}
-.archive[data-open] .archive-heading h1 {
-  font-size: clamp(25px, min(4vw, 6svh), 70px);
-}
-.archive[data-open] .archive-heading {
-  gap: clamp(14px, 2.4svh, 32px);
-}
-.archive-instrument {
   display: flex;
   align-items: center;
+  justify-content: safe center;
+  padding-inline: calc((var(--pitch) - var(--volume)) /2);
+  padding-top: 0;
+  gap: calc(var(--pitch) - var(--volume));
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  overscroll-behavior-inline: contain;
+}
+.archive-books:only-child {
+  overflow: visible;
+}
+.archive-book {
+  position: relative;
+  flex: none;
+  width: var(--volume);
+  height: calc(var(--volume) * 1.22);
+  top: 12%;
+  color: var(--gold);
   pointer-events: auto;
-  gap: clamp(1px, 0.5vw, 9px);
+  scroll-snap-align: center;
+  touch-action: pan-x;
 }
-.archive-instrument button {
-  display: grid;
-  place-items: center;
-  height: 44px;
-  width: clamp(29px, 3.2vw, 47px);
-  font: 13px/1 var(--font-mono);
-  color: #ffe5ae;
-  position: relative;
-}
-.archive-instrument .archive-tone {
-  order: -1;
-  width: 61px;
-  margin-right: 9px;
-  font-size: 11px;
-  text-transform: capitalize;
-  color: var(--magic);
-}
-.archive-tone:hover {
-  text-decoration: underline;
-}
-@media (max-width: 600px) {
-  .archive-instrument .archive-tone {
-    width: 37px;
-    margin-right: 3px;
-    font-size: 9px;
-  }
-}
-
-.archive-instrument button:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-.archive-instrument button span {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 85%;
-  aspect-ratio: 1;
-}
-.archive-instrument button span::before {
+.archive-book > span,
+.archive-book::before {
   position: absolute;
+  display: block;
+  pointer-events: none;
+  left: 50%;
+}
+.archive-book::before {
   content: "";
-  inset: 5%;
-  rotate: 45deg;
-  z-index: -1;
-  box-shadow: inset 0 0 0 1px #987348;
-  background: #12142d;
-  transition: 0.16s;
+  inset: 74% -17% 4%;
+  opacity: 0.82;
+  background: radial-gradient(ellipse, #030210 18%, transparent 72%);
 }
-.archive-instrument button:is([data-lit], :hover) span::before {
-  background: #15565f;
-  box-shadow:
-    inset 0 0 0 1px var(--magic),
-    0 0 16px #47efea78;
-  scale: 1.14;
+.archive-binding {
+  width: 200%;
+  aspect-ratio: 540/486;
+  bottom: 3%;
+  translate: -50%;
+  background-repeat: no-repeat;
+  background-size: 600% 600%;
+  filter: drop-shadow(0 6px 7px #010215ad);
 }
-.archive-instrument button[aria-pressed="true"] {
-  color: var(--magic);
+.archive-title {
+  top: 94%;
+  translate: -50%;
+  width: 125%;
+  font: 600 clamp(15px, min(2vw, 2.8svh), 34px)/1.12 var(--display);
+  letter-spacing: 0.055em;
+  color: #ffdf9f;
+  text-shadow: 0 2px 4px #020314;
+  transition: color 0.32s;
+}
+.archive-book:is(:hover, :focus-visible) .archive-title {
+  color: #fff8da;
+}
+.archive-book:not([data-binding="closed"]) {
+  z-index: 1;
+}
+.archive-shelf > :is(.shelf-west, .shelf-east) {
+  position: absolute;
+  z-index: 2;
+  pointer-events: auto;
+  top: 60%;
+  translate: 0 -50%;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 64px;
+  background: #0304149c;
+  color: var(--gold);
+}
+.shelf-west {
+  left: 0;
+}
+.shelf-east {
+  right: 0;
 }
 @media (max-aspect-ratio: 9/10) {
-  .archive-card {
-    --size: min(36vw, 21svh);
-    --side: 28vw;
-    top: 45%;
+  .archive-title {
+    font-size: clamp(14px, 4.3vw, 23px);
   }
-  .archive-card:nth-child(2) {
-    --side: 72vw;
-  }
-  .archive[data-open] .archive-heading {
-    inset: 67% 0 7%;
-  }
-  .archive[data-open] .archive-heading h1 {
-    font-size: 6.5vw;
-  }
-  .archive[data-open] .archive-message {
-    top: 28%;
-  }
-  .archive-instrument button {
-    width: min(7.9vw, 45px);
+  .archive-book {
+    top: 10%;
   }
 }
-@media (min-aspect-ratio: 3/5) and (max-aspect-ratio: 9/10) {
-  .archive-card {
-    top: 50%;
+@media (max-height: 489px) {
+  .archive-title {
+    font-size: clamp(12px, 3.6svh, 17px);
   }
-}
-@media (max-height: 560px) and (min-aspect-ratio: 1/1) {
-  .archive-card {
-    --size: 27svh;
-    top: 41%;
-  }
-  .archive[data-open] .archive-heading {
-    gap: 2px;
-    inset: 61% 0 7%;
-  }
-  .archive-instrument button {
-    height: 36px;
-  }
-  .archive-footer .archive-secret {
-    bottom: -4px;
+  .archive-book {
+    top: 9%;
   }
 }

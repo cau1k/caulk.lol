@@ -3,67 +3,84 @@
   isolation: isolate;
   position: relative;
   height: 100svh;
-  min-height: 490px;
+  min-height: 350px;
   overflow: clip;
   background: var(--ink);
   color: var(--gold);
   user-select: none;
-  touch-action: none;
-  cursor: crosshair;
   -webkit-tap-highlight-color: transparent;
 }
-/* All targets use image coordinates. Preserve the camera aspect and
-   crop the side columns before sacrificing the moon or braziers. */
+/* The desk and braziers stay on the same plane as the hit targets at each
+   breakpoint. Crop the outer colonnade before the two flames. */
 .archive-art {
   position: absolute;
-  width: clamp(min(132vw, 143svh), 100%, 174svh);
-  aspect-ratio: 8/5;
+  height: 100%;
+  width: min(149vw, 160svh);
   left: 50%;
   translate: -50% 0;
-  mask-image:
-    linear-gradient(to bottom, black 77%, transparent),
-    linear-gradient(to right, transparent, black 6%, black 94%, transparent);
-  mask-composite: intersect;
+  mask-image: linear-gradient(to right, transparent, black 6%, black 94%, transparent);
 }
-.archive-art :is(video, img) {
+.archive-art :is(video, img, .archive-film) {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   pointer-events: none;
 }
+.archive-art video {
+  /* The camera gate is sized by CSS. Letterboxing only the moving pass
+     shifts its wrist away from the foreground actor on narrow phones. */
+  object-fit: fill;
+}
+.archive-film:not([data-ready]) {
+  opacity: 0;
+}
+/* attention.py renders a 660 × 400 gate in a 1600 × 1000 shot. Portrait
+   uses the same projection with a 38 mm lens in place of the 46 mm lens. */
+.archive-thinker {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  width: 41.25%;
+  top: 4%;
+  height: 40%;
+  mask-image: linear-gradient(to bottom, black 97%, transparent);
+}
+.archive-art {
+  transition: filter 1.3s;
+}
 .archive[data-light="1"] .archive-art {
-  filter: sepia(0.8) saturate(1.5);
+  filter: sepia(0.65) saturate(1.43);
 }
 .archive[data-light="2"] .archive-art {
-  filter: hue-rotate(46deg) saturate(0.85);
+  filter: hue-rotate(40deg) saturate(0.86);
 }
 .archive::before {
   content: "";
-  z-index: 1;
   position: absolute;
+  z-index: 1;
   inset: 0;
   pointer-events: none;
   background:
     linear-gradient(
-      to bottom,
-      #020215ac,
-      transparent 16%,
-      transparent 52%,
-      #04051a5c 68%,
-      #04051ae0 91%,
+      #020317c2,
+      transparent 17%,
+      transparent 57%,
+      #06071640 68%,
+      #04041980 82%,
+      #030414e6 94%,
       var(--ink)
     ),
-    radial-gradient(ellipse at 50% 43%, transparent 35%, #06041c22 62%, #010214bd 100%);
+    radial-gradient(ellipse at 50% 43%, transparent 35%, #06041c24 63%, #010214c2);
 }
-.archive canvas {
+.archive-sparks {
   position: absolute;
   inset: 0;
-  z-index: 2;
+  pointer-events: none;
   width: 100%;
   height: 100%;
+  z-index: 2;
   mix-blend-mode: screen;
-  pointer-events: none;
 }
 .archive-art button {
   position: absolute;
@@ -71,187 +88,89 @@
   min-width: 44px;
   min-height: 44px;
   border-radius: 50%;
+  background: radial-gradient(ellipse closest-side, #fed27d38, transparent);
+  mix-blend-mode: screen;
+  opacity: 0;
+  transition: opacity 0.6s;
 }
 .archive-art button:is(:hover, :focus-visible) {
-  background: radial-gradient(ellipse closest-side, #ffcd7533, transparent);
-  mix-blend-mode: screen;
+  opacity: 1;
 }
 .archive-moon {
-  width: 8%;
-  height: 13%;
-  left: 74%;
-  top: 15%;
+  left: 72.4%;
+  top: 16%;
+  width: 7%;
+  height: 11%;
 }
 .archive-philosopher {
-  width: 19%;
-  height: 31%;
-  left: 57%;
-  top: 27%;
+  left: 56%;
+  top: 29%;
+  width: 23%;
+  height: 34%;
 }
 .archive-brazier {
-  width: 13%;
-  height: 18%;
-  top: 62%;
+  top: 49%;
+  width: 12%;
+  height: 16%;
 }
 .archive-brazier.west {
-  left: 17%;
+  left: 19%;
 }
 .archive-brazier.east {
-  left: 83%;
+  left: 81%;
 }
 .archive-heading {
-  position: absolute;
   z-index: 3;
-  inset: 62.5% 0 5%;
+  position: absolute;
+  top: calc(clamp(14px, 3.6svh, 42px) + 21px);
+  translate: 0 -50%;
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
-  flex-direction: column;
-  gap: clamp(18px, 3.5svh, 43px);
-  pointer-events: none;
-  animation: inscription 0.67s ease-out both;
-}
-.archive-heading h1 {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.42em;
-  font: 600 clamp(32px, min(5.25vw, 8.8svh), 108px)/1.1 var(--display);
-  letter-spacing: 0.045em;
+  gap: 0.54em;
   color: transparent;
-  background: linear-gradient(#fffbea 8%, #fff2c7 38%, #ffe09b 55%, #d9a552 86%);
+  background: linear-gradient(#fffbea 6%, #ffedb8 44%, #dca457 90%);
   background-clip: text;
-  filter: drop-shadow(0 2px #5b331c) drop-shadow(0 4px 10px #110827);
+  filter: drop-shadow(0 2px 5px #02010d);
+  font: 600 clamp(21px, min(3vw, 4.2svh), 60px)/1.12 var(--display);
+  letter-spacing: 0.06em;
   white-space: nowrap;
+  pointer-events: none;
 }
-.archive-heading h1 i {
-  width: 1.55em;
+.archive-heading i {
+  width: 1.82em;
   height: 1px;
-  background: linear-gradient(to right, transparent, #d9a65f 68%, transparent 68%);
+  background: linear-gradient(to right, transparent, #d7a658 70%, transparent 71%);
   position: relative;
-  display: block;
 }
-.archive-heading h1 i:last-child {
+.archive-heading i:last-child {
   rotate: 180deg;
 }
-.archive-heading h1 i::after,
-.archive-heading h1 i::before {
+.archive-heading i::after {
   content: "";
   position: absolute;
-  top: 0;
   translate: 0 -50%;
-  background: #ffda92;
-  width: 0.35em;
-  height: 0.46em;
   right: 0;
-  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0% 50%, 39% 39%);
-}
-.archive-heading h1 i::before {
-  width: 0.13em;
-  height: 0.16em;
-  right: 0.44em;
-}
-.archive-enter {
-  --cut: 11px;
-  --corners: polygon(
-    var(--cut) 0,
-    calc(100% - var(--cut)) 0,
-    100% var(--cut),
-    100% calc(100% - var(--cut)),
-    calc(100% - var(--cut)) 100%,
-    var(--cut) 100%,
-    0 calc(100% - var(--cut)),
-    0 var(--cut)
-  );
-  position: relative;
-  pointer-events: auto;
-  display: grid;
-  place-items: center;
-  width: clamp(239px, 21vw, 322px);
-  height: clamp(52px, 7.2svh, 72px);
-  color: #ffebba;
-  font: 600 clamp(14px, 1.12vw, 18px)/1 var(--display);
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
-  background: linear-gradient(#ffebae, #c48a46 33%, #94622f 68%, #fbd487);
-  padding: 2px;
-  clip-path: var(--corners);
-  transition: transform 0.2s;
-}
-.archive-enter span {
-  --cut: 10px;
-  position: relative;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 14px;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(#1c3247, #0b142d 75%);
-  clip-path: var(--corners);
-}
-.archive-enter span::before {
-  content: "";
-  position: absolute;
-  inset: 4px;
-  background: linear-gradient(#987439, #cd9e5d);
-  clip-path: polygon(
-    7px 0,
-    calc(100% - 7px) 0,
-    100% 7px,
-    100% calc(100% - 7px),
-    calc(100% - 7px) 100%,
-    7px 100%,
-    0 calc(100% - 7px),
-    0 7px,
-    7px 0,
-    7px 1px,
-    1px 8px,
-    1px calc(100% - 8px),
-    8px calc(100% - 1px),
-    calc(100% - 8px) calc(100% - 1px),
-    calc(100% - 1px) calc(100% - 8px),
-    calc(100% - 1px) 8px,
-    calc(100% - 8px) 1px,
-    7px 1px
-  );
-}
-.archive-enter::before,
-.archive-enter::after {
-  content: "";
-  position: absolute;
-  z-index: 1;
-  width: 5px;
-  height: 5px;
-  background: #e7b66a;
-  rotate: 45deg;
-  left: 16px;
-}
-.archive-enter::after {
-  left: auto;
-  right: 16px;
-}
-.archive-enter:is(:hover, :focus-visible) {
-  filter: brightness(1.45);
-  transform: translateY(-2px);
-}
-.archive-enter:active {
-  transform: scale(0.97);
+  width: 0.36em;
+  height: 0.49em;
+  background: var(--gold);
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
 }
 .archive-footer {
   position: absolute;
   z-index: 4;
-  inset: auto clamp(18px, 3.3vw, 65px) clamp(8px, 2.65svh, 36px);
+  inset: auto clamp(14px, 3.3vw, 65px) max(0px, calc(3.5svh - 21px));
   display: flex;
   align-items: center;
   justify-content: space-between;
   pointer-events: none;
 }
-.archive-footer button,
+.archive-footer :is(button, a),
 .archive-help :is(button, a) {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   font: 400 12px var(--font-mono);
   pointer-events: auto;
   min-height: 42px;
@@ -265,117 +184,100 @@
 }
 .archive-footer .archive-secret {
   color: var(--gold);
-  position: absolute;
-  left: 50%;
-  translate: -50%;
-  animation: inscription 0.6s ease both;
 }
 .archive-message {
+  z-index: 4;
   position: absolute;
-  z-index: 3;
+  top: 54%;
   left: 50%;
-  top: 42%;
   translate: -50%;
-  pointer-events: none;
-  color: #fff0cf;
-  font: 500 clamp(12px, 1.1vw, 17px) var(--font-mono);
+  font: italic 500 clamp(16px, 1.6vw, 23px)/1.2 var(--font-serif);
+  text-shadow: 0 2px 6px #010210;
   text-align: center;
+  color: #fff1d3;
+  opacity: 0;
+  pointer-events: none;
+  width: max-content;
+  max-width: 90%;
 }
 .archive-message:not(:empty) {
-  background: #060620ec;
-  padding: 9px 16px;
-  box-shadow: inset 0 0 0 1px #bc9455;
-  animation: inscription 0.25s both;
-}
-@keyframes inscription {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+  opacity: 1;
+  transition: opacity 0.45s;
+  padding: 8px 22px;
+  background: linear-gradient(to right, transparent, #090518e0 13% 87%, transparent);
 }
 @media (max-aspect-ratio: 9/10) {
   .archive-art {
-    width: clamp(55svh, 100%, 65svh);
-    aspect-ratio: 3/5;
+    width: clamp(53svh, 100%, 66svh);
   }
-  .archive-philosopher {
-    left: 65%;
-    top: 27%;
-    width: 37%;
-    height: 25%;
+  .archive-thinker {
+    width: calc(110% * 38 / 46);
+    height: calc(40% * 38 / 46);
+    top: 12%;
   }
   .archive-moon {
     left: 25%;
-    top: 14%;
-    width: 16%;
-    height: 10%;
+    top: 17%;
+    width: 14%;
+    height: 9%;
+  }
+  .archive-philosopher {
+    left: 63%;
+    top: 30%;
+    width: 42%;
+    height: 23%;
   }
   .archive-brazier {
-    top: 65%;
-    width: 21%;
-    height: 13%;
+    width: 18%;
+    height: 12%;
+    top: 50%;
   }
-  .archive-heading h1 {
-    font-size: 7.45vw;
-    letter-spacing: 0.01em;
+  .archive-brazier.west {
+    left: 13%;
   }
-  .archive-heading h1 i {
-    width: 0.85em;
-  }
-  .archive-heading {
-    inset: 60% 0 8%;
-    gap: 3.5svh;
-  }
-  .archive-message {
-    top: 43%;
-    width: max-content;
-    max-width: 85%;
+  .archive-brazier.east {
+    left: 87%;
   }
 }
-@media (max-width: 520px) {
-  .archive-footer button {
-    font-size: 10.5px;
-    gap: 5px;
+@media (max-width: 760px) and (min-height: 490px) {
+  .archive-heading {
+    top: 11.5%;
+    font-size: min(6.4vw, 3.4svh);
   }
-  .archive-footer .archive-secret {
+  .skills-game:has(.archive) .skills-header {
+    padding-block: clamp(4px, 1.25svh, 14px);
+  }
+}
+@media (max-width: 540px) {
+  .archive-footer :is(a, button) {
     font-size: 10px;
+    gap: 4px;
+  }
+  .archive-footer svg {
+    width: 13px;
   }
 }
-@media (max-height: 560px) and (min-aspect-ratio: 1/1) {
-  .archive {
-    min-height: 350px;
-  }
+@media (max-height: 489px) {
   .archive-heading {
-    inset: 61% 0 5%;
-    gap: 10px;
+    top: 26px;
+    font-size: min(3vw, 5svh);
   }
-  .archive-heading h1 {
-    font-size: min(5vw, 8svh);
+  .archive-heading i {
+    display: none;
   }
-  .archive-enter {
-    height: 43px;
-    font-size: 13px;
-    width: 220px;
+  .skills-game:has(.archive) .skills-header {
+    padding-block: 4px;
   }
-  .archive-footer {
-    bottom: 2px;
+  .archive-footer :is(a, button) {
+    font-size: 10px;
+    min-height: 30px;
   }
-  .skills-game .skills-header {
-    padding-block: 6px;
-  }
-}
-.archive[data-skip] .archive-heading {
-  animation: none;
 }
 @media (prefers-reduced-motion: reduce) {
   .archive *,
   .archive *::before,
   .archive *::after {
-    animation: none !important;
     transition: none !important;
+    animation: none !important;
   }
 }

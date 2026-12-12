@@ -1,18 +1,20 @@
 # The Skill Archive
 
-`catalog.ts` supplies the illustrated deck, plaintext list, source links and install commands. Each entry pairs a portrait of its Blender model with attribution and a pinned skill source. Native dialogs handle focus trapping and Escape. The illustrated reader turns pages with arrows or a swipe. Closing it returns focus to the last skill read.
+`catalog.ts` supplies the reading table, plaintext list, source links and install commands. Each entry pairs a portrait of its Blender model with attribution and a pinned skill source. Native dialogs handle focus trapping and Escape. The illustrated reader turns pages with arrows or a swipe. Closing it returns focus to the last skill read.
 
-## Playing the archive
+## Browsing the archive
 
-Enter reveals the tablets. Escape skips the turn. R returns to the entrance. Tap the moon for shooting stars, the west brazier to switch instruments or the east brazier to change the light. Read both skills or consult the philosopher three times to reveal the storm temple. The Controls dialog lists shortcuts.
+Each volume is present on arrival. Hovering or focusing plays its Blender page turn. Moving away reverses the turn from the current frame. Click or tap to finish the motion and open the reader. Arrow keys browse the shelf and turn pages. Native horizontal scrolling and edge buttons appear when the collection exceeds the table width. A long collection lives only in the browser fixture at `skills.html?collection=long`.
 
-Each camera has its own framing and placement of the moon and braziers. Keep the media query in `archive/forum.tsx` aligned with the portrait rules in `archive/room.css`. Targets use coordinates within the shot. Notes use viewport coordinates so that a note rings out under the pointer even when the columns are cropped. Reduced motion uses the first frame and skips loading the film and the canvas effects. The video pauses behind a dialog or in a hidden tab.
+Add a skill in `catalog.ts` with a stable ID, a title, a binding name and its reviewed source. Render the matching `<binding>-cover.webp` and `<binding>-book.webp` from the same camera using `books.py`. The viewer shares textures between identical bindings and loads animated sheets only near the visible shelf. Jupiter’s two sculpted gifts stay paired with the writing and sound books.
 
-The archive instrument uses a D minor pentatonic scale. Drag across the scene, slide across the diamonds, or press 1–8. The repeat button plays the last eight pitches at 375 ms intervals. Live notes play over the phrase while it loops. Stop the loop to edit it. B changes the voice of both the phrase and live notes. M mutes the entire mix and remembers the setting. The first interaction unlocks audio. Plaintext never creates an audio context.
+The Thinker follows a passing pointer, looks at books and turns further on a deliberate press. His brow lifts toward the moon. The two fires sound a harp and change the light. Read the collection or consult the philosopher three times to find the storm temple. Sound starts on the first gesture. M mutes the mix and remembers the setting. Plaintext never creates an audio context.
+
+Each camera has its own lens, moon and braziers. Keep the media query in `archive/forum.tsx` aligned with the portrait rules in `archive/room.css`. The video and the gesture canvas share a single projection. Reduced motion uses the complete still and the book covers. The video and actor pause behind dialogs and in hidden tabs.
 
 ## Rendering the forum
 
-Open `apps/blog/scripts/assets/forum/forum.blend` in Blender 5.2. The packed scene includes the stone, garments, laurel, animated head, gilded rings, colonnade, lamps, fire, sky and the wide camera. The 192 frames play at 24 fps. Frame 193 matches frame 1 to close the loop. The portrait build changes the lens, moves the moon and brings both fires forward.
+Open `apps/blog/scripts/assets/forum/forum.blend` in Blender 5.2. The packed scene includes the stone, garments, laurel, gesture shapes, gilded rings, colonnade, lamps, fire, sky and the wide camera. The 192 frames play at 24 fps. Frame 193 matches frame 1 to close the loop. The portrait build changes the lens, moves the moon and brings both fires forward.
 
 [The Thinker by Auguste Rodin, scanned by Rigsters](https://zenodo.org/records/10328263) is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The [original scan](https://sketchfab.com/3d-models/the-thinker-by-auguste-rodin-08a1e693c9674a3292dec2298b09e0ae) was reposed, given a marble finish, dressed, lit and animated for this archive. Attribution also travels in the packed project and in Controls.
 
@@ -24,7 +26,9 @@ curl -fL 'https://zenodo.org/api/records/10328263/files/08a1e693c9674a3292dec229
 bash apps/blog/scripts/assets/forum/render.sh "$work/scan.glb" "$work"
 ```
 
-`tablets.py` mounts the two storm temple gifts on bronze and stone. The browser steps through the 20 rendered poses in each 5 × 4 sheet and reverses the turn on selection. Text stays in the document. `effects.py` renders a second set of 6 × 4 sheets for the meteor and each instrument. The canvas composites those frames on demand, with black representing zero added light. Keep the frame order in `render.sh`, `archive/tablet.tsx` and `archive/spells.ts` in sync.
+`attention.py` separates the upper figure from the 192-frame room loop. The actor keeps casting shadows and reflections in the room. The 6 × 10 transparent sheet contains a turn from left to right through frame 21 and an independent upward glance beginning at frame 42. `archive/attention.ts` damps input and passes through neutral to switch gestures. The fixed camera keeps the wrist planted. The overlap at the elbow hides the join between the two encodes.
+
+`books.py` mounts the quill and lyre on separate leather bindings. `vellum.py` builds both sides of each leaf along an arc of constant length. The cover rotates at the spine, then each page turns with a slight corner lead. `archive/book.tsx` plays the 6 × 6 sheet using the Web Animations API. `effects.py` supplies the smaller sky and fire accents.
 
 ## Rendering the archive score
 

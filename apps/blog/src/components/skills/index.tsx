@@ -12,7 +12,7 @@ export function SkillsPage({ view }: { view: "scene" | "plain" }) {
   const [selected, setSelected] = useState<Skill>(skills[0]);
   const [reading, setReading] = useState(false);
   const plain = view === "plain";
-  const [room, setRoom] = useState<"gate" | "deck" | "temple">("gate");
+  const [room, setRoom] = useState<"archive" | "temple">("archive");
   const [seen, setSeen] = useState(new Set<string>());
   const sound = useShelfSound(plain, reading, room === "temple");
   const shortcut = useEffectEvent((event: KeyboardEvent) => {
@@ -72,7 +72,7 @@ export function SkillsPage({ view }: { view: "scene" | "plain" }) {
               type="button"
               className="archive-back"
               aria-label="Back to archive"
-              onClick={() => setRoom("deck")}
+              onClick={() => setRoom("archive")}
             >
               <ArrowLeft size={16} /> <span>Archive</span>
             </button>
@@ -148,8 +148,6 @@ export function SkillsPage({ view }: { view: "scene" | "plain" }) {
           </>
         ) : room !== "temple" ? (
           <Archive
-            opened={room === "deck"}
-            setOpened={(open) => setRoom(open ? "deck" : "gate")}
             visitTemple={() => setRoom("temple")}
             seen={seen}
             openSkill={openSkill}

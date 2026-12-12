@@ -15,8 +15,7 @@ export function useShelfSound(plain: boolean, reading: boolean, inTemple: boolea
     if (plain) return;
     function unlock(event: Event) {
       if (!optedIn.current || document.hidden) return;
-      if (event instanceof KeyboardEvent && !/^(Enter| |[1-8]|Escape|r|b|s|\?)$/i.test(event.key))
-        return;
+      if (event instanceof KeyboardEvent && !/^(Enter| |Escape|s|\?)$/i.test(event.key)) return;
       if (event.target instanceof Element && event.target.closest("a, .skills-sound")) return;
       mixer.current ??= createMixer(inTemple);
       mixer.current.wake();

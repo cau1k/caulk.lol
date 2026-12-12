@@ -6,6 +6,10 @@ import { posterImpact, type ScreenPoint } from "./impact";
 import type { OracleInput } from "./renderer";
 import "./oracle.css";
 
+// Jupiter holds exactly two modeled gifts. New books belong to the shelf,
+// and must not add overlapping buttons to the two hands.
+const gifts = ["write-simply", "walzer"].map((id) => skills.find((skill) => skill.id === id)!);
+
 export function Oracle({
   openSkill,
   reading,
@@ -198,7 +202,7 @@ export function Oracle({
       />
       {phase === "summon" && (
         <div className="oracle-gifts" aria-label="Skills">
-          {skills.map((skill, index) => (
+          {gifts.map((skill, index) => (
             <button
               key={skill.id}
               type="button"
