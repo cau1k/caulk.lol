@@ -548,19 +548,26 @@ test("WebKit can open a book and turn the reader in landscape", async (t) => {
   const tap = (name) => page.getByRole("button", { name, exact: true }).tap();
   // The deployed static host serves the complete file even to byte-range
   // requests. WebKit can fire 'playing' and still stall on frame zero.
-  const requests = [];
-  await page.route("**/media/skills/forum.mp4", async (route) => {
-    requests.push(route.request().resourceType());
-    await route.fulfill({
-      path: resolve(blog, "public/media/skills/forum.mp4"),
-      status: 200,
-      contentType: "video/mp4",
-    });
+  // Observe the real transfer. Sending a second copy of the full-resolution
+  // movie through the automation protocol competes with decoding on CI.
+  const responses = [];
+  page.on("response", (response) => {
+    if (response.url().endsWith("/media/skills/forum.mp4"))
+      responses.push([response.request().resourceType(), response.status()]);
   });
   await page.goto(`${origin}/skills.html`);
-  const video = page.locator(".archive video");
-  await expect.poll(() => video.evaluate((el) => el.currentTime)).toBeGreaterThan(0.05);
-  assert.deepEqual(requests, ["fetch"]);
+  // Allow the same cold-start budget as the temple. A media error should
+  // fail directly instead of surfacing as a timeout with no explanation.
+  await page.waitForFunction(
+    () => {
+      const video = document.querySelector(".archive video");
+      if (video?.error) throw new Error(`Media error ${video.error.code}: ${video.error.message}`);
+      return video?.currentTime > 0.05;
+    },
+    undefined,
+    { timeout: 20_000, polling: 150 },
+  );
+  assert.deepEqual(responses, [["fetch", 200]]);
   await tap("Call shooting stars");
   await tap("Sound the west brazier");
   await tap("Change the light");
