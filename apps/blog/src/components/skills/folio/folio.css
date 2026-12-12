@@ -1,0 +1,400 @@
+@import "./reader.css";
+@font-face {
+  font-family: "Pirata One";
+  src: url("/fonts/pirata/pirata.woff2") format("woff2");
+  font-display: swap;
+}
+/* Both the printed columns and the turning mesh use the centre of the
+   rendered gutter. A narrow window shows one full-size leaf at a time. */
+.folio {
+  position: relative;
+  container-type: size;
+  width: 100%;
+  aspect-ratio: 3/2;
+  --ink: #351c12;
+  --rubric: #8f281c;
+  --spot: #164541;
+  --shade: #6f4024;
+  color: var(--ink);
+  isolation: isolate;
+  touch-action: pan-y pinch-zoom;
+  text-shadow: 0 1px 0 #fff4d673;
+}
+.folio[data-binding="lyre"] {
+  --spot: #771e30;
+}
+.folio-paper {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  display: block;
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  filter: drop-shadow(0 14px 19px #020312ad);
+}
+.folio canvas {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+.folio-window {
+  position: absolute;
+  inset: 13.4% 9.9% 17.8%;
+  overflow: clip;
+}
+.manuscript {
+  --index: 0;
+  --stride: 0px;
+  width: 100%;
+  height: 100%;
+  columns: 2;
+  column-gap: 9cqw;
+  column-fill: auto;
+  transform: translateX(calc(-1 * var(--index) * var(--stride)));
+  font: clamp(15px, 1.8cqw, 25px)/1.39 var(--font-serif);
+  overflow-wrap: anywhere;
+}
+.manuscript ::selection {
+  background: #cca4547a;
+}
+.frontispiece {
+  text-align: center;
+  break-after: column;
+  break-inside: avoid;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  align-items: center;
+}
+.folio .frontispiece h2 {
+  font:
+    normal 6.55cqw/1.05 "Pirata One",
+    var(--font-serif);
+  margin: 0;
+  letter-spacing: -0.018em;
+  color: #361810;
+  white-space: nowrap;
+  text-shadow:
+    0 0.028em 0.006em #bd8b42,
+    0 0.04em 0 #fff4db;
+}
+.frontispiece h2 span {
+  display: inline-block;
+  transform-origin: 50% 85%;
+}
+.frontispiece h2 span:first-child {
+  color: var(--rubric);
+  font-size: 1.14em;
+}
+.impression {
+  position: relative;
+  width: 100%;
+  height: 21%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2.2cqw;
+}
+.impression::before,
+.impression::after {
+  content: "";
+  width: 20%;
+  height: 6px;
+  border-block: 1px solid #a96930;
+  mask-image: linear-gradient(to right, transparent, #000);
+}
+.impression::after {
+  transform: scaleX(-1);
+}
+.impression img {
+  height: 100%;
+  width: auto;
+  filter: drop-shadow(0.1cqw 0.3cqw 0.23cqw #42180050);
+}
+.signature {
+  font: 600 clamp(11px, 1.13cqw, 17px) var(--display);
+  letter-spacing: 0.09em;
+  color: var(--shade);
+}
+.printer-mark {
+  color: var(--rubric);
+  font-size: 2cqw;
+  line-height: 1;
+  text-align: center;
+}
+.endpaper {
+  position: absolute;
+  right: 10%;
+  top: 12%;
+  bottom: 12%;
+  width: 35%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2.5cqh;
+  font:
+    5cqw/1 "Pirata One",
+    serif;
+  color: var(--rubric);
+}
+.endpaper img {
+  width: 25%;
+  filter: drop-shadow(0.1cqw 0.3cqw 0.23cqw #42180050);
+}
+.preface {
+  font: italic 1.04em/1.3 var(--font-serif);
+  max-width: 93%;
+  text-wrap: balance;
+}
+.skill-demo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 1.4cqw;
+  width: 100%;
+  color: var(--spot);
+}
+.skill-demo > span {
+  font-size: 0.93em;
+  width: 100%;
+  text-wrap: balance;
+  font-style: italic;
+}
+.folio button {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  color: var(--spot);
+  font: 700 clamp(12px, 1.16cqw, 17px) var(--display);
+  letter-spacing: 0.045em;
+}
+.folio .skill-demo button {
+  border-bottom: 1px solid #8656276e;
+}
+.folio button:hover,
+.skills-page .folio a:hover {
+  color: var(--rubric);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.verses h3 {
+  font:
+    normal 1.76em/1.07 "Pirata One",
+    var(--font-serif);
+  color: var(--rubric);
+  margin: 0.5em 0 0.23em;
+  break-after: avoid;
+}
+.verses h3:first-child {
+  margin-top: 0;
+}
+.verses p,
+.verses li {
+  margin: 0 0 0.63em;
+  orphans: 2;
+  widows: 2;
+}
+.verses strong {
+  color: #60231b;
+  font-weight: 700;
+}
+.verses em {
+  color: var(--rubric);
+  font-style: italic;
+  font-weight: 600;
+}
+.verses ul,
+.verses ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.verses li {
+  position: relative;
+  padding-left: 1.05em;
+}
+.verses li::before {
+  content: "✦";
+  color: var(--rubric);
+  position: absolute;
+  left: 0;
+  top: 0.3em;
+  font-size: 0.72em;
+}
+.verses p:first-of-type::first-letter {
+  float: left;
+  font:
+    normal 3.96em/0.84 "Pirata One",
+    serif;
+  color: var(--rubric);
+  padding: 0.025em 0.08em 0 0;
+  text-shadow: 0.022em 0.022em #c99a51;
+}
+.verses code,
+.verses pre {
+  font: 0.74em/1.3 var(--font-mono);
+  overflow-wrap: anywhere;
+  color: var(--spot);
+}
+.verses pre {
+  white-space: pre-wrap;
+  border-block: 1px solid #89572b6b;
+  padding-block: 0.7em;
+  margin: 0.8em 0;
+}
+.verses a,
+.ink-loading {
+  color: var(--spot);
+  font-style: italic;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.page-edges {
+  position: absolute;
+  bottom: 10.7%;
+  left: 10%;
+  right: 10%;
+  display: flex;
+  justify-content: space-between;
+}
+.page-edges button {
+  min-height: clamp(30px, 6cqh, 55px);
+  color: var(--shade);
+}
+.page-edges button:disabled {
+  opacity: 0;
+  pointer-events: none;
+}
+.page-edges button:hover svg {
+  translate: 3px;
+}
+.page-edges button:first-child:hover svg {
+  translate: -3px;
+}
+@media (max-aspect-ratio: 1/1), (max-width: 640px) and (min-height: 500px) {
+  .folio {
+    height: min(77svh, 156vw);
+    aspect-ratio: auto;
+    overflow: clip;
+  }
+  .folio-paper {
+    width: 200%;
+    left: -100%;
+  }
+  .folio-window {
+    inset: 12.8% 18% 18% 9%;
+  }
+  .manuscript {
+    columns: 1;
+    column-gap: 9cqw;
+    font-size: clamp(16px, min(4.9cqw, 3.65cqh), 24px);
+  }
+  .folio .frontispiece h2 {
+    font-size: min(13cqw, 10.6cqh);
+  }
+  .frontispiece {
+    height: auto;
+    break-after: auto;
+    display: block;
+    margin-bottom: 2cqh;
+  }
+  .signature {
+    font-size: clamp(10px, 3cqw, 15px);
+    margin-top: 0.55em;
+  }
+  .impression {
+    height: 10cqh;
+    gap: 4cqw;
+    margin-bottom: 1cqh;
+  }
+  .printer-mark,
+  .preface {
+    display: none;
+  }
+  .skill-demo {
+    margin-top: 2cqh;
+    gap: 0 3cqw;
+  }
+  .skill-demo > span {
+    font-size: 0.89em;
+  }
+  .skill-demo button {
+    min-height: 33px;
+  }
+  .folio button {
+    font-size: clamp(11px, 3.2cqw, 16px);
+  }
+  .verses h3 {
+    font-size: 1.5em;
+  }
+  .page-edges {
+    right: 18%;
+    bottom: 10%;
+  }
+}
+@media (max-height: 540px) {
+  .skill-demo button {
+    min-height: 30px;
+  }
+  .frontispiece .impression {
+    height: 15%;
+  }
+  .printer-mark,
+  .preface {
+    display: none;
+  }
+  .folio .frontispiece h2 {
+    font-size: 6cqw;
+  }
+  .skill-demo {
+    font-size: 13px;
+    gap: 0 5px;
+  }
+  .skill-demo button {
+    font-size: 10px;
+  }
+  .manuscript {
+    font-size: 14px;
+    line-height: 1.3;
+  }
+  .page-edges {
+    bottom: 9.6%;
+  }
+}
+@media (max-height: 345px) {
+  .frontispiece .impression,
+  .signature {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .skill-demo span {
+    animation: bleed 0.4s ease-out both;
+  }
+  .page-edges button svg {
+    transition: translate 0.24s;
+  }
+  @keyframes bleed {
+    from {
+      opacity: 0;
+      filter: blur(2px);
+    }
+    to {
+      opacity: 1;
+      filter: none;
+    }
+  }
+}
+
+.folio:not([data-ready]) {
+  visibility: hidden;
+}

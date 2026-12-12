@@ -1,12 +1,14 @@
 # The Skill Archive
 
-`catalog.ts` supplies the reading table, plaintext list, source links and install commands. Each entry pairs a portrait of its Blender model with attribution and a pinned skill source. Native dialogs handle focus trapping and Escape. The illustrated reader turns pages with arrows or a swipe. Closing it returns focus to the last skill read.
+`catalog.ts` supplies the reading table, plaintext list, source links and install commands. Each entry pairs a portrait of its Blender model with attribution and a pinned skill source. Native dialogs handle focus trapping and Escape. Closing the reader returns focus to the last skill read.
 
 ## Browsing the archive
 
-Each volume is present on arrival. Hovering or focusing plays its Blender page turn. Moving away reverses the turn from the current frame. Click or tap to finish the motion and open the reader. Arrow keys browse the shelf and turn pages. Native horizontal scrolling and edge buttons appear when the collection exceeds the table width. A long collection lives only in the browser fixture at `skills.html?collection=long`.
+Each volume is present on arrival. Hovering or focusing plays its Blender page turn. Moving away reverses the turn from the current frame. Click or tap to finish the motion and bring the chosen volume forward. Left and right arrow keys browse books. Scroll, swipe, use the lower corners or press Page Up and Page Down to turn pages. Swiping past either end opens the adjacent book. Native horizontal scrolling and edge buttons appear when the collection exceeds the table width. A long collection lives only in the browser fixture at `skills.html?collection=long`.
 
 Add a skill in `catalog.ts` with a stable ID, a title, a binding name and its reviewed source. Render the matching `<binding>-cover.webp` and `<binding>-book.webp` from the same camera using `books.py`. The viewer shares textures between identical bindings and loads animated sheets only near the visible shelf. Jupiter’s two sculpted gifts stay paired with the writing and sound books.
+
+The illustrated reader fetches the same pinned Markdown file as the install command on first open. The host must allow cross-origin reads. `folio/manuscript.tsx` caches the text in memory for the lifetime of the page and typesets the reviewed Markdown subset as React elements. Check new manuscripts for unsupported syntax. The front matter stays in the install file. The body flows across two columns on desktop or one on phones. After fonts load or the viewport changes, `folio/index.tsx` counts columns again and updates the tab order.
 
 The Thinker follows a passing pointer, looks at books and turns further on a deliberate press. His brow lifts toward the moon. The two fires sound a harp and change the light. Read the collection or consult the philosopher three times to find the storm temple. Sound starts on the first gesture. M mutes the mix and remembers the setting. Plaintext never creates an audio context.
 
@@ -31,6 +33,8 @@ bash apps/blog/scripts/assets/forum/render.sh "$work/scan.glb" "$work"
 `attention.py` separates the upper figure from the 192-frame room loop. The actor keeps casting shadows and reflections in the room. The 6 × 10 transparent sheet contains a turn from left to right through frame 21 and an independent upward glance beginning at frame 42. `archive/attention.ts` damps input and passes through neutral to switch gestures. The fixed camera keeps the wrist planted. The overlap at the elbow hides the join between the two encodes.
 
 `books.py` mounts the quill and lyre on separate leather bindings. `vellum.py` builds both sides of each leaf along an arc of constant length. The cover rotates at the spine, then each page turns with a slight corner lead. `archive/book.tsx` plays the 6 × 6 sheet using the Web Animations API. `effects.py` supplies the smaller sky and fire accents.
+
+The same build runs `codex.py` and `seal.py` for each binding, leaving editable `<binding>-reader.blend` projects in the output directory. `fold.py` samples the lift, glyph and curling paper actions into `folio/fold.json`. Edit the source motion in Blender and regenerate this file with `render.sh`. During a turn, `folio/print.ts` measures the live words with DOM ranges. `folio/motion.ts` projects that print onto the moving sheet and clears the canvas when the leaf lands. The underlying HTML stays selectable. The display face is Pirata One, distributed with its license under `public/fonts/pirata`.
 
 ## Rendering the archive score
 

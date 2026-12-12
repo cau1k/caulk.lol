@@ -205,14 +205,20 @@ test("the shelf accepts the next book as soon as the reader closes", async (t) =
 test("clicking a volume brings its manuscript forward, with turnable, selectable leaves", async (t) => {
   const page = await browser.newPage({ viewport: { width: 1320, height: 840 } });
   t.after(() => page.close());
-  const sections = Array.from({ length: 18 }, (_, i) =>
-    `## Chapter ${i + 1}\n\nAn *illuminated* word and some **real instructions**. Let the reader turn the leaf and follow the thread.`,
+  const sections = Array.from(
+    { length: 18 },
+    (_, i) =>
+      `## Chapter ${i + 1}\n\nAn *illuminated* word and some **real instructions**. Let the reader turn the leaf and follow the thread.`,
   );
   await page.route("**/write-simply-skill.md", (route) =>
     route.fulfill({
       headers: { "access-control-allow-origin": "*" },
       contentType: "text/plain",
-      body: ["---\nname: hidden-metadata\n---", ...sections].join("\n\n"),
+      body: [
+        "---\nname: hidden-metadata\n---",
+        ...sections,
+        "[Colophon](https://example.com/)",
+      ].join("\n\n"),
     }),
   );
   await page.goto(`${origin}/skills.html`);
@@ -225,16 +231,21 @@ test("clicking a volume brings its manuscript forward, with turnable, selectable
   await expect(spread).toBeVisible();
   await expect(reader.locator(".manuscript")).not.toContainText("hidden-metadata");
   await expect(reader.getByText("Chapter 1", { exact: true })).toBeInViewport();
-  assert.ok((await spread.boundingBox()).width > 900);
+  await expect.poll(async () => (await spread.boundingBox()).width).toBeGreaterThan(900);
+  const colophon = reader.getByRole("link", { name: "Colophon" });
+  await expect(colophon).toHaveJSProperty("tabIndex", -1);
   const next = reader.getByRole("button", { name: "Next page", exact: true });
   await next.click();
   await expect(reader.getByText("Chapter 1", { exact: true })).not.toBeInViewport();
   await expect(reader.getByRole("button", { name: "Previous page" })).toBeEnabled();
   await page.keyboard.press("PageUp");
   await expect(reader.getByText("Chapter 1", { exact: true })).toBeInViewport();
-  for (let i = 0; i < 16 && await next.isEnabled(); i++) await next.click();
+  for (let i = 0; i < 16 && (await next.isEnabled()); i++) await next.click();
   await expect(reader.getByText("Chapter 18")).toBeInViewport();
   await expect(next).toBeDisabled();
+  await expect(colophon).toHaveJSProperty("tabIndex", 0);
+  await page.keyboard.press("PageUp");
+  await expect(next).toBeEnabled();
   await page.keyboard.press("Escape");
   await expect(book).toBeFocused();
 });
@@ -501,7 +512,7 @@ test("clipboard denial has an explicit error and a selectable command", async (t
   await expect(page.getByRole("dialog").getByRole("status")).toHaveText(
     "Clipboard unavailable. Select and copy the command below.",
   );
-  await expect(page.getByRole("dialog").locator("code")).toContainText("curl -fL");
+  await expect(page.getByRole("dialog").locator(".skill-install code")).toContainText("curl -fL");
 });
 
 test("the shelf plays Walzer cues on demand and keeps plaintext silent", async (t) => {

@@ -9,6 +9,7 @@ import "./style.css";
 
 export function SkillsPage({ view }: { view: "scene" | "plain" }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const origin = useRef<DOMRect | null>(null);
   const [selected, setSelected] = useState<Skill>(skills[0]);
   const [reading, setReading] = useState(false);
   const plain = view === "plain";
@@ -37,6 +38,8 @@ export function SkillsPage({ view }: { view: "scene" | "plain" }) {
     setSelected(skill);
   }
   function openSkill(skill: Skill) {
+    const book = document.activeElement?.closest(".archive-book");
+    origin.current = book?.getBoundingClientRect() ?? null;
     selectSkill(skill);
     setReading(true);
     dialog.current?.showModal();
@@ -176,6 +179,8 @@ export function SkillsPage({ view }: { view: "scene" | "plain" }) {
         </footer>
       )}
       <SkillReader
+        reading={reading}
+        origin={origin}
         skill={selected}
         illustrated={!plain}
         dialogRef={dialog}

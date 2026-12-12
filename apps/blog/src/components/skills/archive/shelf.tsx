@@ -22,6 +22,7 @@ export function Shelf({
 }) {
   const shelf = useRef<HTMLDivElement>(null);
   const launcher = useRef<HTMLButtonElement | null>(null);
+  const [lent, setLent] = useState<Skill>();
   const [choice, setChoice] = useState<Skill>();
   const [edges, setEdges] = useState({ left: false, right: false });
   useEffect(() => {
@@ -63,6 +64,7 @@ export function Shelf({
     if (choice) return;
     button.focus({ preventScroll: true });
     launcher.current = button;
+    setLent(skill);
     if (still) {
       openSkill(skill);
       return;
@@ -91,6 +93,7 @@ export function Shelf({
             skill={skill}
             still={still}
             active={selected === skill}
+            lent={reading && lent === skill}
             chosen={choice === skill}
             paused={!!choice || paused}
             play={play}

@@ -13,7 +13,8 @@ const replies = [
   "There. You’ve woken the god of thunder.",
 ];
 const shortcuts = [
-  ["← →", "Browse books or turn a page"],
+  ["← →", "Browse books"],
+  ["PgUp / PgDn", "Turn a page"],
   ["Enter", "Read the focused book"],
   ["M", "Toggle sound"],
   ["S", "Change the light"],
@@ -217,8 +218,8 @@ export function Archive({ openSkill, selected, reading, seen, visitTemple, play 
           ))}
         </dl>
         <p>
-          Rest the pointer on a book to leaf through it. Click or tap to read. Swipe across a page
-          to change books.
+          Rest the pointer on a book to leaf through it. Click or tap to read. Scroll, swipe or use
+          the corners to turn pages.
         </p>
         <p>
           Try the moon and the two fires. Read every book or ask the philosopher three times to find

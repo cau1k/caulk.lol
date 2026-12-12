@@ -120,13 +120,13 @@ html:has(.skill-reader[open]) {
   color: #f0eee2;
   font-size: 14px;
 }
-.skill-install > p {
+.skill-install p {
   font-size: 12px;
   line-height: 1.6;
   color: #596956;
   margin-top: 10px;
 }
-.skill-install > p span {
+.skill-install p span {
   overflow-wrap: anywhere;
 }
 .skill-install summary {
@@ -174,147 +174,14 @@ html:has(.skill-reader[open]) {
   }
 }
 
-.skills-game .skill-reader {
-  --tablet-gold: #dabc7e;
-  background: linear-gradient(135deg, #261c30, #171321 55%, #251e30);
-  color: #f7e8c8;
-  border: 1px solid #b2925e;
-  outline: 1px solid #8d6c44;
-  outline-offset: 3px;
-  box-shadow:
-    inset 0 0 0 4px #120e1e,
-    0 30px 95px #080511c9;
+.skills-plain .reader-resources {
+  padding: 0 clamp(24px, 6vw, 56px) 26px;
 }
-.skills-game .skill-reader::backdrop {
-  background: #0b0915a8;
-  backdrop-filter: blur(1px);
-}
-.skills-game
-  .skill-reader
-  :is(
-    .skills-label,
-    .skill-byline,
-    .skill-principles p,
-    .skill-principles li > span,
-    .skill-install > p
-  ) {
-  color: #c8bcac;
-}
-.skills-game .skill-reader :is(.skill-reader-top, .skill-principles li, .skill-install) {
-  border-color: #b3935747;
-}
-.skills-game .skill-reader :is(.skill-ornament, .skill-reader-actions a, .skill-reader a:hover) {
-  color: var(--tablet-gold);
-}
-.skills-game .skill-install > button {
-  background: #dfbf83;
-  color: #231c2c;
-}
-.skills-game .skill-install code {
-  background: #0a0815;
+.skills-plain .skill-reader-body {
+  padding-bottom: 0;
 }
 @media (prefers-reduced-motion: reduce) {
   .skill-reader[open] {
     animation: none;
   }
-}
-
-.skills-game .skill-reader {
-  --tablet-gold: var(--gold);
-  background:
-    radial-gradient(ellipse at top, #14253c, transparent 50%),
-    linear-gradient(130deg, #10132a, #080c20);
-  outline-color: #c4a16b !important;
-  border-color: #ac8549 !important;
-  scrollbar-color: #ada083 #07091e;
-  scrollbar-width: thin;
-  overscroll-behavior: contain;
-}
-.skills-game .skill-reader h2 {
-  font: 600 clamp(27px, 6vw, 42px) var(--display);
-  color: var(--gold);
-  letter-spacing: 0.02em;
-}
-.skills-game .skill-reader-top {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  background: #0a0f23f5;
-  padding-block: 6px;
-}
-.reader-pages,
-.reader-pages button,
-.skill-demo,
-.skill-demo button {
-  display: flex;
-  align-items: center;
-}
-.reader-pages button {
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  color: var(--gold);
-}
-.skill-demo {
-  gap: 10px;
-  justify-content: space-evenly;
-  margin: 18px 0;
-  padding-block: 12px;
-  background: #060a1cab;
-  color: #fff2d1;
-  font: italic 16px var(--font-serif);
-}
-.skill-demo span {
-  padding-left: 14px;
-}
-.skill-demo button {
-  gap: 6px;
-  padding: 0 12px;
-  min-height: 42px;
-  font: 12px var(--font-mono);
-  text-transform: capitalize;
-  color: var(--magic);
-}
-.skill-demo button:active {
-  color: #fff;
-}
-.skill-demo button:hover,
-.reader-pages button:hover {
-  color: var(--gold);
-  text-decoration: underline;
-}
-.skills-game .skill-reader-body {
-  padding: 18px clamp(18px, 5vw, 48px) 24px;
-}
-.skills-game .skill-reader-description {
-  margin-top: 15px;
-}
-.skills-game .skill-principles {
-  margin-top: 10px;
-}
-.skills-game .skill-principles li {
-  padding: 10px 0;
-}
-@media (max-width: 480px) {
-  .skill-demo {
-    gap: 2px;
-  }
-  .skill-demo button {
-    font-size: 11px;
-    padding: 0 7px;
-    gap: 4px;
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .skills-game .skill-reader-body {
-    animation: skills-unfold 0.3s both;
-  }
-}
-
-.reader-pages {
-  margin-right: auto;
-}
-.skill-reader .skills-sound {
-  width: 42px;
-  justify-content: center;
 }

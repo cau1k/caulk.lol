@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { preload } from "react-dom";
 import type { Skill } from "../catalog";
 import type { Play } from "../mixer";
 
@@ -14,6 +15,7 @@ export function Book({
   skill,
   still,
   active,
+  lent,
   chosen,
   paused,
   play,
@@ -23,6 +25,7 @@ export function Book({
   skill: Skill;
   still: boolean;
   active: boolean;
+  lent: boolean;
   chosen: boolean;
   paused: boolean;
   play: Play;
@@ -93,6 +96,20 @@ export function Book({
     };
   }, [chosen, open, still]);
 
+  // The lift starts on the very last frame of the shelf animation. Warm
+  // the reading copy as the cover swings open, including on a touch press.
+  useEffect(() => {
+    if (!open || still) return;
+    for (const layer of ["spread", "seal"]) {
+      preload(`/media/skills/${skill.binding}-${layer}.webp`, { as: "image" });
+    }
+    preload("/fonts/pirata/pirata.woff2", {
+      as: "font",
+      type: "font/woff2",
+      crossOrigin: "anonymous",
+    });
+  }, [open, still, skill.binding]);
+
   // A crossing pointer often passes several volumes. Sound only the one it
   // lingers on, and leave the first visit silent until a user gesture.
   useEffect(() => {
@@ -118,6 +135,7 @@ export function Book({
       className="archive-book"
       aria-label={`Open ${skill.title}`}
       data-current={active || undefined}
+      data-lent={lent || undefined}
       data-binding={binding}
       onPointerEnter={(event) => {
         if (event.pointerType === "mouse") setHover(true);

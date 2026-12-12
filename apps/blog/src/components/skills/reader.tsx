@@ -4,19 +4,21 @@ import {
   ChevronLeft,
   ChevronRight,
   Copy,
-  Feather,
-  Play as PlayIcon,
+  ChevronDown,
   Volume2,
   VolumeX,
   X,
 } from "lucide-react";
 import { type RefObject, useRef, useState } from "react";
 import { installCommand, skills, type Skill } from "./catalog";
+import { Folio, type Pages } from "./folio";
 import type { Play } from "./mixer";
 
 /** A native modal supplies focus trapping, Escape, and focus restoration. */
 export function SkillReader({
   skill,
+  reading,
+  origin,
   dialogRef,
   illustrated,
   onTurn,
@@ -25,6 +27,8 @@ export function SkillReader({
   onClose,
 }: {
   skill: Skill;
+  reading: boolean;
+  origin: RefObject<DOMRect | null>;
   illustrated: boolean;
   dialogRef: RefObject<HTMLDialogElement | null>;
   onTurn: (next: Skill) => void;
@@ -34,9 +38,13 @@ export function SkillReader({
 }) {
   const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "error">("idle");
 
+  const pages = useRef<Pages>(null);
+  const command = useRef<HTMLDetailsElement>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
   const page = skills.indexOf(skill);
   function turn(direction: number) {
+    if (dialogRef.current?.querySelector(".folio")?.contains(document.activeElement))
+      dialogRef.current.focus();
     setCopyStatus("idle");
     onTurn(skills[(page + direction + skills.length) % skills.length]);
     dialogRef.current?.scrollTo(0, 0);
@@ -45,9 +53,11 @@ export function SkillReader({
   async function copy() {
     try {
       await navigator.clipboard.writeText(installCommand(skill));
+      if (command.current) command.current.open = false;
       setCopyStatus("copied");
       onCopy();
     } catch {
+      if (command.current) command.current.open = true;
       setCopyStatus("error");
     }
   }
@@ -56,7 +66,7 @@ export function SkillReader({
     <dialog
       ref={dialogRef}
       className="skill-reader"
-      aria-labelledby="skill-title"
+      aria-label={skill.title}
       onClick={(event) => {
         if (event.target !== event.currentTarget) return;
         const { left, top, bottom, right } = event.currentTarget.getBoundingClientRect();
@@ -70,6 +80,10 @@ export function SkillReader({
       }}
       onKeyDown={(event) => {
         if (!illustrated || event.altKey || event.ctrlKey || event.metaKey) return;
+        if (event.key === "PageDown" || event.key === "PageUp") {
+          event.preventDefault();
+          pages.current?.move(event.key === "PageDown" ? 1 : -1);
+        }
         if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
           event.preventDefault();
           turn(event.key === "ArrowRight" ? 1 : -1);
@@ -86,7 +100,9 @@ export function SkillReader({
         const dx = finger.clientX - touch.current.x;
         const dy = finger.clientY - touch.current.y;
         touch.current = null;
-        if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.7) turn(dx < 0 ? 1 : -1);
+        if (Math.abs(dx) <= 60 || Math.abs(dx) <= Math.abs(dy) * 1.7) return;
+        const direction = dx < 0 ? 1 : -1;
+        if (!pages.current?.move(direction)) turn(direction);
       }}
       onClose={() => {
         setCopyStatus("idle");
@@ -95,17 +111,15 @@ export function SkillReader({
     >
       <div className="skill-reader-top">
         {illustrated ? (
-          <div className="reader-pages">
+          <nav className="reader-pages" aria-label="Browse skills">
             <button type="button" aria-label="Previous skill" onClick={() => turn(-1)}>
               <ChevronLeft size={17} />
             </button>
-            <span className="skills-label" aria-live="polite">
-              {page + 1} / {skills.length}
-            </span>
+            <span aria-live="polite">{skill.category}</span>
             <button type="button" aria-label="Next skill" onClick={() => turn(1)}>
               <ChevronRight size={17} />
             </button>
-          </div>
+          </nav>
         ) : (
           <span className="skills-label">{skill.category}</span>
         )}
@@ -129,25 +143,29 @@ export function SkillReader({
           <X size={20} aria-hidden="true" />
         </button>
       </div>
-      <div className="skill-reader-body" key={skill.id}>
-        {illustrated && (
-          <img className="skill-ornament" src={skill.art} width={60} height={60} alt="" />
-        )}
-        <h2 id="skill-title">{skill.title}</h2>
-        <p className="skill-byline">by {skill.author}</p>
-        <p className="skill-reader-description">{skill.about}</p>
-        {illustrated && <TrySkill skill={skill} play={sound.play} />}
-        <ol className="skill-principles">
-          {skill.principles.map(([title, description], index) => (
-            <li key={title}>
-              <span aria-hidden="true">0{index + 1}</span>
-              <div>
-                <h3>{title}</h3>
-                <p>{description}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
+      {illustrated ? (
+        reading && (
+          <Folio key={skill.id} ref={pages} skill={skill} play={sound.play} origin={origin} />
+        )
+      ) : (
+        <div className="skill-reader-body">
+          <h2 id="skill-title">{skill.title}</h2>
+          <p className="skill-byline">by {skill.author}</p>
+          <p className="skill-reader-description">{skill.about}</p>
+          <ol className="skill-principles">
+            {skill.principles.map(([title, description], index) => (
+              <li key={title}>
+                <span aria-hidden="true">0{index + 1}</span>
+                <div>
+                  <h3>{title}</h3>
+                  <p>{description}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+      <div className="reader-resources" key={skill.raw}>
         <div className="skill-reader-actions">
           <a href={skill.raw} target="_blank" rel="noreferrer">
             Read the skill <ArrowUpRight size={16} aria-hidden="true" />
@@ -165,50 +183,33 @@ export function SkillReader({
             )}
             Copy install command
           </button>
-          <p>
-            Run from your project’s root. Saves to <span>.agents/skills/{skill.id}/SKILL.md</span>.
-          </p>
-          <details open={copyStatus === "error" ? true : undefined}>
-            <summary>Show command</summary>
-            <code>{installCommand(skill)}</code>
+          <details
+            ref={command}
+            onToggle={(event) => {
+              if (event.currentTarget.open && copyStatus === "copied") setCopyStatus("idle");
+            }}
+          >
+            <summary aria-label="Show command">
+              {illustrated ? <ChevronDown size={15} /> : "Show command"}
+            </summary>
+            <div className="install-popover">
+              {copyStatus === "error" && (
+                <p role="status">Clipboard unavailable. Select and copy the command below.</p>
+              )}
+              <p>
+                Run from your project’s root. Saves to{" "}
+                <span>.agents/skills/{skill.id}/SKILL.md</span>.
+              </p>
+              <code>{installCommand(skill)}</code>
+            </div>
           </details>
-          <p role="status" className="skill-copy-status">
-            {copyStatus === "copied" && "Copied. Paste it in your project’s terminal."}
-            {copyStatus === "error" && "Clipboard unavailable. Select and copy the command below."}
-          </p>
+          {copyStatus === "copied" && (
+            <p role="status" className="skill-copy-status">
+              Copied. Paste it in your project’s terminal.
+            </p>
+          )}
         </section>
       </div>
     </dialog>
-  );
-}
-
-function TrySkill({ skill, play }: { skill: Skill; play: Play }) {
-  const [simple, setSimple] = useState(false);
-  if (skill.id === "walzer")
-    return (
-      <div className="skill-demo">
-        {(["glass", "quill", "comet"] as const).map((cue) => (
-          <button type="button" key={cue} aria-label={`Play ${cue}`} onClick={() => play(cue)}>
-            <PlayIcon size={13} /> {cue}
-          </button>
-        ))}
-      </div>
-    );
-  return (
-    <div className="skill-demo">
-      <span aria-live="polite">
-        {simple ? "We need more time." : "We are currently in need of additional time."}
-      </span>
-      <button
-        type="button"
-        aria-label={simple ? "Restore sentence" : "Simplify sentence"}
-        onClick={() => {
-          setSimple(!simple);
-          play("quill", 0, simple ? 0.85 : 1.3);
-        }}
-      >
-        <Feather size={15} /> {simple ? "Undo" : "Simplify"}
-      </button>
-    </div>
   );
 }
