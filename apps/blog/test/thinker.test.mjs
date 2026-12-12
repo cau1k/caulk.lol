@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { stat } from "node:fs/promises";
 import test from "node:test";
 import { posture, speechLead } from "../src/components/skills/archive/posture.ts";
 import { respiration } from "../src/components/skills/archive/respiration.ts";
@@ -18,7 +19,7 @@ test("a deep turn takes time and still reaches the speaking poses before the fir
     assert.ok(advance(1.25).pose < -22);
     cue.speaking = true;
     advance(speechLead);
-    for (const width of timings.salve.jaw) {
+    for (const width of timings.solium.jaw) {
       cue.jaw = width / 100;
       const { raised, pose } = actor.advance(1 / 40, cue);
       if (width > 5) assert.ok(raised && pose >= 33 && pose <= 45);
@@ -40,9 +41,14 @@ test("breaths taper to rest at both ends with a longer release", (t) => {
   assert.ok(Math.max(...bends) < 0.0003);
 });
 
-test("the slower Latin greeting has room for two words and a quiet tail", () => {
-  assert.ok(timings.salve.jaw.length / 40 > 1.85);
-  for (const { jaw, duration } of Object.values(timings)) {
+test("each Latin line ships with both captions, a voiced take and a quiet tail", async () => {
+  assert.ok(timings.solium.jaw.length / 40 > 1.85);
+  for (const [cue, { latin, english, jaw, duration }] of Object.entries(timings)) {
+    assert.ok(latin.trim() && english.trim(), cue);
+    const take = new URL(`../public/media/skills/${cue}.mp3`, import.meta.url);
+    assert.ok((await stat(take)).size > 0, cue);
+    assert.equal(jaw[0], 0);
+    assert.ok(Math.max(...jaw) > 50, cue);
     assert.equal(jaw.at(-1), 0);
     assert.ok(duration - jaw.length / 40 > 0.7);
   }
