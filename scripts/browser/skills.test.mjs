@@ -254,10 +254,20 @@ test("ground taps cast thunder and the orbiting icons discharge before opening",
   await expect
     .poll(async () => Math.abs((await icon.boundingBox()).x - start.x))
     .toBeGreaterThan(8);
+  // On a software renderer, the 860 ms discharge may finish before tap()
+  // returns. Capture it in the page, including whether the reader was open.
+  await stage.evaluate((node) => {
+    const observer = new MutationObserver(() => {
+      if (!node.dataset.invoking) return;
+      window.discharge = [node.dataset.invoking, Boolean(document.querySelector("dialog[open]"))];
+      observer.disconnect();
+    });
+    observer.observe(node, { attributeFilter: ["data-invoking"] });
+  });
   const point = await icon.boundingBox();
   await page.touchscreen.tap(point.x + point.width / 2, point.y + point.height / 2);
-  await expect(stage).toHaveAttribute("data-invoking", "walzer");
   await expect(page.getByRole("dialog", { name: "Walzer" })).toBeVisible();
+  assert.deepEqual(await page.evaluate(() => window.discharge), ["walzer", false]);
   // Native close events are queued. A second tap can arrive before React sees that event.
   await page.evaluate(() => {
     document.querySelector("dialog").close();
