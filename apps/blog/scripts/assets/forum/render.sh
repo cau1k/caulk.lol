@@ -27,7 +27,7 @@ ffmpeg -y -i "$work/bowl.png" -vf 'format=rgba,lutrgb=r=0:g=0:b=0:a=negval' \
 blender -b --python-exit-code 1 -P "$src/build.py" -- "$scan" "$work" actor save render
 blender -b --factory-startup --python-exit-code 1 -P "$src/plates.py" -- "$work" "$media"
 blender -b --python-exit-code 1 -P "$src/clouds.py" -- "$work" render
-atlas cloud 8x5 91
+atlas cloud 8x5 92
 blender -b --python-exit-code 1 -P "$src/stars.py" -- "$work"
 atlas stars 8x5 93
 for name in quill lyre; do

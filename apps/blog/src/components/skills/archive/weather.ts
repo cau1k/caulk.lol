@@ -22,21 +22,24 @@ export function weather(
   let pulse = { x: 0, y: 0, at: -10 };
   let painted = -1;
 
-  // The lower banks pass the arches more slowly. Offset the phase on both
-  // sides so a curl doesn't repeat symmetrically across the marble.
+  // Each lens frames different gaps between the pillars. Let a thin veil
+  // skim the moon and a wider, slower current settle among the arches.
   const banks = tall
     ? [
-        [0.24, 0.23, 0.83, 0.33],
-        [0.85, 0.18, 0.73, 0.34],
-        [0.07, 0.39, 0.91, 0.3],
-        [0.89, 0.39, 0.74, 0.24],
+        [0.075, 0.216, 1.28, 0.43],
+        [1.025, 0.195, 1.34, 0.44],
+        [-0.075, 0.32, 1.55, 0.41],
+        [1.055, 0.39, 1.45, 0.39],
+        [0.005, 0.43, 1.46, 0.36],
+        [1.0, 0.277, 1.27, 0.35],
       ]
     : [
-        [0.27, 0.2, 0.48, 0.36],
-        [0.75, 0.24, 0.46, 0.35],
-        [0.15, 0.35, 0.56, 0.24],
-        [0.86, 0.41, 0.59, 0.21],
-        [0.52, 0.08, 0.54, 0.18],
+        [0.14, 0.164, 0.72, 0.32],
+        [0.828, 0.2, 0.74, 0.39],
+        [0.101, 0.29, 0.84, 0.43],
+        [0.892, 0.307, 0.83, 0.43],
+        [0.108, 0.408, 0.78, 0.31],
+        [0.814, 0.42, 0.68, 0.25],
       ];
   function position(x: number, y: number) {
     const rect = canvas.getBoundingClientRect();
@@ -77,26 +80,26 @@ export function weather(
     ctx.clearRect(0, 0, width, height);
     ctx.globalCompositeOperation = "lighter";
     banks.forEach(([cx, cy, size, gain], i) => {
-      const beat = phase * (i < 2 ? 0.24 : 0.15) + i * 4.43;
+      const beat = phase * (i < 2 ? 0.19 : 0.12) + i * 4.43;
       const dx = cx - cursor.x,
         dy = cy - cursor.y;
-      const near = influence * Math.exp(-19 * (dx * dx + dy * dy));
+      const near = influence * Math.exp(-16 * dx * dx - 42 * dy * dy);
       const front = Math.hypot(cx - pulse.x, cy - pulse.y);
       const ripple = Math.max(0, age - front * 1.25);
-      const wave = Math.sin(pi * Math.min(1, ripple / 3.7)) ** 2;
-      const flash = Math.exp(-7 * (ripple - 0.61) ** 2);
+      const wave = Math.sin(pi * Math.min(1, ripple / 4.6)) ** 2;
+      const flash = Math.exp(-4 * (ripple - 0.82) ** 2);
       const x =
-        cx + 0.046 * Math.sin(beat) + dx * near * 0.43 + Math.sign(cx - pulse.x) * wave * 0.068;
-      const y = cy + 0.016 * Math.cos(beat * 1.58) + dy * near * 0.35 + wave * 0.043;
+        cx + 0.084 * Math.sin(beat) + dx * near * 0.28 + Math.sign(cx - pulse.x) * wave * 0.082;
+      const y = cy + 0.009 * Math.cos(beat * 1.58) + dy * near * 0.24 + wave * 0.028;
       ctx.save();
       ctx.translate(width * x, depth * y);
-      ctx.rotate(0.11 * Math.sin(beat * 0.81) + (i % 2 ? 0.07 : -0.08));
-      ctx.scale(i % 2 ? -1 : 1, 0.77 + 0.08 * Math.cos(beat));
+      ctx.rotate(0.043 * Math.sin(beat * 0.81) + (i % 2 ? 0.045 : -0.052));
+      ctx.scale(i % 2 ? -1 : 1, (tall ? 0.94 : 0.59) + 0.06 * Math.cos(beat));
       show(
         clouds,
-        (phase * (2.55 + i * 0.39) + i * 11.53) % frames,
+        (phase * (2.2 + i * 0.26) + i * 11.53) % frames,
         width * size,
-        gain + near * 0.13 + flash * 0.33,
+        gain + near * 0.055 + flash * 0.15,
       );
       ctx.restore();
     });

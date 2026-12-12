@@ -1,4 +1,4 @@
-"""Render moonlit volume scattering on a separate, looping sky plate."""
+"""A thin, wind-sheared layer of mist lit by the moon and the braziers."""
 
 import sys
 from math import cos, pi, sin, tau
@@ -13,7 +13,7 @@ from studio import box, key, light, obj, optics, scene
 
 dest = Path(sys.argv[sys.argv.index("--") + 1])
 dest.mkdir(exist_ok=True, parents=True)
-optics(448, 192, 66)
+optics(448, 192, 96)
 scene.world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0
 scene.render.film_transparent = False
 scene.render.image_settings.color_mode = "RGBA"
@@ -51,46 +51,56 @@ def math(operation, a, b):
     return node.outputs[0]
 
 
+def noise(field, scale, detail):
+    tex = nodes.new("ShaderNodeTexNoise")
+    tex.noise_dimensions = "4D"
+    tex.inputs["Scale"].default_value = scale
+    tex.inputs["Detail"].default_value = detail
+    tex.inputs["Roughness"].default_value = 0.54
+    connect(field, tex.inputs["Vector"])
+    return tex
+
+
 coords = nodes.new("ShaderNodeTexCoord").outputs["Object"]
-# The turbulent field sits inside an ellipsoidal falloff so that even a
-# bright rim fades to transparency well inside the rendered rectangle.
-body = vector("MULTIPLY", coords, (0.51, 1.42, 1.42))
+# Bend an entire stratum first. The faster turbulence inside it is
+# stretched along the wind, producing breaks and fine horizontal filaments.
+current = vector("MULTIPLY", coords, (0.84, 0.52, 1.24))
+drift = vector("ADD", current.outputs[0], (0, 0, 0))
+shear = noise(drift.outputs[0], 1.26, 4.5)
+offset = vector("SUBTRACT", shear.outputs["Color"], (0.5, 0.5, 0.5))
+bend = vector("MULTIPLY", offset.outputs[0], (0.11, 0.32, 1.30))
+layer = vector("ADD", coords, (0, 0, 0))
+connect(bend.outputs[0], layer.inputs[1])
+strands = vector("MULTIPLY", layer.outputs[0], (0.47, 0.62, 4.5))
+eddies = noise(strands.outputs[0], 2.25, 5.6)
+for f in range(41):
+    phase = tau * f / 40
+    key(drift.inputs[1], "default_value", f + 1, (0.145 * cos(phase), 0, 0.038 * sin(phase)))
+    key(shear.inputs["W"], "default_value", f + 1, 0.089 * sin(phase))
+    key(eddies.inputs["W"], "default_value", f + 1, 0.14 * cos(phase))
+
+# Keep both the fine strands and their diffuse halo clear of the tile
+# boundary. The falloff follows the warped layer so no flat edge is lit.
+body = vector("MULTIPLY", layer.outputs[0], (0.49, 1.37, 2.54))
 length = nodes.new("ShaderNodeVectorMath")
 length.operation = "LENGTH"
 connect(body.outputs[0], length.inputs[0])
 r = length.outputs["Value"]
-current = vector("MULTIPLY", coords, (0.89, 1.28, 1.55))
-drift = vector("ADD", current.outputs[0], (0, 0, 0))
-eddies = nodes.new("ShaderNodeTexNoise")
-eddies.noise_dimensions = "4D"
-eddies.inputs["Scale"].default_value = 2.3
-eddies.inputs["Detail"].default_value = 6.2
-eddies.inputs["Roughness"].default_value = 0.59
-eddies.inputs["Distortion"].default_value = 0.56
-connect(drift.outputs[0], eddies.inputs["Vector"])
-for f in range(41):
-    phase = tau * f / 40
-    # Take a closed path through the noise. A passing crest condenses
-    # and evaporates rather than replaying the same frames backwards.
-    key(
-        drift.inputs[1],
-        "default_value",
-        f + 1,
-        (0.065 * cos(phase), 0.022 * sin(phase), 0),
-    )
-    key(eddies.inputs["W"], "default_value", f + 1, 0.17 * sin(phase))
-edge = math("MULTIPLY", math("MULTIPLY", r, r), 0.267)
-density = math("SUBTRACT", eddies.outputs["Fac"], math("ADD", edge, 0.408))
+edge = math("MULTIPLY", math("MULTIPLY", r, r), 0.20)
+density = math("SUBTRACT", eddies.outputs["Fac"], math("ADD", edge, 0.484))
+fade = math("MAXIMUM", math("SUBTRACT", math("MULTIPLY", r, -1.0), -1.0), 0.0)
+wisps = math("MULTIPLY", math("MAXIMUM", density, 0.0), 7.6)
+halo = math("MULTIPLY", fade, 0.078)
 cloud = nodes.new("ShaderNodeVolumeScatter")
-cloud.inputs["Color"].default_value = (0.86, 0.89, 1, 1)
-cloud.inputs["Anisotropy"].default_value = 0.39
-connect(math("MULTIPLY", math("MAXIMUM", density, 0.0), 34.0), cloud.inputs["Density"])
+cloud.inputs["Color"].default_value = (0.85, 0.93, 1, 1)
+cloud.inputs["Anisotropy"].default_value = 0.29
+connect(math("ADD", wisps, halo), cloud.inputs["Density"])
 connect(cloud.outputs[0], nodes["Material Output"].inputs["Volume"])
 box("Condensation", (0, 0, 0), (4.18, 1.74, 1.78), mat)
-light("Silver", (0.76, 1.22, 1.04), "99beff", 94, 0.66, (0.2, 0, 0.15))
-light("Dusk", (-1.53, -0.34, -0.25), "7541ff", 35, 0.8, (-0.58, 0, 0))
-light("Reflected flame", (1.5, 0.36, -0.48), "ffb476", 36, 0.58)
-light("Ice", (-0.78, 0.84, 0.31), "21acff", 42, 0.25)
+light("Silver", (0.68, 1.32, 0.56), "c0d9ff", 78, 0.88, (0.2, 0, 0.15))
+light("Dusk", (-1.57, -0.34, -0.25), "786de0", 16, 0.94, (-0.58, 0, 0))
+light("Reflected flame", (1.5, 0.36, -0.48), "ffc794", 20, 0.87)
+light("Ice", (-0.78, 0.84, 0.31), "52b5ff", 32, 0.53)
 scene.render.filepath = "//renders/cloud"
 scene.frame_set(1)
 if "render" in sys.argv:
