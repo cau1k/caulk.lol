@@ -47,3 +47,22 @@ test("the slower Latin greeting has room for two words and a quiet tail", () => 
     assert.ok(duration - jaw.length / 40 > 0.7);
   }
 });
+
+test("both book glances follow a curved path to the reader without stopping at the knuckles", () => {
+  for (const turn of [-23, 23]) {
+    const actor = posture();
+    const cue = { lift: 0, turn, reach: 0, speaking: false, idle: false, jaw: 0 };
+    const run = () => actor.advance(1 / 60, cue);
+    Array.from({ length: 120 }, run);
+    cue.lift = 40;
+    const samples = Array.from({ length: 100 }, run);
+    const arc = samples.filter((sample) => sample.arc !== 0);
+    assert.ok(arc.length > 4 && arc.length < 40, "the neck begins to rise while still turning");
+    assert.ok(arc.every((step) => Math.sign(step.arc) === Math.sign(turn)));
+    assert.ok(samples.at(-1).pose > 39);
+    cue.lift = 0;
+    const back = Array.from({ length: 120 }, run);
+    assert.ok(back.some((sample) => Math.sign(sample.arc) === Math.sign(turn)));
+    assert.ok(Math.abs(back.at(-1).pose - turn) < 0.2);
+  }
+});
