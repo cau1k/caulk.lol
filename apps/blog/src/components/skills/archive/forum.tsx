@@ -150,7 +150,17 @@ export function Forum({
       </picture>
       {!still && tall !== undefined && (
         <div className="archive-film" data-ready={ready || undefined} aria-hidden="true">
-          <video ref={film} src={source} muted playsInline loop disablePictureInPicture />
+          <video
+            ref={film}
+            src={source}
+            muted
+            playsInline
+            loop
+            disablePictureInPicture
+            onError={(event) => {
+              if (source) console.error("Forum decode failed", event.currentTarget.error);
+            }}
+          />
           <canvas className="archive-clouds" ref={sky} />
           <canvas className="archive-thinker" ref={figure} />
           <canvas className="archive-screen" ref={screen} />

@@ -68,7 +68,8 @@ export function projection(
   resize();
   return {
     paint(weatherChanged: boolean) {
-      if (film.readyState < 2) return;
+      // A decoder may report 'playing' while its first frame is still black.
+      if (film.error || film.readyState < 2 || (first && film.currentTime <= 0)) return;
       actor.needsUpdate = true;
       if (weatherChanged) air.needsUpdate = true;
       renderer.render(screen, eye);

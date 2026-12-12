@@ -157,14 +157,30 @@ test("the books are in the room, with quiet, reversible responses before a click
 test("the Roman forum uses the storm temple's pixel grid and grain", async (t) => {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   t.after(() => page.close());
+  // A stalled decoder can report HAVE_ENOUGH_DATA and 'playing' before
+  // providing a frame. Hold the clock there and check the poster stays up.
+  await page.addInitScript(() => {
+    Object.defineProperty(HTMLVideoElement.prototype, "currentTime", {
+      configurable: true,
+      get: () => 0,
+    });
+  });
   await page.goto(`${origin}/skills.html`);
   const film = page.locator(".archive-film[data-ready]");
+  await page.waitForFunction(() => {
+    const movie = document.querySelector(".archive video");
+    return (
+      movie?.getVideoPlaybackQuality().totalVideoFrames > 5 &&
+      document.querySelector(".archive-thinker")?.dataset.pose
+    );
+  });
+  await expect(film).toHaveCount(0, { timeout: 600 });
+  await page.evaluate(() => delete HTMLVideoElement.prototype.currentTime);
   await film.waitFor();
   const screen = film.locator(".archive-screen");
   await expect(screen).toHaveJSProperty("width", 720);
   await expect(screen).toHaveJSProperty("height", 450);
   await expect(screen).toHaveCSS("image-rendering", "pixelated");
-  // A playing video can still upload black texels on hardware WebGL.
   // Sample both flames on the composited frame, outside the actor and sky.
   const lit = () =>
     screen.evaluate(
