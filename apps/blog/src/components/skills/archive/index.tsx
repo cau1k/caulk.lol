@@ -123,6 +123,18 @@ export function Archive({ openSkill, selected, reading, seen, visitTemple, play 
     <section ref={stage} className="archive" aria-label="The archive" data-light={light}>
       <div className="archive-art">
         <Forum still={reduced} paused={paused} stage={stage} />
+        {!reduced &&
+          (["west", "east"] as const).map((side) => (
+            <button
+              key={side}
+              type="button"
+              className={`archive-sky ${side}`}
+              aria-label={`Part the ${side} clouds`}
+              onClick={() =>
+                play("wisp", side === "west" ? -0.57 : 0.57, side === "west" ? 0.71 : 0.87, 0.47)
+              }
+            />
+          ))}
         <button
           type="button"
           className="archive-philosopher"
@@ -222,8 +234,8 @@ export function Archive({ openSkill, selected, reading, seen, visitTemple, play 
           the corners to turn pages.
         </p>
         <p>
-          Try the moon and the two fires. Read every book or ask the philosopher three times to find
-          the storm temple.
+          Try the clouds, the moon and the two fires. Read every book or ask the philosopher three
+          times to find the storm temple.
         </p>
         <button
           type="button"

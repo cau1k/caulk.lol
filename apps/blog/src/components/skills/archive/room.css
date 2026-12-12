@@ -35,7 +35,15 @@
 .archive-film:not([data-ready]) {
   opacity: 0;
 }
-/* attention.py renders a 660 × 400 gate in a 1600 × 1000 shot. Portrait
+.archive-clouds {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  height: 56%;
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+/* attention.py renders a 660 × 620 gate in a 1600 × 1000 shot. Portrait
    uses the same projection with a 38 mm lens in place of the 46 mm lens. */
 .archive-thinker {
   position: absolute;
@@ -43,8 +51,8 @@
   translate: -50% 0;
   width: 41.25%;
   top: 4%;
-  height: 40%;
-  mask-image: linear-gradient(to bottom, black 97%, transparent);
+  height: 62%;
+  mask-image: linear-gradient(to bottom, black 98%, transparent);
 }
 .archive-art {
   transition: filter 1.3s;
@@ -73,6 +81,25 @@
     ),
     radial-gradient(ellipse at 50% 43%, transparent 35%, #06041c24 63%, #010214c2);
 }
+/* Keep the dot pitch fixed in screen space while the film, cloth, and
+   books move underneath. The heading, footer and reader keep clean type. */
+.archive::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background:
+    url("/media/skills/screen.webp") repeat,
+    repeating-linear-gradient(
+      to bottom,
+      #07031227 0 1px,
+      transparent 1px 2px,
+      #0503131a 2px 3px,
+      #ffdc9006 3px 4px
+    );
+  opacity: 0.8;
+}
 .archive-sparks {
   position: absolute;
   inset: 0;
@@ -95,6 +122,19 @@
 }
 .archive-art button:is(:hover, :focus-visible) {
   opacity: 1;
+}
+.archive-art .archive-sky {
+  width: 40%;
+  height: 40%;
+  top: 22%;
+  border-radius: 0;
+  background: none;
+}
+.archive-sky.west {
+  left: 24%;
+}
+.archive-sky.east {
+  left: 76%;
 }
 .archive-moon {
   left: 72.4%;
@@ -120,7 +160,7 @@
   left: 81%;
 }
 .archive-heading {
-  z-index: 3;
+  z-index: 5;
   position: absolute;
   top: calc(clamp(14px, 3.6svh, 42px) + 21px);
   translate: 0 -50%;
@@ -159,7 +199,7 @@
 }
 .archive-footer {
   position: absolute;
-  z-index: 4;
+  z-index: 5;
   inset: auto clamp(14px, 3.3vw, 65px) max(0px, calc(3.5svh - 21px));
   display: flex;
   align-items: center;
@@ -212,8 +252,25 @@
   }
   .archive-thinker {
     width: calc(110% * 38 / 46);
-    height: calc(40% * 38 / 46);
+    height: calc(62% * 38 / 46);
     top: 12%;
+    /* This camera sees the west fire in front of the moving hem. The brass
+       has a hard silhouette, but a flame lights the fabric along its edge. */
+    mask-image:
+      url("/media/skills/bowl.webp"),
+      radial-gradient(ellipse 9% 12% at 8.4% 76.5%, transparent 45%, black),
+      linear-gradient(to bottom, black 98%, transparent);
+    mask-size: 100% 100%;
+    mask-composite: intersect;
+  }
+  .archive-art .archive-sky.west {
+    top: 29%;
+    height: 29%;
+  }
+  .archive-art .archive-sky.east {
+    top: 17%;
+    left: 81%;
+    height: 42%;
   }
   .archive-moon {
     left: 25%;

@@ -17,9 +17,11 @@ export function Forum({
 }) {
   const film = useRef<HTMLVideoElement>(null);
   const figure = useRef<HTMLCanvasElement>(null);
+  const sky = useRef<HTMLCanvasElement>(null);
+  const actions = useRef<ReturnType<typeof attention> | null>(null);
   const [tall, setTall] = useState<boolean>();
   const [source, setSource] = useState<string>();
-  const [atlas, setAtlas] = useState<HTMLImageElement>();
+  const [plates, setPlates] = useState<HTMLImageElement[]>();
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -63,33 +65,44 @@ export function Forum({
 
   useEffect(() => {
     if (still) return;
-    const image = new Image();
-    image.src = "/media/skills/thinker.webp";
+    const images = ["thinker", "cloud", "stars"].map((name) => {
+      const image = new Image();
+      image.src = `/media/skills/${name}.webp`;
+      return image;
+    });
     let active = true;
-    void image
-      .decode()
+    void Promise.all(images.map((image) => image.decode()))
       .then(() => {
-        if (active) setAtlas(image);
+        if (active) setPlates(images);
       })
-      .catch((error: unknown) => console.error("Could not decode the philosopher", error));
+      .catch((error: unknown) => console.error("Could not decode the archive plates", error));
     return () => {
       active = false;
-      setAtlas(undefined);
+      setPlates(undefined);
       setReady(false);
     };
   }, [still]);
 
   useEffect(() => {
-    const video = film.current;
     const canvas = figure.current;
+    const clouds = sky.current;
     const root = stage.current;
-    if (!video || !canvas || !root || !atlas || !source || paused) return;
-    let stop: (() => void) | undefined;
+    if (!canvas || !clouds || !root || !plates || tall === undefined) return;
+    actions.current = attention(canvas, clouds, root, plates, tall);
+    return () => {
+      actions.current = null;
+    };
+  }, [plates, stage, tall]);
+
+  // Pausing for a book holds the pose, air and current breath together.
+  useEffect(() => {
+    const video = film.current;
+    const scene = actions.current;
+    if (!video || !scene || !source || paused) return;
     const sync = () => {
-      stop?.();
-      stop = undefined;
+      scene.stop();
       if (document.hidden) return video.pause();
-      stop = attention(canvas, root, atlas);
+      scene.start();
       void video.play().catch((error: unknown) => {
         if (error instanceof DOMException && error.name === "AbortError") return;
         console.error("Forum playback failed", error);
@@ -99,10 +112,10 @@ export function Forum({
     document.addEventListener("visibilitychange", sync);
     return () => {
       document.removeEventListener("visibilitychange", sync);
-      stop?.();
+      scene.stop();
       video.pause();
     };
-  }, [paused, source, atlas, stage]);
+  }, [paused, source, plates, stage, tall]);
 
   return (
     <>
@@ -121,6 +134,7 @@ export function Forum({
             disablePictureInPicture
             onPlaying={() => setReady(true)}
           />
+          <canvas className="archive-clouds" ref={sky} />
           <canvas className="archive-thinker" ref={figure} />
         </div>
       )}

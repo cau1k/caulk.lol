@@ -10,7 +10,7 @@ Add a skill in `catalog.ts` with a stable ID, a title, a binding name and its re
 
 The illustrated reader fetches the same pinned Markdown file as the install command on first open. The host must allow cross-origin reads. `folio/manuscript.tsx` caches the text in memory for the lifetime of the page and typesets the reviewed Markdown subset as React elements. Check new manuscripts for unsupported syntax. The front matter stays in the install file. The body flows across two columns on desktop or one on phones. After fonts load or the viewport changes, `folio/index.tsx` counts columns again and updates the tab order.
 
-The Thinker follows a passing pointer, looks at books and turns further on a deliberate press. His brow lifts toward the moon. The two fires sound a harp and change the light. Read the collection or consult the philosopher three times to find the storm temple. Sound starts on the first gesture. M mutes the mix and remembers the setting. Plaintext never creates an audio context.
+The Thinker follows a passing pointer, looks at books and turns further on a deliberate press. His brow lifts toward the moon. Passing through a cloud displaces it. Press either bank or the moon to reveal a crown of stars and send a gust through the wool. The two fires sound a harp and change the light. Read the collection or consult the philosopher three times to find the storm temple. Sound starts on the first gesture. M mutes the mix and remembers the setting. Plaintext never creates an audio context.
 
 Each camera has its own lens, moon and braziers. Keep the media query in `archive/forum.tsx` aligned with the portrait rules in `archive/room.css`. The video and the gesture canvas share a single projection. Reduced motion uses the complete still and the book covers. The video and actor pause behind dialogs and in hidden tabs.
 
@@ -30,7 +30,11 @@ curl -fL 'https://zenodo.org/api/records/10328263/files/08a1e693c9674a3292dec229
 bash apps/blog/scripts/assets/forum/render.sh "$work/scan.glb" "$work"
 ```
 
-`attention.py` separates the upper figure from the 192-frame room loop. The actor keeps casting shadows and reflections in the room. The 6 × 10 transparent sheet contains a turn from left to right through frame 21 and an independent upward glance beginning at frame 42. `archive/attention.ts` damps input and passes through neutral to switch gestures. The fixed camera keeps the wrist planted. The overlap at the elbow hides the join between the two encodes.
+`attention.py` separates the figure down to the table from the 192-frame room loop. The actor keeps casting shadows and reflections in the room. The editable `attention.blend` has three actions. Frames 1–60 turn and lift the head around the supporting hand. Frames 61–78 expand the chest and lift the shoulder under the pin. Frames 79–120 send two travelling waves through the wool and embroidery. `breath.py` builds those shape keys. `occlusion.py` keeps the nearer portrait brazier in front of the robe.
+
+`plates.py` uses Blender’s bundled NumPy and FFmpeg to fit these three regions into one transparent sheet. Its feathered masks sum to one. Keep the matching tile rectangles in `archive/attention.ts` in sync. `archive/respiration.ts` varies the pace, depth and pause of each breath and eases the wind toward a new speed every few seconds. These clocks stop when a dialog opens or the tab is hidden.
+
+`clouds.py` animates a closed path through a four-dimensional noise field inside a lit volume. `stars.py` draws the seven stars and connecting threads. `archive/weather.ts` samples both Blender passes behind the figure. The warm dot screen in `screen.webp` and horizontal lines stay fixed in display space so the moving plates share one texture.
 
 `books.py` mounts the quill and lyre on separate leather bindings. `vellum.py` builds both sides of each leaf along an arc of constant length. The cover rotates at the spine, then each page turns with a slight corner lead. `archive/book.tsx` plays the 6 × 6 sheet using the Web Animations API. `effects.py` supplies the smaller sky and fire accents.
 

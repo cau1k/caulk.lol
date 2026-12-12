@@ -157,6 +157,8 @@ test("the books are in the room, with quiet, reversible responses before a click
 test("the Thinker breathes and the hem and clouds move even with a still pointer", async (t) => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   t.after(() => page.close());
+  const played = [];
+  await observeSound(page, played);
   await page.goto(`${origin}/skills.html`);
   await page.locator(".archive-film[data-ready]").waitFor();
   // Sample the actual plates, away from the moving head and the movie below.
@@ -188,6 +190,12 @@ test("the Thinker breathes and the hem and clouds move even with a still pointer
   await expect
     .poll(async () => (await sample()).every((value, i) => value !== stopped[i]))
     .toBe(true);
+  const sky = page.getByRole("button", { name: "Part the west clouds" });
+  await sky.focus();
+  await page.keyboard.press("Enter");
+  await expect.poll(() => played.some(({ cue }) => cue === "wisp.wav")).toBe(true);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(page.locator(".archive canvas, .archive video, .archive-sky")).toHaveCount(0);
 });
 
 test("leaving a book in the first frame cancels the pending page turn", async (t) => {
