@@ -113,56 +113,45 @@ async function enterTemple(page) {
   await page.getByRole("button", { name: "Enter storm temple" }).click();
 }
 
-test("the archive plays notes, remembers a loop and respects mute", async (t) => {
-  const page = await browser.newPage();
+test("the books are in the room, with quiet, reversible responses before a click", async (t) => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   t.after(() => page.close());
   const played = [];
   await observeSound(page, played);
   await page.goto(`${origin}/skills.html`);
-  await expect(page.getByRole("heading", { name: "The Skill Archive" })).toBeVisible();
-  await expect(page.locator(".archive canvas")).toBeVisible();
-  assert.deepEqual(played, []);
+  const first = page.getByRole("button", { name: "Open Write Simply" });
+  const second = page.getByRole("button", { name: "Open Walzer" });
+  await expect(first).toBeVisible();
+  await expect(second).toBeVisible();
+  await expect(page.locator("[data-note], .archive-instrument")).toHaveCount(0);
   const film = page.locator(".archive video");
   await expect.poll(() => film.evaluate((el) => el.currentTime)).toBeGreaterThan(0);
+  await page.keyboard.press("1");
+  const before = await first.boundingBox();
+  await first.hover();
+  const pose = () => page.locator(".archive-thinker").evaluate((el) => Number(el.dataset.pose));
+  await expect.poll(pose).toBeLessThan(-4);
+  await expect.poll(() => first.getAttribute("data-binding")).toBe("open");
+  assert.deepEqual(await first.boundingBox(), before);
+  await second.hover();
+  await expect.poll(pose).toBeGreaterThan(4);
+  await expect.poll(() => first.getAttribute("data-binding")).toBe("closed");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  assert.deepEqual(played, []);
   await page.getByRole("button", { name: "Controls", exact: true }).click();
   await expect(film).toHaveJSProperty("paused", true);
-  await page.getByRole("button", { name: "Close controls" }).click();
+  await page.keyboard.press("Escape");
   await expect(film).toHaveJSProperty("paused", false);
-  await page.getByRole("button", { name: "Controls", exact: true }).blur();
-  await page.keyboard.press("Enter");
-  await expect(page.getByRole("button", { name: "Open Walzer" })).toBeVisible();
-  const count = (name) => played.filter(({ cue }) => cue === name).length;
-  await expect.poll(() => count("awaken.wav")).toBe(1);
-  await expect.poll(() => count("library.mp3")).toBe(1);
-  await page.keyboard.press("1");
-  await page.keyboard.press("5");
-  await page.keyboard.press("8");
-  await expect.poll(() => count("glass.wav")).toBe(3);
-  const first = await page.getByRole("button", { name: "Play note 1" }).boundingBox();
-  const last = await page.getByRole("button", { name: "Play note 8" }).boundingBox();
-  await page.mouse.move(first.x + first.width / 2, first.y + first.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(last.x + last.width / 2, last.y + last.height / 2, { steps: 24 });
-  await page.mouse.up();
-  await expect.poll(() => count("glass.wav")).toBe(11);
-  await page.getByRole("button", { name: "Loop melody" }).click();
-  await expect.poll(() => count("glass.wav")).toBeGreaterThan(13);
-  await page.getByRole("button", { name: "Stop loop" }).click();
-  await page.keyboard.press("m");
-  await expect(page.getByRole("button", { name: "Shelf sound" })).toHaveAttribute(
-    "aria-pressed",
-    "false",
-  );
+  await page.getByRole("button", { name: "Sound the west brazier" }).click();
+  await expect.poll(() => played.some(({ cue }) => cue === "harp.wav")).toBe(true);
+  const sound = page.getByRole("button", { name: "Shelf sound" });
+  await sound.click();
+  await expect(sound).toHaveAttribute("aria-pressed", "false");
   const muted = played.length;
-  await page.keyboard.press("4");
-  await page.keyboard.press("r");
-  await expect(page.getByRole("heading", { name: "The Skill Archive" })).toBeVisible();
+  await page.getByRole("button", { name: "Call shooting stars" }).click();
   assert.equal(played.length, muted);
   await page.reload();
-  await expect(page.getByRole("button", { name: "Shelf sound" })).toHaveAttribute(
-    "aria-pressed",
-    "false",
-  );
+  await expect(sound).toHaveAttribute("aria-pressed", "false");
 });
 
 test("turn pages, try both skills, unlock the temple and return", async (t) => {
@@ -173,7 +162,7 @@ test("turn pages, try both skills, unlock the temple and return", async (t) => {
   await page.keyboard.press("?");
   await expect(page.getByRole("dialog", { name: "Controls" })).toBeVisible();
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Enter archive" }).tap();
+
   await page.getByRole("button", { name: "Open Write Simply" }).tap();
   const reader = page.getByRole("dialog");
   await reader.getByRole("button", { name: "Simplify sentence" }).tap();
@@ -354,8 +343,8 @@ for (const width of [320, 390, 1440]) {
       });
       await expect(page.locator(".archive canvas")).toHaveCount(0);
       await expect(page.locator(".archive video")).toHaveCount(0);
-      await page.getByRole("button", { name: "Enter archive" }).click();
-      const cards = page.locator(".archive-card");
+
+      const cards = page.locator(".archive-book");
       await expect(cards).toHaveCount(2);
       for (const hotspot of await cards.all()) {
         const bounds = await hotspot.boundingBox();
@@ -421,7 +410,7 @@ test("clipboard denial has an explicit error and a selectable command", async (t
     });
   });
   await page.goto(`${origin}/skills.html`);
-  await page.getByRole("button", { name: "Skip intro" }).click();
+
   await page.getByRole("button", { name: "Open Write Simply", exact: true }).click();
   await page.getByRole("button", { name: "Copy install command" }).click();
   await expect(page.getByRole("dialog").getByRole("status")).toHaveText(
@@ -448,7 +437,7 @@ test("the shelf plays Walzer cues on demand and keeps plaintext silent", async (
   await page.goto(`${origin}/skills.html`);
   const sound = page.getByRole("button", { name: "Shelf sound" });
   await expect(sound).toHaveAttribute("aria-pressed", "false", { timeout: 2000 });
-  await page.getByRole("button", { name: "Skip intro" }).click();
+
   const volume = page.getByRole("button", { name: "Open Walzer", exact: true });
   const reader = page.getByRole("dialog", { name: "Walzer" });
   await volume.click();
@@ -491,8 +480,8 @@ test("the shelf plays Walzer cues on demand and keeps plaintext silent", async (
   await page.reload();
   await page.goBack();
   await expect(page.locator(".archive")).toBeVisible();
-  await page.getByRole("button", { name: "Enter archive" }).click();
-  await expect.poll(() => cues().at(-1)).toBe("awaken.wav");
+  await page.getByRole("button", { name: "Consult the philosopher" }).click();
+  await expect.poll(() => cues().at(-1)).toBe("murmur.wav");
   await expect.poll(() => beds().length).toBe(2);
   await sound.click();
   await volume.click();
@@ -500,7 +489,7 @@ test("the shelf plays Walzer cues on demand and keeps plaintext silent", async (
   await expect.poll(() => page.evaluate(() => window.templeBed.context.state)).toBe("suspended");
 });
 
-test("WebKit can play a phrase and turn the reader in landscape", async (t) => {
+test("WebKit can open a book and turn the reader in landscape", async (t) => {
   // On Linux, liborc's JIT can SIGBUS when GStreamer creates the audio ring
   // buffer. Use its compiled routines for this process. Web Audio stays live.
   const safari = await webkit.launch({ env: { ...process.env, ORC_CODE: "backup" } });
@@ -511,16 +500,9 @@ test("WebKit can play a phrase and turn the reader in landscape", async (t) => {
   const tap = (name) => page.getByRole("button", { name, exact: true }).tap();
   await page.goto(`${origin}/skills.html`);
   await tap("Call shooting stars");
-  await tap("Change instrument at the west brazier");
+  await tap("Sound the west brazier");
   await tap("Change the light");
-  await tap("Enter archive");
-  await tap("Change instrument, currently harp");
-  await tap("Play note 5");
-  await tap("Loop melody");
-  await expect
-    .poll(() => played.filter(({ cue }) => cue === "wisp.wav").length)
-    .toBeGreaterThanOrEqual(3);
-  await tap("Stop loop");
+  await expect.poll(() => played.some(({ cue }) => cue === "harp.wav")).toBe(true);
   await tap("Open Write Simply");
   await tap("Simplify sentence");
   await tap("Next skill");
@@ -529,39 +511,37 @@ test("WebKit can play a phrase and turn the reader in landscape", async (t) => {
   await expect(page.getByRole("button", { name: "Open Walzer" })).toBeFocused();
 });
 
-test("the philosopher, moon and braziers stay reachable around the tablets", async (t) => {
+test("the philosopher, moon and braziers stay reachable around the books", async (t) => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   t.after(() => page.close());
   await page.goto(`${origin}/skills.html`);
   const film = page.locator(".archive video");
   await expect.poll(() => film.evaluate((el) => el.currentTime)).toBeGreaterThan(0);
-  for (const deck of [false, true]) {
-    if (deck) await page.getByRole("button", { name: "Skip intro" }).click();
-    for (const [width, height] of [
-      [390, 844],
-      [320, 568],
-      [768, 1024],
-      [920, 1000],
-      [844, 390],
-      [1440, 900],
-    ]) {
-      await page.setViewportSize({ width, height });
-      await expect(film).toHaveAttribute(
-        "src",
-        width / height <= 0.9 ? "/media/skills/forum-tall.mp4" : "/media/skills/forum.mp4",
-      );
-      // Locator.click can find a free corner even if the center is covered.
-      const misses = await page.locator(".archive-art button").evaluateAll((buttons) =>
-        buttons
-          .filter((btn) => {
-            const rect = btn.getBoundingClientRect();
-            return (
-              document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2) !== btn
-            );
-          })
-          .map((btn) => btn.ariaLabel),
-      );
-      assert.deepEqual(misses, [], `covered targets at ${width} x ${height}, deck ${deck}`);
-    }
+
+  for (const [width, height] of [
+    [390, 844],
+    [320, 568],
+    [768, 1024],
+    [920, 1000],
+    [844, 390],
+    [1440, 900],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await expect(film).toHaveAttribute(
+      "src",
+      width / height <= 0.9 ? "/media/skills/forum-tall.mp4" : "/media/skills/forum.mp4",
+    );
+    // Locator.click can find a free corner even if the center is covered.
+    const misses = await page.locator(".archive-art button, .archive-book").evaluateAll((buttons) =>
+      buttons
+        .filter((btn) => {
+          const rect = btn.getBoundingClientRect();
+          return (
+            document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2) !== btn
+          );
+        })
+        .map((btn) => btn.ariaLabel),
+    );
+    assert.deepEqual(misses, [], `covered targets at ${width} x ${height}`);
   }
 });
