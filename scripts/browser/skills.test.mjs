@@ -252,22 +252,30 @@ test("the Thinker's shoulder follows his turn while his elbow stays planted", as
       const data = ctx.getImageData(0, 0, 660, 620).data;
       // The edge of the mantle outlines the near shoulder. Trace the
       // opposite edge of the negative space directly under the upper arm.
-      function edge(top, left, width) {
+      function edge(top, left, width, channel = 3) {
         return (
           Array.from({ length: width }, (_, i) => {
             let y = top;
-            while (y < 620 && data[4 * (660 * y + left + i) + 3] < 128) y++;
+            while (y < 620 && data[4 * (660 * y + left + i) + channel] < 128) y++;
             return y;
           }).reduce((a, b) => a + b, 0) / width
         );
       }
-      return { shoulder: edge(60, 145, 130), knee: edge(380, 336, 10) };
+      // The biceps now cross y=380 on the way up. Start in the opening
+      // between arm and knee, then follow the lit edge of the free thigh.
+      return {
+        shoulder: edge(60, 145, 130),
+        knee: edge(394, 334, 9),
+        thigh: edge(436, 324, 24, 0),
+      };
     });
   }, `/@fs/${blog}/src/components/skills/archive/performance.ts`);
   const lift = frames.map((frame) => frames[0].shoulder - frame.shoulder);
   assert.ok(lift[4] > 10 && lift[4] < 46, `shoulder travel of ${lift} pixels`);
   assert.ok(lift[1] < lift[2] && lift[2] < lift[3] && lift[3] < lift[4]);
   assert.ok(frames.every((frame) => Math.abs(frame.knee - frames[0].knee) < 2));
+  const shift = frames[0].thigh - frames[4].thigh;
+  assert.ok(shift > 2 && shift < 10, `free thigh moved ${shift} pixels`);
 });
 
 test("the Thinker lifts his head from his hand and only speaks one Latin line at a time", async (t) => {

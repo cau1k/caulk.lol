@@ -3,7 +3,8 @@
 const head = { cols: 18, offset: 0, x: 246, y: 0, w: 330, h: 414 };
 const hand = { cols: 12, offset: 3312, x: 375, y: 384, w: 180, h: 180 };
 const chest = { cols: 19, offset: 3492, x: 36, y: 54, w: 312, h: 312 };
-const hem = { cols: 9, offset: 4428, x: 18, y: 300, w: 540, h: 324 };
+const hem = { cols: 18, offset: 4428, x: 18, y: 300, w: 330, h: 324 };
+const legs = { cols: 15, offset: 5400, x: 162, y: 300, w: 396, h: 324 };
 const scale = 2 / 3;
 
 export function performancePlate(canvas: HTMLCanvasElement, atlas: HTMLImageElement) {
@@ -43,33 +44,58 @@ export function performancePlate(canvas: HTMLCanvasElement, atlas: HTMLImageElem
     paint(head, cell(level), weight * (1 - depth + level));
     paint(head, cell(level + 1), weight * (depth - level));
   }
-  // Five turns share their centre pose with the start of the lift.
-  // Only the neck continues past eye contact (position 40) to the moon.
-  // Each row repeats these poses at a different depth of inhalation.
-  function torso(raised: boolean, position: number, ribs: number) {
-    const column = raised ? Math.min(1, position / 40) * 14 : position / 12;
-    const first = Math.floor(column);
-    const depth = ribs * 2;
+  function weightShift(cell: number, weight: number, depth: number) {
     const row = Math.floor(depth);
-    function breathe(i: number, weight: number) {
-      const cell = !raised ? i : i === 0 ? 2 : i + 4;
-      paint(chest, row * chest.cols + cell, weight * (1 - depth + row));
-      paint(chest, (row + 1) * chest.cols + cell, weight * (depth - row));
-    }
-    breathe(first, 1 - column + first);
-    breathe(first + 1, column - first);
+    paint(chest, row * chest.cols + cell, weight * (1 - depth + row));
+    paint(chest, (row + 1) * chest.cols + cell, weight * (depth - row));
+    paint(legs, cell, weight);
   }
-  return (raised: boolean, pose: number, jaw: number, flex: number, ribs: number, fold: number) => {
+
+  // The head follows a continuous arc out of each book. The first and
+  // last cells of those paths are shared with the horizontal and lift rows.
+  function sweep(arc: number) {
+    const along = Math.abs(arc) * 13;
+    const start = Math.floor(along);
+    const cell = (i: number) => {
+      if (i === 0) return arc < 0 ? 6 : 18;
+      if (i === 13) return 60;
+      return (arc < 0 ? 24 : 36) + i;
+    };
+    paint(head, cell(start), 1 - along + start);
+    paint(head, cell(start + 1), along - start);
+  }
+
+  return (
+    raised: boolean,
+    pose: number,
+    jaw: number,
+    flex: number,
+    ribs: number,
+    fold: number,
+    arc = 0,
+  ) => {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     const position = raised
       ? Math.min(56, Math.max(0, pose))
-      : Math.min(48, Math.max(0, 24 + pose));
-    const index = Math.floor(position);
-    const cell = (i: number) => (!raised ? i : i === 0 ? 24 : 48 + i);
-    portrait(cell(index), jaw, 1 - position + index);
-    portrait(cell(index + 1), jaw, position - index);
+      : Math.min(24, Math.max(0, 12 + pose / 2));
+    if (arc) sweep(arc);
+    if (!arc) {
+      const index = Math.floor(position);
+      const cell = (i: number) => (!raised ? i : i === 0 ? 12 : 48 + i);
+      portrait(cell(index), jaw, 1 - position + index);
+      portrait(cell(index + 1), jaw, position - index);
+    }
+
+    // Five lateral stances and fourteen lifts. Both paths share the
+    // central pose. During an arc a little weight remains over the book.
+    const column = raised ? Math.min(1, position / 40) * 14 : position / 6;
+    const first = Math.floor(column);
+    const lateral = arc ? (1 - Math.abs(arc)) ** 2 : 0;
+    const cell = (i: number) => (!raised ? i : i === 0 ? 2 : i + 4);
+    weightShift(cell(first), (1 - lateral) * (1 - column + first), ribs * 2);
+    weightShift(cell(first + 1), (1 - lateral) * (column - first), ribs * 2);
+    if (arc) weightShift(arc < 0 ? 1 : 3, lateral, ribs * 2);
     sample(hand, flex * 11);
-    torso(raised, position, ribs);
     sample(hem, fold * 42);
     canvas.dataset.pose = String(raised ? 48 + position : pose);
     canvas.dataset.jaw = String(jaw);

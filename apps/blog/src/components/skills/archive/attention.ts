@@ -118,7 +118,7 @@ export function attention(
     const { lift, turn } = idle ? wandering : aim;
     if (elapsed > settle) reach = 0;
     const drift = Math.sin(elapsed * 0.91) * 0.46 + ribs * 0.38;
-    const { raised, pose, flex } = actor.advance(dt, {
+    const { raised, pose, flex, arc } = actor.advance(dt, {
       lift: lift > 0 ? Math.min(56, lift + drift) : 0,
       turn: turn - drift,
       reach,
@@ -126,7 +126,7 @@ export function attention(
       speaking,
       jaw,
     });
-    paint(raised, pose, jaw, flex, ribs, fold);
+    paint(raised, pose, jaw, flex, ribs, fold, arc);
     screen.paint(weatherChanged);
   }
   function start() {

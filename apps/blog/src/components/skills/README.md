@@ -30,20 +30,34 @@ curl -fL 'https://zenodo.org/api/records/10328263/files/08a1e693c9674a3292dec229
 bash apps/blog/scripts/assets/forum/render.sh "$work/scan.glb" "$work"
 ```
 
-`attention.py` renders the actor separately. The figure still casts shadows and reflections in the room. `anatomy.py` cuts the fused jaw and hand apart on the original scan, closes the surfaces, models the lips and weights the nine bones. The chin leads the turn. The thorax carries the neck, clasp and upper mantle toward the reader. The upper arm pivots from the planted elbow toward the moving shoulder while the forearm and wrist release the hand. The laurel follows the skull. `breath.py` adds shape keys to the chest, pinned wool and embroidery.
+`attention.py` renders the actor separately. The figure still casts shadows and reflections in the room. `anatomy.py` separates the jaw and hand on the original scan, closes the surfaces, models the lips and attaches the laurel to the skull.
+
+### The seated rig
+
+`skeleton.py` locates 60 bones on the registered casting. Right and left refer to the statue. The right elbow rests on the left knee. The digit paths start at the knuckles except for the thumbs, which start at the saddle joints. `skin.py` blends the weights along mesh edges so a nearby fingertip cannot pull on the cheek. The pedestal stays still.
+
+`motion.py` rotates the pelvis around the supporting hip. It solves the knees and hanging elbow by intersecting the reach spheres of the attached bones. The right shoulder slides along the reach sphere of the planted elbow. The two sides of the forearm roll by different amounts. The fingers release in sequence. These transforms are baked to the armature as editable local keys.
+
+`fibres.py` defines 79 fitted paths. `muscles.py` uses them to build tapered meshes and to compute the surface relief on the stone. To inspect them, enable the **Muscles and tendons** collection in the viewport and hide the Senator mesh and mantle. Select **Orator** to inspect the controls for pressure, grip, speech and gaze. The guides stay out of the camera pass. They approximate the visible action on this fused scan. The cast eyelids compress during the lift. There are no separate eyeballs.
+
+`verify.py` runs on the saved file before packing. It checks skin coverage, joint continuity, foot and elbow contact, the extent of the weight shift and the expression drivers.
 
 The timeline in `attention.blend` is a library of poses. Use its markers to inspect each movement.
 
 | Frames | Action |
 | --- | --- |
-| 1–49 | Left to right, resting on the hand at 25 |
+| 1–25 | Left to right, resting on the hand at 13 |
+| 26–37 | Turn from the west book toward the reader |
+| 38–49 | Turn from the east book toward the reader |
 | 50–105 | Lift from the hand, face the reader at 89, follow the moon |
 | 106–144 | Repeat frames 82–94 at three more jaw openings |
 | 145–156 | Uncurl the other hand |
 | 157–213 | Repeat five turns and fourteen lifts at rest, half breath and full breath |
 | 214–255 | Send two waves along the mantle |
 
-`plates.py` packs the four overlapping regions into `orator.webp`. Its gates use the same camera coordinates as `archive/performance.ts`. The masks sum to one. The player blends up to four head poses so he can nod while speaking. `archive/posture.ts` controls how long each turn takes. It lets the chin settle onto the hand before changing axes. A single nod follows the first vowel of each phrase. The jaw stays within the thirteen talking poses.
+`plates.py` packs five overlapping regions into `orator.webp`. Its gates use the same camera coordinates as `archive/performance.ts`. The masks sum to one. The legs reuse the nineteen stances from the first row of chest samples. The gold seam separates the shifting knee from the wind-driven hem. The player blends up to four head poses so the Thinker can nod while speaking.
+
+`archive/posture.ts` preserves position, velocity and acceleration through changes of aim. The two curved turns are tangent to the main paths. Each begins halfway through a sideways glance and ends 30% through the lift. The speech clock reserves enough time to complete that turn before the first vowel. A separate, slower response controls the hanging hand.
 
 The player samples the chest at the same angle as the head, then blends between adjacent breath depths. The chest settles at eye contact while the neck continues up to the moon. `archive/respiration.ts` varies the extent of each breath and eases the rise and fall to zero velocity on either side of that peak. A longer release leads into a short pause. The hanging wool responds to the wind independently. The clocks stop when a dialog opens or the tab is hidden.
 
