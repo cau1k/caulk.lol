@@ -52,7 +52,11 @@ def rig(root):
     ]
     levels.append((wind, 0))
     for part in root.children:
-        if part.type not in ("MESH", "CURVE") or part.name == "Labrum":
+        if (
+            part.type not in ("MESH", "CURVE")
+            or part.name == "Labrum"
+            or part.users_collection[0].hide_render
+        ):
             continue
         if part.name.startswith(("Fibula", "Filigree")):
             # Treat the brooch as one rigid pin carried by the fabric.
@@ -82,8 +86,10 @@ def rig(root):
                     key(pose, "value", wind + i, sin(phase) if q else cos(phase))
     for name, frame in [
         ("Look west", 1),
-        ("Rest", 25),
-        ("Look east", 49),
+        ("Rest", 13),
+        ("Look east", 25),
+        ("West to reader", 26),
+        ("East to reader", 38),
         ("Address the reader", 89),
         ("Moon", 105),
         ("Consonants", 106),

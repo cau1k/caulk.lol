@@ -25,6 +25,7 @@ blender -b "$work/tall/forum.blend" --python-exit-code 1 -P "$src/occlusion.py" 
 ffmpeg -y -i "$work/bowl.png" -vf 'format=rgba,lutrgb=r=0:g=0:b=0:a=negval' \
   -c:v libwebp -lossless 1 "$media/bowl.webp"
 blender -b --python-exit-code 1 -P "$src/build.py" -- "$scan" "$work" actor save render
+blender -b "$work/attention.blend" --python-exit-code 1 -P "$src/verify.py"
 blender -b --factory-startup --python-exit-code 1 -P "$src/plates.py" -- "$work" "$media"
 blender -b --python-exit-code 1 -P "$src/clouds.py" -- "$work" render
 atlas cloud 8x5 92

@@ -43,3 +43,25 @@ for joint, low, high in (
     travel = (skeleton[joint].head - at[joint]).length
     print(joint, round(1000 * travel, 1), "mm")
     assert low < travel < high, (joint, travel)
+
+# Require every digit to deform the mesh and the native drivers to survive
+# saving and reopening. The anatomy collection is for inspection only.
+assert set(skeleton.keys()) == weighted
+guides = bpy.data.collections["Muscles and tendons"]
+assert guides.hide_render
+assert all(part.modifiers["Attachments"].object == actor for part in guides.objects)
+assert len(guides.objects) == 79
+keys = body.data.shape_keys.key_blocks
+assert keys["Support relief"].value == 1
+assert keys["Release relief"].value == 0
+scene.frame_set(66)
+assert keys["Lid compression"].value > 0.9
+scene.frame_set(139)
+assert keys["Lip corners"].value == 1
+print(
+    "Verified",
+    len(skeleton),
+    "weighted bones and",
+    len(guides.objects),
+    "muscle and tendon paths",
+)
