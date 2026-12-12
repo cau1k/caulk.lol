@@ -5,6 +5,39 @@ import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { chromium } from "playwright";
 
+test("a full Blender inhale barely lifts the Thinker's shoulder", async (t) => {
+  const browser = await chromium.launch({ executablePath: process.env.PERF_CHROMIUM });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  const atlas = await readFile(
+    new URL("../../apps/blog/public/media/skills/orator.webp", import.meta.url),
+  );
+  const lift = await page.evaluate(async (base64) => {
+    const image = new Image();
+    image.src = "data:image/webp;base64," + base64;
+    await image.decode();
+    // Frames 157–174 in plates.py. Trace the opaque top edge of the
+    // shoulder, away from the neck and the moving lower edge of the wool.
+    const canvas = document.createElement("canvas");
+    canvas.width = 204;
+    canvas.height = 200;
+    const ctx = canvas.getContext("2d");
+    function edge(frame) {
+      ctx.clearRect(0, 0, 204, 200);
+      ctx.drawImage(image, frame * 204, 2328, 204, 200, 0, 0, 204, 200);
+      const pixels = ctx.getImageData(56, 0, 110, 200).data;
+      return Array.from({ length: 110 }, (_, x) => {
+        let y = 0;
+        while (y < 200 && pixels[4 * (y * 110 + x) + 3] < 128) y++;
+        return y;
+      });
+    }
+    const rest = edge(0);
+    return edge(17).reduce((sum, y, x) => sum + rest[x] - y, 0) / rest.length;
+  }, atlas.toString("base64"));
+  assert.ok(lift > 1 && lift < 4.5, `peak shoulder lift of ${lift} atlas pixels`);
+});
+
 test("both Blender cameras play a silent loop and retain visible movement", async (t) => {
   const browser = await chromium.launch({ executablePath: process.env.PERF_CHROMIUM });
   t.after(() => browser.close());
