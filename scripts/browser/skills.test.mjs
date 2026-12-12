@@ -108,8 +108,8 @@ async function observeSound(page, played) {
 async function enterTemple(page) {
   await page.addInitScript(() => localStorage.setItem("caulk-shelf-sound", "off"));
   await page.goto(`${origin}/skills.html`);
-  const wizard = page.getByRole("button", { name: "Talk to the archivist" });
-  for (let i = 0; i < 3; i++) await wizard.click();
+  const philosopher = page.getByRole("button", { name: "Consult the philosopher" });
+  for (let i = 0; i < 3; i++) await philosopher.click();
   await page.getByRole("button", { name: "Enter storm temple" }).click();
 }
 
@@ -122,6 +122,13 @@ test("the archive plays notes, remembers a loop and respects mute", async (t) =>
   await expect(page.getByRole("heading", { name: "The Skill Archive" })).toBeVisible();
   await expect(page.locator(".archive canvas")).toBeVisible();
   assert.deepEqual(played, []);
+  const film = page.locator(".archive video");
+  await expect.poll(() => film.evaluate((el) => el.currentTime)).toBeGreaterThan(0);
+  await page.getByRole("button", { name: "Controls", exact: true }).click();
+  await expect(film).toHaveJSProperty("paused", true);
+  await page.getByRole("button", { name: "Close controls" }).click();
+  await expect(film).toHaveJSProperty("paused", false);
+  await page.getByRole("button", { name: "Controls", exact: true }).blur();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("button", { name: "Open Walzer" })).toBeVisible();
   const count = (name) => played.filter(({ cue }) => cue === name).length;
@@ -346,6 +353,7 @@ for (const width of [320, 390, 1440]) {
         path: resolve(repository, `test-results/skills/${width}-${theme}.png`),
       });
       await expect(page.locator(".archive canvas")).toHaveCount(0);
+      await expect(page.locator(".archive video")).toHaveCount(0);
       await page.getByRole("button", { name: "Enter archive" }).click();
       const cards = page.locator(".archive-card");
       await expect(cards).toHaveCount(2);
@@ -503,8 +511,9 @@ test("WebKit can play a phrase and turn the reader in landscape", async (t) => {
   const tap = (name) => page.getByRole("button", { name, exact: true }).tap();
   await page.goto(`${origin}/skills.html`);
   await tap("Call shooting stars");
-  await tap("Taste the potion");
-  await tap("Open the book");
+  await tap("Change instrument at the west brazier");
+  await tap("Change the light");
+  await tap("Enter archive");
   await tap("Change instrument, currently harp");
   await tap("Play note 5");
   await tap("Loop melody");
