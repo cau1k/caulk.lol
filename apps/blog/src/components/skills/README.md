@@ -4,11 +4,27 @@
 
 ## Playing the archive
 
-Enter opens the book. Escape deals the cards immediately. R returns to the entrance. The moon calls shooting stars, the potion changes the instrument, and the open book changes the light. Open both cards or speak to the archivist three times to reveal the storm temple. The Controls dialog lists shortcuts.
+Enter reveals the tablets. Escape skips the turn. R returns to the entrance. Tap the moon for shooting stars, the west brazier to switch instruments or the east brazier to change the light. Read both skills or consult the philosopher three times to reveal the storm temple. The Controls dialog lists shortcuts.
 
-The two paintings use separate compositions. Keep the `picture` breakpoint in `archive/index.tsx` aligned with the portrait rules in `archive/room.css`. The interactive objects and eyes use coordinates relative to the art. The spell canvas uses coordinates relative to the viewport. This keeps the center of a burst under the pointer even when the sides of the painting are cropped. Reduced motion skips the canvas and the card flight.
+Each camera has its own framing and placement of the moon and braziers. Keep the media query in `archive/forum.tsx` aligned with the portrait rules in `archive/room.css`. Targets use coordinates within the shot. Notes use viewport coordinates so that a note rings out under the pointer even when the columns are cropped. Reduced motion uses the first frame and skips loading the film and the canvas effects. The video pauses behind a dialog or in a hidden tab.
 
 The archive instrument uses a D minor pentatonic scale. Drag across the scene, slide across the diamonds, or press 1–8. The repeat button plays the last eight pitches at 375 ms intervals. Live notes play over the phrase while it loops. Stop the loop to edit it. B changes the voice of both the phrase and live notes. M mutes the entire mix and remembers the setting. The first interaction unlocks audio. Plaintext never creates an audio context.
+
+## Rendering the forum
+
+Open `apps/blog/scripts/assets/forum/forum.blend` in Blender 5.2. The packed scene includes the stone, garments, laurel, animated head, gilded rings, colonnade, lamps, fire, sky and the wide camera. The 192 frames play at 24 fps. Frame 193 matches frame 1 to close the loop. The portrait build changes the lens, moves the moon and brings both fires forward.
+
+[The Thinker by Auguste Rodin, scanned by Rigsters](https://zenodo.org/records/10328263) is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The [original scan](https://sketchfab.com/3d-models/the-thinker-by-auguste-rodin-08a1e693c9674a3292dec2298b09e0ae) was reposed, given a marble finish, dressed, lit and animated for this archive. Attribution also travels in the packed project and in Controls.
+
+To regenerate the media from the repository root, use Blender 5.2 with Cycles and OptiX, Bash and FFmpeg with libx264 and libwebp. The builder checks the original file against the Zenodo checksum. Both editable camera projects stay in the output directory.
+
+```sh
+work=$(mktemp -d)
+curl -fL 'https://zenodo.org/api/records/10328263/files/08a1e693c9674a3292dec2298b09e0ae.glb/content' -o "$work/scan.glb"
+bash apps/blog/scripts/assets/forum/render.sh "$work/scan.glb" "$work"
+```
+
+`tablets.py` mounts the two storm temple gifts on bronze and stone. The browser steps through the 20 rendered poses in each 5 × 4 sheet and reverses the turn on selection. Text stays in the document. `effects.py` renders a second set of 6 × 4 sheets for the meteor and each instrument. The canvas composites those frames on demand, with black representing zero added light. Keep the frame order in `render.sh`, `archive/tablet.tsx` and `archive/spells.ts` in sync.
 
 ## Rendering the archive score
 
@@ -49,7 +65,7 @@ blender -b -P apps/blog/scripts/assets/oracle/build.py
 blender -b -P apps/blog/scripts/assets/oracle/icons.py
 ```
 
-`oracle/renderer.ts` animates the joints at up to 30 fps and caps the drawing buffer at 720 × 510. The temple uses a nearest-filtered patina. The quill and lyre have faceted enamel that catches the moving lights. `oracle/weather.ts` draws the branched core, corona and impact sparks. `oracle/orbit.ts` unprojects the icons’ positions to attach the threads. The same coordinates drive the visible buttons and their hit targets. `oracle/atmosphere.ts` renders the temple to a texture. The screen shader in `storm.frag` combines it with advected cloud banks, stepped fog, the local shockwave and the selection seal.
+`oracle/poses.py` exports two Blender NLA tracks. Vigil carries Jupiter’s idle motion. Invoke plays once per strike. Separate parent pivots keep both performances independent of live aiming and lip sync. `oracle/renderer.ts` plays the clips at up to 30 fps and caps the drawing buffer at 720 × 510. The temple uses a nearest-filtered patina. The quill and lyre have faceted enamel that catches the moving lights. `oracle/weather.ts` draws the branched core, corona and impact sparks. `oracle/orbit.ts` unprojects the icons’ positions to attach the threads. The same coordinates drive the visible buttons and their hit targets. `oracle/atmosphere.ts` renders the temple to a texture. The screen shader in `storm.frag` combines it with advected cloud banks, stepped fog, the local shockwave and the selection seal.
 
 The sky is original pixel art. The transparent quill and lyre portraits come from the same glTF meshes as the moving gifts. The wide and tall posters are captures of the same browser-rendered scene with the interface hidden. Reduced motion uses the posters and keeps both skills playable. The renderer pauses while the reader is open or the scene is hidden.
 

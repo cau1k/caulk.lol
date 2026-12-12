@@ -528,3 +528,40 @@ test("WebKit can play a phrase and turn the reader in landscape", async (t) => {
   await tap("Close skill");
   await expect(page.getByRole("button", { name: "Open Walzer" })).toBeFocused();
 });
+
+test("the philosopher, moon and braziers stay reachable around the tablets", async (t) => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  t.after(() => page.close());
+  await page.goto(`${origin}/skills.html`);
+  const film = page.locator(".archive video");
+  await expect.poll(() => film.evaluate((el) => el.currentTime)).toBeGreaterThan(0);
+  for (const deck of [false, true]) {
+    if (deck) await page.getByRole("button", { name: "Skip intro" }).click();
+    for (const [width, height] of [
+      [390, 844],
+      [320, 568],
+      [768, 1024],
+      [920, 1000],
+      [844, 390],
+      [1440, 900],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await expect(film).toHaveAttribute(
+        "src",
+        width / height <= 0.9 ? "/media/skills/forum-tall.mp4" : "/media/skills/forum.mp4",
+      );
+      // Locator.click can find a free corner even if the center is covered.
+      const misses = await page.locator(".archive-art button").evaluateAll((buttons) =>
+        buttons
+          .filter((btn) => {
+            const rect = btn.getBoundingClientRect();
+            return (
+              document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2) !== btn
+            );
+          })
+          .map((btn) => btn.ariaLabel),
+      );
+      assert.deepEqual(misses, [], `covered targets at ${width} x ${height}, deck ${deck}`);
+    }
+  }
+});

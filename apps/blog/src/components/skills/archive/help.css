@@ -44,6 +44,21 @@
   margin-bottom: 12px;
   color: #cec3b2;
 }
-.archive-help a {
+.archive-help > a {
   float: right;
+}
+
+.archive-credit {
+  border-top: 1px solid #b6905861;
+  padding-top: 14px;
+  margin-top: 12px;
+  color: #c8bfac;
+  font-size: 12px;
+}
+.archive-help .archive-credit a {
+  display: inline;
+  font: inherit;
+  color: var(--gold);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }

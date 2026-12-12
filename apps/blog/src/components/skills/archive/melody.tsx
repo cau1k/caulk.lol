@@ -18,7 +18,7 @@ export function useMelody(play: Play, paused: boolean) {
 
   function ring(key: number, point: Point, echo = false) {
     play(instruments[voice], point.x * 2 - 1, rate(key), echo ? 0.64 : 1);
-    magic.current?.cast(point, ["#74fffc", "#ffda82", "#daaeff"][voice], echo ? 0.65 : 1);
+    magic.current?.cast(point, instruments[voice], echo ? 0.65 : 1);
     setLit(key);
     clearTimeout(release.current);
     release.current = setTimeout(() => setLit(null), 260);
@@ -32,6 +32,7 @@ export function useMelody(play: Play, paused: boolean) {
     const next = (voice + 1) % instruments.length;
     setVoice(next);
     play(instruments[next]);
+    return instruments[next];
   }
   // Native pointer capture keeps a glissando alive over the gaps between keys.
   // A keyboard-generated click has no pointer event, so handle it separately.

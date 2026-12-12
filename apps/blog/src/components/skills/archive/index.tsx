@@ -2,15 +2,17 @@ import { ArrowUpRight, BookOpen, ChevronsRight, CircleHelp, RotateCcw, X, Zap } 
 import { useEffect, useEffectEvent, useRef, useState, type PointerEvent } from "react";
 import { skills, type Skill } from "../catalog";
 import type { Play } from "../mixer";
+import { Forum } from "./forum";
+import { Tablet } from "./tablet";
 import { useMelody } from "./melody";
 import { enchant } from "./spells";
 import "./room.css";
 import "./deck.css";
 
 const replies = [
-  "I was reading that.",
-  "Are you looking for thunder?",
-  "Very well. Mind the lightning.",
+  "One thought is enough to begin.",
+  "Even Jupiter pauses before he speaks.",
+  "There. You’ve woken the god of thunder.",
 ];
 const shortcuts = [
   ["Enter", "Open the archive"],
@@ -59,16 +61,18 @@ export function Archive({
   const hide = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [helping, setHelping] = useState(false);
   const { magic, note, controls, clear, instrument } = useMelody(play, reading || helping);
-  const previousPage = useRef(false);
+  const launcher = useRef<HTMLButtonElement | null>(null);
   // Native dialog focus returns to the original button. If the reader paged
   // across to a different skill, return to the card they actually closed.
   useEffect(() => {
-    if (previousPage.current && !reading) {
+    if (reading) return;
+    // A fast keyboard user may already have moved focus after Escape.
+    if (launcher.current === document.activeElement) {
       stage.current
         ?.querySelector<HTMLButtonElement>(".archive-card[data-current]")
         ?.focus({ preventScroll: true });
     }
-    previousPage.current = reading;
+    launcher.current = null;
   }, [reading]);
   const unlocked = seen.size === skills.length || talk >= 3;
 
@@ -104,7 +108,7 @@ export function Archive({
     setMessage("");
     if (!skip) {
       play("awaken");
-      magic.current?.cast({ x: 0.5, y: 0.53 }, "#8fffee", 2.4);
+      magic.current?.cast({ x: 0.5, y: 0.53 }, "harp", 2.4);
       magic.current?.shower();
     }
     if (keyboard) requestAnimationFrame(() => first.current?.focus({ preventScroll: true }));
@@ -123,6 +127,7 @@ export function Archive({
 
   function choose(skill: Skill, button: HTMLButtonElement) {
     if (choosing) return;
+    launcher.current = button;
     button.focus({ preventScroll: true });
     if (reduced) {
       openSkill(skill);
@@ -132,7 +137,11 @@ export function Archive({
     const box = button.getBoundingClientRect();
     const x = (box.x + box.width / 2) / window.innerWidth;
     play(skill.id === "walzer" ? "invoke" : "quill", x * 2 - 1);
-    magic.current?.cast({ x: 0.5, y: 0.48 }, "#ffe6a1", 2, { x, y: 0.42 });
+    magic.current?.cast(
+      { x, y: (box.y + box.height / 2) / window.innerHeight },
+      skill.id === "walzer" ? "wisp" : "glass",
+      2,
+    );
     choice.current = setTimeout(() => {
       setChoosing(undefined);
       openSkill(skill);
@@ -141,12 +150,23 @@ export function Archive({
 
   function moon() {
     magic.current?.shower();
-    play("comet", 0.35);
+    play("comet", matchMedia("(max-aspect-ratio: 9/10)").matches ? -0.5 : 0.5);
     say("A wish for every shooting star.");
   }
-  function speak() {
+  function flare(target: HTMLButtonElement, voice: "glass" | "harp" | "wisp") {
+    const rect = target.getBoundingClientRect();
+    magic.current?.cast(
+      {
+        x: (rect.x + rect.width / 2) / window.innerWidth,
+        y: (rect.y + rect.height / 2) / window.innerHeight,
+      },
+      voice,
+      1.15,
+    );
+  }
+  function speak(target: HTMLButtonElement) {
     play("murmur", 0, [1, 0.84, 0.72][talk % 3]);
-    magic.current?.cast({ x: 0.5, y: 0.34 }, "#ffd387", 0.7);
+    flare(target, "harp");
     say(replies[talk % 3]);
     setTalk(talk + 1);
   }
@@ -154,7 +174,7 @@ export function Archive({
   function changeLight() {
     setLight((light + 1) % 3);
     play("glass", 0, 0.5);
-    say(["Moonlight", "Candlelight", "Starlight"][(light + 1) % 3]);
+    say(["Moonlight", "Firelight", "Starlight"][(light + 1) % 3]);
   }
   function showHelp() {
     help.current?.showModal();
@@ -204,11 +224,6 @@ export function Archive({
     const rect = event.currentTarget.getBoundingClientRect();
     const x = Math.min(1, Math.max(0, (event.clientX - rect.x) / rect.width));
     const y = (event.clientY - rect.y) / rect.height;
-    if (!reduced) {
-      event.currentTarget.style.setProperty("--look-x", String(x - 0.5));
-      event.currentTarget.style.setProperty("--look-y", String(y - 0.4));
-      magic.current?.point({ x, y });
-    }
     if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
     const key = Math.min(7, Math.floor(x * 8));
     if (dragKey.current === key) return;
@@ -227,7 +242,6 @@ export function Archive({
       data-choice={choosing}
       data-page={reading ? selected.id : undefined}
       onPointerMove={point}
-      onPointerLeave={() => magic.current?.point(null)}
       onPointerDown={(event) => {
         if (
           event.button !== 0 ||
@@ -240,25 +254,12 @@ export function Archive({
       }}
     >
       <div className="archive-art">
-        <picture>
-          <source media="(max-aspect-ratio: 9/10)" srcSet="/media/skills/portrait.webp" />
-          <img src="/media/skills/archive.webp" alt="" fetchPriority="high" draggable="false" />
-        </picture>
-        <div className="archive-eyes" aria-hidden="true">
-          <i />
-          <i />
-        </div>
-        <i className="archive-fire left" aria-hidden="true" />
-        <i className="archive-fire right" aria-hidden="true" />
+        <Forum still={reduced} paused={reading || helping} consultations={talk} />
         <button
           type="button"
-          aria-label="Taste the potion"
-          className="archive-flask"
-          onClick={() => {
-            instrument();
-            magic.current?.cast({ x: 0.74, y: 0.5 }, "#75ffbe", 1.8);
-            say("A new voice for your spell.");
-          }}
+          aria-label="Consult the philosopher"
+          className="archive-philosopher"
+          onClick={(event) => speak(event.currentTarget)}
         />
         <button
           type="button"
@@ -268,15 +269,22 @@ export function Archive({
         />
         <button
           type="button"
-          aria-label="Talk to the archivist"
-          className="archive-wizard"
-          onClick={speak}
+          aria-label="Change instrument at the west brazier"
+          className="archive-brazier west"
+          onClick={(event) => {
+            const voice = instrument();
+            flare(event.currentTarget, voice);
+            say({ glass: "Glass", harp: "Harp", wisp: "Wisp" }[voice]);
+          }}
         />
         <button
           type="button"
-          aria-label={opened ? "Change the light" : "Open the book"}
-          className="archive-book"
-          onClick={() => (opened ? changeLight() : reveal())}
+          aria-label="Change the light"
+          className="archive-brazier east"
+          onClick={(event) => {
+            flare(event.currentTarget, "harp");
+            changeLight();
+          }}
         />
       </div>
       {!reduced && <canvas ref={canvas} aria-hidden="true" />}
@@ -299,27 +307,15 @@ export function Archive({
                 if (e.pointerType === "mouse" && !choosing && !reading)
                   play("glass", index ? 0.55 : -0.55, index ? 1.5 : 1, 0.46);
               }}
-              onPointerMove={(event) => {
-                if (reduced || event.pointerType !== "mouse") return;
-                const rect = event.currentTarget.getBoundingClientRect();
-                event.currentTarget.style.setProperty(
-                  "--tilt",
-                  `${((event.clientX - rect.left) / rect.width) * 20 - 10}deg`,
-                );
-                event.currentTarget.style.setProperty(
-                  "--shine",
-                  `${((event.clientY - rect.top) / rect.height) * 100}%`,
-                );
-              }}
               onClick={(event) => choose(skill, event.currentTarget)}
             >
-              <span className="archive-plate">
-                <span>{index === 0 ? "I" : "II"}</span>
-                <img src={skill.art} alt="" draggable="false" />
-                <strong>{skill.title}</strong>
-                <small>{skill.category}</small>
-                <i aria-hidden="true">{seen.has(skill.id) ? "✓" : "✦"}</i>
-              </span>
+              <Tablet
+                skill={skill}
+                index={index}
+                selected={choosing === skill.id}
+                seen={seen.has(skill.id)}
+                instant={reduced || (skipped && !choosing) || reading}
+              />
             </button>
           ))}
         </div>
@@ -390,7 +386,9 @@ export function Archive({
           ))}
         </dl>
         <p>
-          Try the moon, the blue potion or the archivist. Read both skills to find the storm temple.
+          Tap the moon for shooting stars. The left flame changes the instrument, the right changes
+          the light. Read both tablets or consult the philosopher three times to find the storm
+          temple.
         </p>
         <p>
           Use the repeat button to loop your last eight notes. Play over the loop, or stop it to
@@ -408,6 +406,17 @@ export function Archive({
         <a href="https://skills.kitlangton.com" target="_blank" rel="noreferrer">
           Inspired by Kit <ArrowUpRight size={13} />
         </a>
+        <div className="archive-credit">
+          <a href="https://zenodo.org/records/10328263" target="_blank" rel="noreferrer">
+            Rodin’s <em>The Thinker</em>, scanned by Rigsters
+          </a>
+          {" · "}
+          <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">
+            CC BY 4.0
+          </a>
+          <br />
+          Reposed, draped and animated in Blender.
+        </div>
       </dialog>
     </section>
   );
