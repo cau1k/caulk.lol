@@ -58,19 +58,14 @@ def limbs_at_rest(p, palm):
     weights["Radius.R"] = forearm * roll
     weights["Ulna.R"] = forearm * (1 - roll)
 
-    # Use the same face frame as the replaced lower lip. Jaw influence
-    # fades continuously from chin to cheekbone and back to the ear.
-    u, h, d = ((p - origin) @ np.stack((side, up, front)).T).T
     head = (
         (1 - wrist - forearm)
         * ease(x, 0.29, 0.44)
         * ease(-y, 0.295 + 0.08 * ease(z, 1.532, 1.402), 0.45)
         * ease(z, 1.347, 1.41)
     )
-    jaw = ease(h, 0.083, -0.002) * ease(d, -0.138, -0.026) * ease(abs(u), 0.135, 0.058)
     skull = ease(x, 0.344, 0.434) * ease(-y, 0.314, 0.51)
-    weights["Mandible"] = head * skull * jaw
-    weights["Skull"] = head * skull * (1 - jaw)
+    weights["Skull"] = head * skull
     cervical = head * (1 - skull)
     weights["Atlas"] = cervical * ease(x, 0.375, 0.47)
     weights["C4"] = cervical * (1 - ease(x, 0.375, 0.47))
@@ -143,6 +138,18 @@ def limbs_at_rest(p, palm):
     return weights
 
 
+def jaw_profile(p):
+    # Positive depth runs into the casting. Release the throat behind
+    # the chin so opening the jaw cannot stretch the base of the neck.
+    u, h, d = ((p - origin) @ np.stack((side, up, front)).T).T
+    return (
+        ease(h, 0.083, -0.002)
+        * ease(h, -0.096, -0.046)
+        * ease(d, 0.138, 0.026)
+        * ease(abs(u), 0.135, 0.058)
+    )
+
+
 def bind_skin(stone, palm):
     verts = stone.data.vertices
     p = np.array([tuple(v.co) for v in verts])
@@ -152,10 +159,24 @@ def bind_skin(stone, palm):
     links = np.array([tuple(e.vertices) for e in stone.data.edges])
     a, b = np.concatenate((links, links[:, ::-1])).T
     count = np.maximum(1, np.bincount(a, minlength=len(verts)))
+    neck = np.clip(6 * (weights["C7"] + weights["C4"] + weights["Atlas"]), 0, 1)
+    for _ in range(6):
+        neck = 0.5 * neck + 0.5 * np.bincount(a, neck[b], minlength=len(verts)) / count
     for name, w in weights.items():
         for _ in range(2):
             w = 0.51 * w + 0.49 * np.bincount(a, w[b], minlength=len(verts)) / count
+        # The large turn needs a broader blend at the nape. Keep the extra
+        # smoothing local so the jawline and fingers remain articulated.
+        if np.any(w * neck):
+            soft = w
+            for _ in range(20):
+                soft = 0.39 * soft + 0.61 * np.bincount(a, soft[b], minlength=len(verts)) / count
+            w = w + neck * (soft - w)
         weights[name] = np.where(w > 0.001, w, 0)
+    # Split the jaw only after blending the neck. Otherwise the same
+    # smoothing that softens the nape spreads speech into the throat.
+    weights["Mandible"] = weights["Skull"] * jaw_profile(p)
+    weights["Skull"] -= weights["Mandible"]
     total = sum(weights.values())
     assert total.min() > 0.98
     for name, w in weights.items():

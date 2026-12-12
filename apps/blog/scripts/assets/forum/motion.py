@@ -1,14 +1,21 @@
 """Solve the contact points in statue space, then key local Blender transforms."""
 
-from math import sqrt
+from math import radians, sqrt
 
 from mathutils import Euler, Matrix, Quaternion
 from skeleton import digits, limbs, mm, spine
+from skin import front, up
+from skin import side as across
 from studio import V, key
 from thinker import smooth
 
 axis = {k: mm(p) for k, p in spine.items()}
 joints = {side: {k: mm(p) for k, p in limb.items()} for side, limb in limbs.items()}
+
+# In the scan, eyes face down the negative depth axis. Specify the moon
+# relative to a level face, independent of the tilt of the seated casting.
+face = Matrix((across, front, up)).transposed().to_quaternion()
+moon = Euler((radians(-8), radians(4), radians(8)), "YXZ").to_quaternion() @ face.inverted()
 
 
 def rotation(angles):
@@ -45,29 +52,44 @@ def trunk(turn, lift, sky):
     poses = {"Pelvis": pivot(hip, rotation((0.005 * load, 0.003 * load, -0.054 * load)), hip)}
     chest = smooth((lift - 0.045) / 0.93) - 0.135 * turn
     parent = poses["Pelvis"]
+    # The neck changes direction at eye contact. Ease its last fifth to
+    # rest there, matching the zero starting velocity of the moon arc.
+    settle = max(0, (lift - 0.8) / 0.2)
+    lift += (1 - lift) * settle**2
     for name, angles in (
         ("Lumbar", (-0.018 * load, -0.016 * load, -0.019 * load)),
         ("Thorax", (-0.045 * chest, -0.031 * chest, -0.062 * chest)),
         ("Ribs", (-0.04 * chest, -0.039 * chest, -0.085 * chest)),
         ("C7", (-0.041 * lift, -0.053 * lift, -0.11 * lift + 0.05 * turn)),
-        ("C4", (-0.06 * lift, -0.041 * lift, -0.16 * lift + 0.12 * turn + 0.06 * sky)),
-        (
-            "Atlas",
-            (-0.079 * lift - 0.09 * sky, -0.025 * lift, -0.20 * lift + 0.18 * turn + 0.16 * sky),
-        ),
+        ("C4", (-0.06 * lift, -0.041 * lift, -0.16 * lift + 0.12 * turn)),
+        ("Atlas", (-0.079 * lift, -0.025 * lift, -0.20 * lift + 0.18 * turn)),
         (
             "Skull",
             (
-                -0.286 * lift - 0.22 * sky - 0.115 * abs(turn),
+                -0.286 * lift - 0.115 * abs(turn),
                 -0.019 * lift - 0.065 * turn,
-                -0.34 * lift + 0.26 * turn + 0.39 * sky,
+                -0.34 * lift + 0.26 * turn,
             ),
         ),
     ):
         center = axis[name]
         parent = parent @ pivot(center, rotation(angles), center)
         poses[name] = parent
+    if sky:
+        look_up(poses, smooth(sky))
     return poses
+
+
+def look_up(poses, amount):
+    # Solve once in statue space. These shares are cumulative, so the head
+    # inherits the lower neck's turn exactly once even on the bent spine.
+    delta = moon @ poses["Skull"].to_quaternion().inverted()
+    parent = poses["Ribs"]
+    for name, share in (("C7", 0.12), ("C4", 0.36), ("Atlas", 0.69), ("Skull", 1)):
+        turn = Quaternion().slerp(delta, share * amount)
+        center = axis[name]
+        parent = pivot(center, turn @ poses[name].to_quaternion(), parent @ center)
+        poses[name] = parent
 
 
 def leg(poses, side, load):
@@ -142,7 +164,8 @@ def act(rig, f, turn=0, lift=0, sky=0, jaw=0, flex=0):
             transform = poses[b.parent.name].inverted() @ transform
         local = rest.inverted() @ transform @ rest
         key(b, "rotation_quaternion", f, local.to_quaternion())
-        key(b, "location", f, local.to_translation())
+        if not b.bone.use_connect:
+            key(b, "location", f, local.to_translation())
     # Take pressure out of the flexed upper arm as the back takes up
     # the load. Recruit the fingers last, with the opposite hand independent.
     for channel, value in {

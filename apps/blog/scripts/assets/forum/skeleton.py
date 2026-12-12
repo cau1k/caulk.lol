@@ -1,11 +1,38 @@
 """Joint centres measured in millimetres on the registered, seated casting."""
 
+from math import radians
+
 import bpy
 from studio import V, obj
 
 
 def mm(point):
     return V(point) * 0.001
+
+
+# Local XYZ travel in degrees from the folded rest pose. Each bone's Y
+# follows its own shaft, so the ranges differ even for adjacent joints.
+neck_limits = {
+    "C7": ((-2, 9), (-3, 3), (-6, 4)),
+    "C4": ((-2, 11), (-3, 3), (-11, 8)),
+    "Atlas": ((-7, 12), (-7, 5), (-10, 10)),
+    "Skull": ((-13, 2), (-24, 15), (-2, 20)),
+}
+
+
+def constrain_neck(rig):
+    for name, limits in neck_limits.items():
+        joint = rig.pose.bones[name]
+        joint.lock_scale = (True, True, True)
+        limit = joint.constraints.new("LIMIT_ROTATION")
+        limit.name = "Cervical travel"
+        limit.owner_space = "LOCAL"
+        limit.euler_order = "XYZ"
+        limit.use_transform_limit = True
+        for axis, (low, high) in zip("xyz", limits):
+            setattr(limit, "use_limit_" + axis, True)
+            setattr(limit, "min_" + axis, radians(low))
+            setattr(limit, "max_" + axis, radians(high))
 
 
 # The right arm crosses to the left knee. Names follow the actor's sides.
@@ -90,6 +117,8 @@ def skeleton(root):
 
     bone("Seat", (0, 0, 0), (0, 0, 440), None, "Support")
     skull = chain(spine, None, "Spine")
+    for name in neck_limits:
+        data.edit_bones[name].use_connect = True
     bone("Mandible", (514, -587, 1555), (540, -623, 1410), skull, "Face")
     for side, points in limbs.items():
         group = "Arm." + side
@@ -118,4 +147,5 @@ def skeleton(root):
                 "." + side,
             )
     bpy.ops.object.mode_set(mode="OBJECT")
+    constrain_neck(rig)
     return rig

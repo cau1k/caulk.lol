@@ -9,6 +9,7 @@ from mathutils import Quaternion, Vector
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from skeleton import neck_limits
 from skin import front, up
 from skin import side as across
 
@@ -68,14 +69,6 @@ scene.frame_set(66)
 assert keys["Lid compression"].value > 0.9
 scene.frame_set(139)
 assert keys["Lip corners"].value == 1
-print(
-    "Verified",
-    len(skeleton),
-    "weighted bones and",
-    len(guides.objects),
-    "muscle and tendon paths",
-)
-
 # Fibres must be driven once. A second armature (e.g. from the mantle)
 # silently doubles their excursion even when the guides are camera-hidden.
 for part in guides.objects:
@@ -88,23 +81,45 @@ def orientation(bone):
     return bone.matrix.to_quaternion() @ bone.bone.matrix_local.to_quaternion().inverted()
 
 
+def local_rotation(bone):
+    return actor.convert_space(
+        pose_bone=bone, matrix=bone.matrix, from_space="POSE", to_space="LOCAL"
+    ).to_quaternion()
+
+
+neck = [skeleton[name] for name in neck_limits]
+# A limit is a stop for edits. Hitting it during playback would flatten
+# part of the curve, especially while reversing or blending speech poses.
+for f in range(scene.frame_start, scene.frame_end + 1):
+    scene.frame_set(f)
+    for joint in neck:
+        actual = local_rotation(joint)
+        assert abs(actual.dot(joint.rotation_quaternion.normalized())) > 0.999999, (f, joint.name)
+
+
 # Measure the rendered face in statue space. Per-joint limits alone miss roll
 # accumulated across a bent spine. The scan's positive depth points inward.
 reader = scene.timeline_markers["Address the reader"].frame
 moon = scene.timeline_markers["Moon"].frame
-neck = [skeleton[name] for name in ("C7", "C4", "Atlas", "Skull")]
-elevations, rolls = [], []
-for f in range(reader, moon + 1):
+elevations, rolls, headings = [], [], []
+for f in range(reader - 1, moon + 1):
     scene.frame_set(f)
     for joint in neck:
         assert (joint.head - joint.parent.tail).length < 0.0001, (f, joint.name)
     q = orientation(skeleton["Skull"])
-    elevations.append(degrees(asin((q @ -Vector(front)).z)))
+    gaze = q @ -Vector(front)
+    headings.append(degrees(atan2(gaze.x, -gaze.y)))
+    elevations.append(degrees(asin(gaze.z)))
     rolls.append(degrees(atan2((q @ Vector(across)).z, (q @ Vector(up)).z)))
 assert max(map(abs, rolls)) < 8, ("Head roll", rolls)
 assert max(rolls) - min(rolls) < 4, ("Head roll drift", rolls)
 assert 6 < elevations[-1] < 13, ("Moon gaze", elevations[-1])
 assert all(0 < b - a < 2 for a, b in zip(elevations, elevations[1:])), elevations
+# His lateral turn reverses at eye contact. Keep the change of speed
+# through that key within the same envelope as the rest of the arc.
+assert all(abs(c - 2 * b + a) < 0.6 for a, b, c in zip(headings, headings[1:], headings[2:])), (
+    headings
+)
 
 # The throat behind the hinge must stay with the neck during a vowel.
 for v in body.data.vertices:
@@ -117,13 +132,19 @@ for v in body.data.vertices:
 # local transform after constraints, since raw keys still contain the input.
 for bone in neck:
     assert bone.bone.use_connect, bone.name
-    for axis in ((1, 0, 0), (0, 1, 0), (0, 0, 1)):
-        for sign in (-1, 1):
+    for i, axis in enumerate(((1, 0, 0), (0, 1, 0), (0, 0, 1))):
+        for sign, stop in zip((-1, 1), neck_limits[bone.name][i]):
             scene.frame_set(reader)
             bone.rotation_quaternion = Quaternion(axis, sign * radians(55))
             bpy.context.view_layer.update()
-            local = actor.convert_space(
-                pose_bone=bone, matrix=bone.matrix, from_space="POSE", to_space="LOCAL"
-            )
-            assert degrees(local.to_quaternion().angle) < 26, (bone.name, axis, sign)
+            angle = degrees(local_rotation(bone).to_euler("XYZ")[i])
+            assert abs(angle - stop) < 0.01, (bone.name, axis, angle, stop)
 scene.frame_set(reader)
+print(
+    "Verified",
+    len(skeleton),
+    "weighted bones and",
+    len(guides.objects),
+    "muscle and tendon paths",
+    f"(moon elevation {elevations[-1]:.1f}°, roll {rolls[-1]:.1f}°)",
+)

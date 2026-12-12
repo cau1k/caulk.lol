@@ -38,9 +38,11 @@ bash apps/blog/scripts/assets/forum/render.sh "$work/scan.glb" "$work"
 
 `motion.py` rotates the pelvis around the supporting hip. It solves the knees and hanging elbow by intersecting the reach spheres of the attached bones. The right shoulder slides along the reach sphere of the planted elbow. The two sides of the forearm roll by different amounts. The fingers release in sequence. These transforms are baked to the armature as editable local keys.
 
+The neck settles at eye contact. For the moon, `look_up` measures the turn from that pose to a single target in the casting's coordinate system. C7, C4, the atlas and the skull take cumulative shares of that turn. Adjust the target in `motion.py` using the face axes from `skin.py`. The positive depth axis points into the head. Blender's local rotation limits in `skeleton.py` are specific to the bone axes on this seated scan. All four bones stay connected to their parents. The jaw receives its share of the skull weights after neck smoothing so speaking cannot pull on the throat.
+
 `fibres.py` defines 79 fitted paths. `muscles.py` uses them to build tapered meshes and to compute the surface relief on the stone. To inspect them, enable the **Muscles and tendons** collection in the viewport and hide the Senator mesh and mantle. Select **Orator** to inspect the controls for pressure, grip, speech and gaze. The guides stay out of the camera pass. They approximate the visible action on this fused scan. The cast eyelids compress during the lift. There are no separate eyeballs.
 
-`verify.py` runs on the saved file before packing. It checks skin coverage, joint continuity, foot and elbow contact, the extent of the weight shift and the expression drivers.
+`verify.py` runs on the saved file before packing. It checks skin coverage, joint continuity, foot and elbow contact, the extent of the weight shift and the expression drivers. It measures the face's elevation, roll and change of heading through the upward glance, then tests the neck limits by driving each local axis past both stops.
 
 The timeline in `attention.blend` is a library of poses. Use its markers to inspect each movement.
 
