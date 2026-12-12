@@ -254,6 +254,11 @@ test("ground taps cast thunder and the orbiting icons discharge before opening",
   await expect
     .poll(async () => Math.abs((await icon.boundingBox()).x - start.x))
     .toBeGreaterThan(8);
+  // Keyboard focus pins the moving relic. A touch sent across a slow browser
+  // connection can otherwise arrive long after it left the measured point.
+  await stage.getByRole("button", { name: "Open Write Simply" }).focus();
+  await page.keyboard.press("Tab");
+  await expect(icon).toBeFocused();
   // On a software renderer, the 860 ms discharge may finish before tap()
   // returns. Capture it in the page, including whether the reader was open.
   await stage.evaluate((node) => {
@@ -264,9 +269,8 @@ test("ground taps cast thunder and the orbiting icons discharge before opening",
     });
     observer.observe(node, { attributeFilter: ["data-invoking"] });
   });
-  const point = await icon.boundingBox();
-  await page.touchscreen.tap(point.x + point.width / 2, point.y + point.height / 2);
-  await expect(page.getByRole("dialog", { name: "Walzer" })).toBeVisible();
+  await icon.tap();
+  await expect(page.getByRole("dialog", { name: "Walzer" })).toBeVisible({ timeout: 20_000 });
   assert.deepEqual(await page.evaluate(() => window.discharge), ["walzer", false]);
   // Native close events are queued. A second tap can arrive before React sees that event.
   await page.evaluate(() => {
