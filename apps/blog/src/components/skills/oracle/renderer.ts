@@ -1,5 +1,7 @@
 import {
+  AnimationMixer,
   Color,
+  LoopOnce,
   DataTexture,
   DirectionalLight,
   DoubleSide,
@@ -103,6 +105,16 @@ export async function mountOracle(host: HTMLElement, input: OracleInput, signal:
     original.dispose();
   });
   world.add(model.scene);
+  // The GLB has independent parent tracks for the breathing loop and the
+  // invocation. Apply the visitor's aim and the spoken syllables beneath them.
+  const mixer = new AnimationMixer(model.scene);
+  function action(name: string) {
+    const clip = model.animations.find((animation) => animation.name === name);
+    if (!clip) throw new Error(`Missing oracle animation: ${name}`);
+    return mixer.clipAction(clip);
+  }
+  action("Vigil").play();
+  const invocation = action("Invoke").setLoop(LoopOnce, 1);
   const joint = (name: string) => {
     const object = model.scene.getObjectByName(name);
     if (!object) throw new Error(`Missing oracle joint: ${name}`);
@@ -120,7 +132,6 @@ export async function mountOracle(host: HTMLElement, input: OracleInput, signal:
     elbow: joint(name + "Elbow"),
     hand: joint(name + "Hand"),
     spark: joint(name + "Spark"),
-    mantle: joint("Mantle" + name),
     brazier: joint("Brazier" + name),
   }));
   const camera = new PerspectiveCamera(37, 1, 0.1, 60);
@@ -238,6 +249,7 @@ export async function mountOracle(host: HTMLElement, input: OracleInput, signal:
     gaze = MathUtils.damp(gaze, input.aim || input.pointerX * 0.42, 5, dt);
     if (input.strikes !== seen) {
       seen = input.strikes;
+      invocation.reset().play();
       castAt = time;
       boltAt = time;
       aimed = input.target !== null;
@@ -263,6 +275,7 @@ export async function mountOracle(host: HTMLElement, input: OracleInput, signal:
       nextBolt = time + 4.6 + Math.random() * 1.8;
       input.onThunder(side);
     }
+    mixer.update(dt);
     const age = time - castAt;
     const cast = age < 1.5 ? Math.sin(Math.PI * Math.min(1, age / 0.65)) * Math.exp(-age * 0.9) : 0;
     const recoil = age < 1.8 ? Math.sin(age * 8) * Math.exp(-age * 2.8) : 0;
@@ -281,39 +294,17 @@ export async function mountOracle(host: HTMLElement, input: OracleInput, signal:
       0.17 * Math.sin(time * 0.83) + gaze * 0.16 + turn * 0.21,
       -0.047 * Math.sin(time * 1.3),
     );
-    chest.rotation.z = 0.037 * Math.sin(time * 1.7) - turn * 0.12;
-    head.rotation.set(
-      0.065 * Math.sin(time * 1.68) - cast * 0.28,
-      0.29 * Math.sin(time * 1.05) + gaze * 0.36 + turn * 0.43,
-      0.074 * Math.sin(time * 1.34),
-    );
+    chest.rotation.z = -turn * 0.12;
+    head.rotation.y = gaze * 0.36 + turn * 0.43;
     const mouth = input.speechLevel();
     syllable = MathUtils.damp(syllable, mouth, mouth > syllable ? 30 : 15, dt);
     jaw.rotation.x = syllable * 0.32 + 0.1 + 0.09 * Math.sin(time * 3.1) + cast * 0.3;
     jaw.position.y = 0.092 - syllable * 0.2 + 0.032 * Math.sin(time * 3.1);
-    limbs.forEach(({ sign, shoulder, elbow, hand, mantle, brazier }, i) => {
+    limbs.forEach(({ sign, shoulder, elbow, hand, brazier }, i) => {
       const catchBolt = sign === side ? discharge : windup;
-      const wave = Math.sin(time * 1.55 + i * 2.28);
-      shoulder.rotation.set(
-        -0.12 + 0.17 * wave,
-        -sign * 0.16 * Math.cos(time * 1.08 + i),
-        sign * (0.22 * wave + 0.56 * cast + catchBolt * 0.68),
-      );
-      elbow.rotation.set(
-        -0.12 + 0.23 * Math.sin(time * 1.1 + i),
-        sign * 0.23 * Math.sin(time * 1.23 + i),
-        sign * (0.17 + 0.31 * Math.sin(time * 1.55 + i + 0.6) + 0.44 * cast + catchBolt * 0.44),
-      );
-      hand.rotation.set(
-        0.21 * Math.sin(time * 2.2 + i),
-        sign * (0.28 * Math.cos(time * 1.52 + i)),
-        sign * (wave * 0.21 - cast * 0.32 - catchBolt * 0.4),
-      );
-      mantle.rotation.set(
-        0.13 * Math.sin(time * 2 + i),
-        sign * 0.17 * Math.sin(time * 1.4 + i),
-        sign * (0.09 + 0.13 * wave + 0.13 * cast),
-      );
+      shoulder.rotation.z = sign * catchBolt * 0.68;
+      elbow.rotation.z = sign * catchBolt * 0.44;
+      hand.rotation.z = -sign * catchBolt * 0.4;
       brazier.scale.y = 1.15 + 0.32 * Math.sin(time * 7 + i) + 0.17 * Math.sin(time * 11 + i);
     });
     halo.rotation.z = time * 0.18;
@@ -399,6 +390,7 @@ export async function mountOracle(host: HTMLElement, input: OracleInput, signal:
     observer.disconnect();
     visibility.disconnect();
     renderer.setAnimationLoop(null);
+    mixer.stopAllAction();
     const materials = new Set<Material>();
     world.traverse((object) => {
       if (object instanceof InstancedMesh) object.dispose();

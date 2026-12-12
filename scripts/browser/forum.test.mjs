@@ -69,3 +69,41 @@ test("each tablet has twenty transparent Blender frames", async (t) => {
     assert.ok(widths.at(-1) > 0.87);
   }
 });
+
+test("the temple ships keyed poses for both vigil and invocation", async () => {
+  const bytes = await readFile(
+    new URL("../../apps/blog/public/media/skills/oracle.glb", import.meta.url),
+  );
+  const gltf = JSON.parse(bytes.toString("utf8", 20, 20 + bytes.readUInt32LE(12)));
+  const binary = 28 + bytes.readUInt32LE(12);
+  for (const name of ["Vigil", "Invoke"]) {
+    const clip = gltf.animations?.find((a) => a.name === name);
+    assert.ok(clip, name);
+    for (const bone of [
+      "Mask",
+      "WestHand",
+      "EastHand",
+      "WestShoulder",
+      "EastShoulder",
+      "MantleWest",
+      "MantleEast",
+    ]) {
+      const track = clip.channels.find(
+        ({ target }) => target.path === "rotation" && gltf.nodes[target.node].name === name + bone,
+      );
+      assert.ok(track, bone);
+      const output = gltf.accessors[clip.samplers[track.sampler].output];
+      const view = gltf.bufferViews[output.bufferView];
+      const start = binary + (view.byteOffset ?? 0) + (output.byteOffset ?? 0);
+      const rotation = (i) =>
+        Array.from({ length: 4 }, (_, j) => bytes.readFloatLE(start + 16 * i + 4 * j));
+      const first = rotation(0);
+      const difference = (i) => Math.max(...rotation(i).map((v, j) => Math.abs(v - first[j])));
+      assert.ok(difference(output.count - 1) < 0.0001, bone + " returns to rest");
+      assert.ok(
+        Array.from({ length: output.count }, (_, i) => difference(i)).some((n) => n > 0.02),
+        bone + " moves",
+      );
+    }
+  }
+});

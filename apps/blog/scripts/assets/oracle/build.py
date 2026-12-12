@@ -13,12 +13,14 @@ sys.path.insert(0, str(here))
 from mesh import Part, pivot, pigment, TAU
 from idol import make_idol
 from gifts import make_gifts
+from poses import performance
 
 rng = random.Random(509)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 metal = pigment("Hammered pigment")
 glow = pigment("Oracle fire", True)
 make_idol(metal, glow)
+performance()
 
 temple = pivot("Capitolium")
 m = Part(temple)
@@ -150,6 +152,8 @@ bpy.ops.export_scene.gltf(
     export_yup=False,
     export_cameras=False,
     export_lights=False,
-    export_animations=False,
+    export_animations=True,
+    export_animation_mode="NLA_TRACKS",
+    export_anim_slide_to_zero=True,
     export_vertex_color="ACTIVE",
 )
