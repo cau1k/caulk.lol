@@ -154,6 +154,42 @@ test("the books are in the room, with quiet, reversible responses before a click
   await expect(sound).toHaveAttribute("aria-pressed", "false");
 });
 
+test("the Thinker breathes and the hem and clouds move even with a still pointer", async (t) => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  t.after(() => page.close());
+  await page.goto(`${origin}/skills.html`);
+  await page.locator(".archive-film[data-ready]").waitFor();
+  // Sample the actual plates, away from the moving head and the movie below.
+  const sample = () =>
+    page.evaluate(() => {
+      function pixels(selector, x, y, w, h) {
+        const canvas = document.querySelector(selector);
+        const data = canvas.getContext("2d").getImageData(x, y, w, h).data;
+        return data.reduce((sum, channel) => sum + channel, 0);
+      }
+      return [
+        pixels(".archive-thinker", 264, 198, 64, 92),
+        pixels(".archive-thinker", 20, 431, 136, 120),
+        pixels(".archive-clouds", 0, 0, 250, 128),
+      ];
+    });
+  await expect(page.locator(".archive-thinker")).toHaveJSProperty("height", 620);
+  const start = await sample();
+  assert.ok(start.every((value) => value > 0));
+  await expect
+    .poll(async () => (await sample()).every((value, i) => value !== start[i]))
+    .toBe(true);
+  await page.keyboard.press("?");
+  await expect(page.locator(".archive video")).toHaveJSProperty("paused", true);
+  const stopped = await sample();
+  await page.waitForTimeout(350);
+  assert.deepEqual(await sample(), stopped);
+  await page.keyboard.press("Escape");
+  await expect
+    .poll(async () => (await sample()).every((value, i) => value !== stopped[i]))
+    .toBe(true);
+});
+
 test("leaving a book in the first frame cancels the pending page turn", async (t) => {
   const page = await browser.newPage();
   t.after(() => page.close());
