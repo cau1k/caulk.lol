@@ -164,6 +164,28 @@ test("the Roman forum uses the storm temple's pixel grid and grain", async (t) =
   await expect(screen).toHaveJSProperty("width", 720);
   await expect(screen).toHaveJSProperty("height", 450);
   await expect(screen).toHaveCSS("image-rendering", "pixelated");
+  // A playing video can still upload black texels on hardware WebGL.
+  // Sample both flames on the composited frame, outside the actor and sky.
+  const lit = () =>
+    screen.evaluate(
+      (output) =>
+        new Promise((resolve) => {
+          requestAnimationFrame(() => {
+            const frame = document.createElement("canvas");
+            frame.width = 720;
+            frame.height = 450;
+            const ctx = frame.getContext("2d");
+            ctx.drawImage(output, 0, 0);
+            const fires = [137, 583].map((x) => {
+              const rgba = ctx.getImageData(x - 28, 174, 56, 58).data;
+              return rgba.filter((value, i) => i % 4 === 0 && value > 185).length;
+            });
+            resolve(Math.min(...fires));
+          });
+        }),
+    );
+  await expect.poll(lit).toBeGreaterThan(180);
+
   const lines = await page.locator(".archive").evaluate((node) => {
     const grain = getComputedStyle(node, "::after");
     return [grain.opacity, grain.backgroundImage];
