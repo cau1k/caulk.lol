@@ -7,6 +7,10 @@ from studio import V, key, material, obj, scene, connect, surface
 from math import cos, sin, tau
 from thinker import smooth
 
+spine = V((0.15, -0.365, 1.20))
+shoulder = V((0.19, -0.55, 1.445))
+elbow = V((0.438, -0.47, 0.984))
+
 
 def release(stone):
     # The backs of two knuckles and the underside of the jaw are a single
@@ -81,11 +85,14 @@ def skeleton(root):
         b.head, b.tail, b.parent = start, end, parent
         return b
 
-    seat = bone("Seat", (0, 0, 0.48), (0.17, -0.27, 1.25))
-    throat = bone("Cervical", (0.282, -0.413, 1.521), (0.515, -0.605, 1.57), seat)
+    seat = bone("Seat", (0, 0, 0.48), spine)
+    chest = bone("Thorax", spine, (0.282, -0.413, 1.521), seat)
+    throat = bone("Cervical", chest.tail, (0.515, -0.605, 1.57), chest)
     head = bone("Skull", throat.tail, (0.547, -0.603, 1.757), throat)
     bone("Mandible", (0.48, -0.59, 1.502), (0.54, -0.623, 1.41), head)
-    forearm = bone("Radius", (0.438, -0.47, 0.984), (0.59, -0.595, 1.304), seat)
+    # Start both sides of the supporting arm at the contact with the knee.
+    bone("Humerus", elbow, shoulder, seat)
+    forearm = bone("Radius", elbow, (0.59, -0.595, 1.304), seat)
     bone("Wrist", forearm.tail, (0.416, -0.599, 1.359), forearm)
     bone("Fingers", (0.62, -0.631, 0.912), (0.558, -0.734, 0.725), seat)
     bpy.ops.object.mode_set(mode="OBJECT")
@@ -120,7 +127,7 @@ def weights(p, palm):
         * smooth((0.94 - p.z) / 0.125)
         * smooth((p.z - 0.61) / 0.081)
     )
-    return {
+    row = {
         "Cervical": head * (1 - skull),
         "Skull": head * skull * (1 - jaw),
         "Mandible": head * skull * jaw,
@@ -128,6 +135,44 @@ def weights(p, palm):
         "Wrist": hand,
         "Fingers": fingers,
     }
+    # The upper arm runs diagonally in front of the chest. Let its lower
+    # end pivot on the knee and blend into the shoulder at the deltoid.
+    available = max(0, 1 - sum(row.values()))
+    biceps = (
+        smooth((-p.y - 0.425) / 0.15)
+        * smooth((p.x - 0.096) / 0.105)
+        * smooth((0.52 - p.x) / 0.116)
+        * smooth((1.49 - p.z) / 0.154)
+    )
+    row["Humerus"] = available * biceps * smooth((p.z - 0.99) / 0.135)
+    row["Thorax"] = available * (1 - biceps) * smooth((p.z - 1.105) / 0.31)
+    row["Seat"] = max(0, 1 - sum(row.values()))
+    return row
+
+
+def dress(root, rig):
+    # Convert the bevelled embroidery to mesh so the thread can use the
+    # exact same bone weights and wind deformations as the underlying wool.
+    bpy.ops.object.select_all(action="DESELECT")
+    for ob in root.children:
+        if ob.type == "CURVE":
+            ob.select_set(True)
+            bpy.context.view_layer.objects.active = ob
+    bpy.ops.object.convert(target="MESH")
+    for ob in root.children:
+        if ob.type != "MESH" or ob.name.startswith("Senator"):
+            continue
+        pinned = ob.name.startswith(("Fibula", "Filigree"))
+        chest = ob.vertex_groups.new(name="Thorax")
+        seat = ob.vertex_groups.new(name="Seat")
+        # Taper the pull out above the freely hanging and wind-driven hem.
+        for v in ob.data.vertices:
+            pull = 1 if pinned else smooth((v.co.z - 1.125) / 0.42)
+            chest.add([v.index], pull, "REPLACE")
+            seat.add([v.index], 1 - pull, "REPLACE")
+        mod = ob.modifiers.new("Mantle on the shoulders", "ARMATURE")
+        mod.object = rig
+        mod.use_deform_preserve_volume = True
 
 
 def bind(root, stone):
@@ -140,7 +185,6 @@ def bind(root, stone):
         if v.index not in palm and d.length < 0.069:
             v.co -= V((0.61, -0.49, -0.63)) * (0.019 * smooth((0.069 - d.length) / 0.042))
         row = weights(v.co, v.index in palm)
-        row["Seat"] = max(0, 1 - sum(row.values()))
         for name, weight in row.items():
             if weight > 0:
                 groups[name].add([v.index], weight, "REPLACE")
@@ -156,6 +200,7 @@ def bind(root, stone):
     wreath.matrix_parent_inverse = (
         b.matrix_local @ Matrix.Translation((0, b.length, 0))
     ).inverted()
+    dress(root, rig)
     mouth(rig)
     return rig
 
@@ -171,31 +216,41 @@ def direction(rig, name, f, angles, shift=(0, 0, 0)):
 
 
 def act(rig, f, turn=0, lift=0, sky=0, jaw=0, flex=0):
-    # The neck initiates the rise. The wrist rolls away from the lifted chin
-    # and the ulna pivots around the elbow planted on the knee.
+    # The chin breaks contact first, then the rib cage opens toward the
+    # reader and carries the base of the neck. The last few degrees of a
+    # nod stay in the neck so a spoken accent doesn't rock the torso.
+    travel = smooth((lift - 0.08) / 0.92) - 0.125 * turn
+    lean = (-0.068 * travel, -0.062 * travel, -0.215 * travel)
+    opening = V((0, -0.009 * travel, 0.019 * travel))
+    direction(rig, "Thorax", f, lean, opening)
+    # Solve the rotation of the upper arm from its fixed elbow. The small
+    # difference in reach is taken up by the soft tissue at the shoulder.
+    target = spine + Euler(lean, "ZXY").to_quaternion() @ (shoulder - spine) + opening
+    upper = (shoulder - elbow).rotation_difference(target - elbow)
+    direction(rig, "Humerus", f, upper.to_euler("ZXY"))
     direction(
         rig,
         "Cervical",
         f,
-        (-0.04 * lift, -0.12 * lift, 0.062 * turn),
-        (-0.027 * lift, -0.012 * lift, 0.075 * lift),
+        (-0.026 * lift, -0.085 * lift, 0.058 * turn - 0.125 * lift),
+        (-0.009 * lift, 0, 0.014 * lift),
     )
     direction(
         rig,
         "Skull",
         f,
         (
-            -0.475 * lift - 0.31 * sky - 0.12 * abs(turn),
-            -0.058 * lift - 0.06 * turn,
-            -0.96 * lift + 0.61 * turn + 0.61 * sky,
+            -0.441 * lift - 0.31 * sky - 0.12 * abs(turn),
+            -0.048 * lift - 0.06 * turn,
+            -0.686 * lift + 0.59 * turn + 0.61 * sky,
         ),
-        (-0.021 * lift, 0, 0.012 * lift + 0.026 * abs(turn)),
+        (-0.006 * lift, 0, 0.006 * lift + 0.026 * abs(turn)),
     )
     # Delay the wrist slightly when rising. The fingertips are the last
     # to peel away from the cheek, then the palm opens towards the reader.
     wrist = 0.58 * lift + 0.42 * smooth(lift)
-    direction(rig, "Radius", f, (0.08 * wrist, 0.163 * wrist, 0.025 * turn))
-    direction(rig, "Wrist", f, (0.2 * wrist, -0.185 * wrist, -0.19 * wrist + 0.15 * turn))
+    direction(rig, "Radius", f, (0.195 * wrist, 0.059 * wrist, 0.025 * turn - 0.133 * wrist))
+    direction(rig, "Wrist", f, (0.2 * wrist, -0.357 * wrist, -0.298 * wrist + 0.15 * turn))
     direction(
         rig,
         "Mandible",

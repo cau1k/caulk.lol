@@ -5,9 +5,10 @@ from math import cos, sin, tau
 from studio import V, key, scene
 from thinker import smooth
 
-# A single file contains the articulated performance, a full rib excursion,
-# and a periodic wind action. The player chooses each breath's actual timing.
-inhale, peak, wind, count = 157, 174, 175, 42
+# Each row matches the five turns and fourteen lifts keyed in attention.py.
+# Sample the same posture at rest, half inhale and full inhale.
+inhale, columns, depths = 157, 19, 3
+wind, count = inhale + columns * depths, 42
 
 
 def expand(p):
@@ -44,9 +45,11 @@ def displace(part, name, field):
 
 
 def rig(root):
-    # Every tile is an equal distance along the deformation. The browser
-    # eases the time curve around the chosen peak of *each* breath.
-    levels = [(f, (f - inhale) / (peak - inhale)) for f in range(inhale, peak + 1)]
+    levels = [
+        (inhale + row * columns + step, row / (depths - 1))
+        for row in range(depths)
+        for step in (0, columns - 1)
+    ]
     levels.append((wind, 0))
     for part in root.children:
         if part.type not in ("MESH", "CURVE") or part.name == "Labrum":
@@ -73,7 +76,7 @@ def rig(root):
                     lambda p, order=order, q=q: swell(p, order, q * tau / 4),
                 )
                 pose.slider_min = -1
-                key(pose, "value", peak, 0)
+                key(pose, "value", wind - 1, 0)
                 for i in range(count + 1):
                     phase = -i * order * tau / count
                     key(pose, "value", wind + i, sin(phase) if q else cos(phase))
@@ -87,8 +90,9 @@ def rig(root):
         ("Half voice", 119),
         ("Open vowels", 132),
         ("Uncurl fingers", 145),
-        ("Breathe in", inhale),
-        ("Full breath", peak),
+        ("Resting ribs", inhale),
+        ("Half breath", inhale + columns),
+        ("Full breath", inhale + 2 * columns),
         ("Zephyr", wind),
     ]:
         scene.timeline_markers.new(name, frame=frame)

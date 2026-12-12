@@ -4,7 +4,7 @@ import sys
 
 import bpy
 from anatomy import act, bind
-from breath import rig
+from breath import columns, depths, inhale, rig, wind
 from studio import scene
 
 
@@ -60,7 +60,15 @@ def render(root, cam, dest, finish):
                 act(bones, 106 + i - 33 + 13 * step, lift=lift, sky=sky, jaw=(step + 1) / 3)
     for i in range(12):
         act(bones, 145 + i, flex=i / 11)
-    act(bones, 157)
+    # Repeat complete poses, including the arm and head occluding the
+    # chest, so the shoulder receives their shadows at each inclination.
+    for row in range(depths):
+        start = inhale + row * columns
+        for i in range(5):
+            act(bones, start + i, turn=(i - 2) / 2)
+        for i in range(1, 15):
+            act(bones, start + 4 + i, lift=i / 14)
+    act(bones, wind)
     rig(root)
     parts = set(root.children_recursive)
     for part in scene.objects:
