@@ -205,13 +205,14 @@ export function Oracle({
               ref={(button) => {
                 input.current.icons[index] = button;
                 if (index === 0) firstCard.current = button;
+                if (button) button.ontouchend = tapRelic;
               }}
               className="oracle-card"
               data-chosen={invoking === skill.id || undefined}
               aria-label={`Open ${skill.title}`}
               title={skill.title}
               onPointerEnter={(e) => {
-                if (e.pointerType !== "mouse") return;
+                if (!e.isPrimary) return;
                 input.current.held = true;
                 input.current.aim = index === 0 ? -1 : 1;
               }}
@@ -277,4 +278,16 @@ export function Oracle({
       </footer>
     </section>
   );
+}
+
+// The browser hit-tests again for a touch's delayed click. A moving relic can
+// leave that spot and turn the tap into a background strike. Use a native
+// touchend listener so preventDefault can suppress that second hit test.
+function tapRelic(event: TouchEvent) {
+  const button = event.currentTarget;
+  if (!(button instanceof HTMLButtonElement) || !event.cancelable) return;
+  event.preventDefault();
+  if (event.touches.length || event.changedTouches.length !== 1) return;
+  const finger = event.changedTouches[0];
+  if (button.contains(document.elementFromPoint(finger.clientX, finger.clientY))) button.click();
 }

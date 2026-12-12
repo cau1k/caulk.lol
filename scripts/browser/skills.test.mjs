@@ -272,6 +272,11 @@ test("ground taps cast thunder and the orbiting icons discharge before opening",
   await icon.tap();
   await expect(page.getByRole("dialog", { name: "Walzer" })).toBeVisible({ timeout: 20_000 });
   assert.deepEqual(await page.evaluate(() => window.discharge), ["walzer", false]);
+  assert.equal(
+    cues.filter(({ cue }) => cue === "thunder.wav").length,
+    1,
+    "only the ground tap strikes",
+  );
   // Native close events are queued. A second tap can arrive before React sees that event.
   await page.evaluate(() => {
     document.querySelector("dialog").close();
