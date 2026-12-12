@@ -31,3 +31,15 @@ for name in quill lyre; do
 done
 blender -b --python-exit-code 1 -P "$src/effects.py" -- "$work"
 for name in comet glass harp wisp; do atlas "$name" 6x4 88; done
+
+# Paper and the seal are separate from the live type. Both bindings use
+# the same projected leaf, so there is only one motion file to ship.
+for name in quill lyre; do
+  for project in codex seal; do
+    blender -b --python-exit-code 1 -P "$src/$project.py" -- "$work" "$name"
+  done
+  for layer in spread seal; do
+    ffmpeg -y -i "$work/$name-$layer.png" -c:v libwebp -quality 91 "$media/$name-$layer.webp"
+  done
+done
+cp "$work/fold.json" apps/blog/src/components/skills/folio/fold.json
