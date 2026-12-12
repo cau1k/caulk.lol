@@ -14,8 +14,12 @@
   outline: none;
 }
 .skills-game .skill-reader::backdrop {
-  background: radial-gradient(ellipse, #030516a6, #010315ed);
-  backdrop-filter: blur(4px);
+  /* Keep the paused room out of the per-frame compositing work while the
+     leaf moves. The edges shade the shelf labels behind the reader toolbar. */
+  background:
+    linear-gradient(#020419 7%, transparent 20% 80%, #010315 95%),
+    radial-gradient(ellipse, #050718a8 10%, #030519ed 64%, #010315 89%);
+  backdrop-filter: none;
 }
 .skills-game .skill-reader-top,
 .skills-game .reader-resources {
