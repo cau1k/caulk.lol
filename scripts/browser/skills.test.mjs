@@ -261,6 +261,11 @@ test("the Thinker lifts his head from his hand and only speaks one Latin line at
   await consult.click();
   await expect(page.getByRole("button", { name: "Enter storm temple" })).toBeVisible();
   assert.equal(voice().length, 1);
+  // A second target can take focus while he finishes his sentence. The
+  // moon sits beyond the talking poses on the same Blender strip.
+  await page.getByRole("button", { name: "Call shooting stars" }).click();
+  await expect(page.locator(".archive-message")).toBeEmpty({ timeout: 7000 });
+  await expect.poll(() => figure.evaluate((el) => Number(el.dataset.pose))).toBeGreaterThan(100);
 });
 
 test("the philosopher remembers the moon, even with motion disabled", async (t) => {

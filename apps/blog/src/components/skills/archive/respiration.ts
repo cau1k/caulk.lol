@@ -1,19 +1,17 @@
-// Read the actual Blender deformations in order. Change the depth, timing
-// and end-of-breath pause independently on each excursion. The first breath
-// starts under way so a quiet visitor immediately catches the shoulder rising.
+// The Blender strip is evenly spaced from rest to a small expansion
+// under the wool. Choose a new extent and timing for each breath.
 function breath() {
-  const sigh = Math.random() < 0.16;
-  const rise = 1.28 + Math.random() * 0.62 + (sigh ? 0.5 : 0);
-  const fall = 1.94 + Math.random() * 0.85 + (sigh ? 0.48 : 0);
-  const end = rise + fall + 0.14 + Math.random() * 0.56;
-  return { rise, fall, end, depth: sigh ? 1 : 0.63 + Math.random() * 0.28 };
+  const rise = 1.95 + Math.random() * 0.62;
+  const fall = 2.85 + Math.random() * 0.92;
+  const end = rise + fall + 0.36 + Math.random() * 0.68;
+  return { rise, fall, end, depth: 0.58 + Math.random() * 0.32 };
 }
 
 export function respiration() {
   let cycle = breath();
-  let elapsed = cycle.rise * 0.26;
+  let elapsed = cycle.rise * 0.22;
   let fold = Math.random();
-  let wind = 0.66;
+  let wind = 0.45;
   let target = 0.5;
   let remaining = 0;
   let gust = 0;
@@ -28,18 +26,19 @@ export function respiration() {
         cycle = breath();
       }
       const { rise, fall, depth } = cycle;
-      // Blender supplies the easing as well as the positions in the atlas.
-      const ribs =
-        depth * Math.max(0, elapsed < rise ? elapsed / rise : 1 - (elapsed - rise) / fall);
+      // A half-cosine on each side leaves the ribs at zero velocity
+      // through the crest, the longer release and the resting pause.
+      const phase = elapsed < rise ? elapsed / rise : Math.max(0, 1 - (elapsed - rise) / fall);
+      const ribs = depth * (0.5 - 0.5 * Math.cos(Math.PI * phase));
       remaining -= dt;
       if (remaining <= 0) {
-        remaining = 0.9 + Math.random() * 3.6;
-        target = 0.14 + Math.random() ** 1.4 * 1.17;
+        remaining = 2.1 + Math.random() * 4.2;
+        target = 0.16 + Math.random() ** 1.4 * 0.78;
       }
-      // A small drag on the hanging cloth follows the lift at its clasp.
-      gust *= Math.exp(-1.56 * dt);
-      wind += (target + gust + ribs * 0.23 - wind) * (1 - Math.exp(-dt * 1.5));
-      fold = (fold + dt * (0.056 + 0.119 * wind)) % 1;
+      // The hanging wool catches gusts independently of the clasp.
+      gust *= Math.exp(-1.18 * dt);
+      wind += (target + gust - wind) * (1 - Math.exp(-dt * 0.95));
+      fold = (fold + dt * (0.035 + 0.08 * wind)) % 1;
       return { ribs, fold, wind };
     },
   };

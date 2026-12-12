@@ -3,6 +3,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { skills, type Skill } from "../catalog";
 import type { Play, Speak, Line } from "../mixer";
 import { Forum } from "./forum";
+import { speechLead } from "./posture";
 import { Shelf } from "./shelf";
 import { enchant } from "./spells";
 import timings from "./timing.json";
@@ -101,7 +102,8 @@ export function Archive({
     thought.current = null;
     setMessage(line);
     const done = () => setMessage(undefined);
-    if (!speak(line, done)) hide.current = setTimeout(done, timings[line].duration * 1000 + 560);
+    if (!speak(line, done))
+      hide.current = setTimeout(done, (timings[line].duration + speechLead) * 1000);
   }
 
   const shortcut = useEffectEvent((event: KeyboardEvent) => {

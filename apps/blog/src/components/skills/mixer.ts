@@ -1,3 +1,4 @@
+import { speechLead } from "./archive/posture";
 import timings from "./archive/timing.json";
 
 /** One continuous room tone, with independent short-lived voices above it.
@@ -144,7 +145,7 @@ export function createMixer(inTemple: boolean) {
     if (!active || speaker) return false;
     const source = context.createBufferSource();
     speaker = source;
-    const start = context.currentTime + (line ? 0.56 : 0.12);
+    const start = context.currentTime + (line ? speechLead : 0.12);
     if (line && done) {
       delivery = { jaw: timings[line].jaw, start, done };
       balance();

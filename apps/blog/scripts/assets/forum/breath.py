@@ -16,7 +16,9 @@ def expand(p):
     rise = smooth((p.z - 1.19) / 0.32)
     collar = smooth((0.244 - p.x) / 0.146)
     side = smooth((0.22 - p.y) / 0.65)
-    return V((-0.022, -0.032 * side, 0.035)) * rise * collar
+    # Let the ribs widen under the wool. A large vertical displacement at
+    # the clavicle otherwise reads as a shrug in the close portrait lens.
+    return V((-0.0045, -0.008 * side, 0.0065)) * rise * collar
 
 
 def swell(p, order, quarter):
@@ -42,19 +44,23 @@ def displace(part, name, field):
 
 
 def rig(root):
+    # Every tile is an equal distance along the deformation. The browser
+    # eases the time curve around the chosen peak of *each* breath.
+    levels = [(f, (f - inhale) / (peak - inhale)) for f in range(inhale, peak + 1)]
+    levels.append((wind, 0))
     for part in root.children:
         if part.type not in ("MESH", "CURVE") or part.name == "Labrum":
             continue
         if part.name.startswith(("Fibula", "Filigree")):
             # Treat the brooch as one rigid pin carried by the fabric.
             base = part.location.copy()
-            for f, value in [(inhale, 0), (peak, 1), (wind, 0)]:
+            for f, value in levels:
                 key(part, "location", f, base + expand(V((0.062, -0.68, 1.539))) * value)
             continue
         stone = part.name.startswith("Senator")
         ribs = displace(part, "Inspiration", expand)
-        for f in (inhale, peak, wind):
-            key(ribs, "value", f, float(f == peak))
+        for f, value in levels:
+            key(ribs, "value", f, value)
         if stone:
             continue
         # A pair of quadrature shape keys per frequency keeps the trim on

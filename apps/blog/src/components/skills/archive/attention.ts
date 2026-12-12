@@ -1,4 +1,5 @@
 import { performancePlate } from "./performance";
+import { posture } from "./posture";
 import type { projection } from "./screen";
 import { respiration } from "./respiration";
 import { weather } from "./weather";
@@ -18,20 +19,16 @@ export function attention(
   const air = weather(sky, clouds, stars, tall);
   const body = respiration();
   const paint = performancePlate(canvas, atlas);
+  const actor = posture();
   let elapsed = 0;
-  let flex = 0;
   let reach = 0;
   let settle = 0;
-  let nod = 0;
   let idleUntil = 0;
   let aim: Glance = { turn: 0, lift: 0, until: 0 };
   let wandering = { turn: 0, lift: 0 };
   let heldUntil = 0;
   let last = 0;
   let frame = 0;
-  let pose = 0;
-  let speed = 0;
-  let listening = true;
 
   function glance(target: EventTarget | null, x: number, y: number, deliberate: boolean) {
     const at = performance.now();
@@ -53,17 +50,17 @@ export function attention(
     if (sky) lift = 29 + Math.min(1, Math.max(0, (0.24 - dy) * 5)) * 23;
     if (visitor) lift = 39 + Math.tanh((0.26 - dy) * 9) * 6;
     if (moon) lift = 56;
-    const strength = deliberate ? 1 : book ? 0.9 : 0.8;
+    const strength = deliberate || book ? 1 : 0.91;
     aim = {
-      turn: Math.tanh(dx * (book ? 11 : 5)) * 24 * strength,
+      turn: Math.tanh(dx * (book ? 14 : 5)) * 24 * strength,
       lift,
-      until: at + (deliberate ? 2100 : book ? 3200 : 1550),
+      until: at + (deliberate ? 3200 : book ? 4600 : 2350),
     };
     if (book || deliberate) {
       reach = deliberate ? 1 : 0.65;
-      settle = elapsed + (deliberate ? 0.9 : 0.54);
+      settle = elapsed + (deliberate ? 1.55 : 1.1);
     }
-    if (deliberate) heldUntil = at + 710;
+    if (deliberate) heldUntil = at + 920;
   }
   function point(event: PointerEvent) {
     air.follow(event.clientX, event.clientY);
@@ -88,7 +85,10 @@ export function attention(
   }
   function release() {
     air.release();
-    aim.until = Math.min(aim.until, Math.max(performance.now() + 200, heldUntil));
+    // A press moves focus off the preceding target. That focusout (or
+    // pointerleave on a touch screen) must not cancel the new gesture.
+    const now = performance.now();
+    if (now > heldUntil) aim.until = Math.min(aim.until, now + 200);
   }
 
   function draw(now: number) {
@@ -100,52 +100,33 @@ export function attention(
     const weatherChanged = air.paint(dt, wind);
     const speaking = stage.hasAttribute("data-speaking");
     const jaw = speechLevel();
+    // Finish the sentence facing the reader, then follow the latest cue.
+    if (speaking && aim.until > now) aim.until = Math.max(aim.until, now + 1800);
     const idle = !speaking && now > aim.until;
     if (idle && elapsed >= idleUntil) {
       // Notice a new arrival, then alternate between a passing glance,
       // studying the desk and looking out into the sky.
       const up = elapsed < 0.1 || (!wandering.lift && Math.random() < 0.42);
-      idleUntil = elapsed + 1.65 + Math.random() * 2.5;
+      idleUntil = elapsed + 4.2 + Math.random() * 3.6;
       wandering = {
-        turn: Math.random() * 28 - 15,
-        lift: up ? (elapsed < 0.1 ? 27 : 14 + Math.random() * 32) : 0,
+        turn: Math.random() * 36 - 18,
+        lift: up ? (elapsed < 0.1 ? 35 : 22 + Math.random() * 29) : 0,
       };
       reach = 0.25 + Math.random() * 0.54;
-      settle = elapsed + 0.5 + Math.random() * 0.8;
+      settle = elapsed + 0.95 + Math.random() * 1.2;
     }
     const { lift, turn } = idle ? wandering : aim;
-    const raised = speaking || lift > 0;
-    // Both strips meet at the seated rest. Brake before crossing the joint,
-    // even when a pointer reverses in the middle of a deep turn.
-    if (listening !== raised && Math.abs(pose) < 0.34) {
-      listening = raised;
-      speed = pose = 0;
-    }
-    const crossing = listening !== raised;
-    nod += (jaw - nod) * (1 - Math.exp(-dt * 7));
-    const drift = Math.sin(elapsed * 1.74) * 1.45 + ribs * 2.55;
-    let goal = listening ? lift + drift : turn - drift * 0.74;
-    let damping = now < heldUntil ? 11 : 8.6;
-    if (idle) damping = 3.9;
-    if (speaking) {
-      goal = 38.5 + drift - 4 * nod;
-      damping = 14;
-    }
-    if (crossing) {
-      goal = 0;
-      damping = idle ? 7 : 23;
-    }
-    // Closed-form critically damped motion keeps velocity continuous across
-    // new targets, including high refresh rate screens and dropped frames.
-    const delta = pose - goal;
-    const momentum = speed + damping * delta;
-    const decay = Math.exp(-damping * dt);
-    pose = goal + (delta + momentum * dt) * decay;
-    speed = (speed - damping * momentum * dt) * decay;
     if (elapsed > settle) reach = 0;
-    flex +=
-      ((speaking ? 0.45 + nod * 0.48 : reach) - flex) * (1 - Math.exp(-dt * (speaking ? 6 : 3.6)));
-    paint(listening, pose, jaw, flex, ribs, fold);
+    const drift = Math.sin(elapsed * 0.91) * 0.46 + ribs * 0.38;
+    const { raised, pose, flex } = actor.advance(dt, {
+      lift: lift > 0 ? Math.min(56, lift + drift) : 0,
+      turn: turn - drift,
+      reach,
+      idle,
+      speaking,
+      jaw,
+    });
+    paint(raised, pose, jaw, flex, ribs, fold);
     screen.paint(weatherChanged);
   }
   function start() {

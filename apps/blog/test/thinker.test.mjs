@@ -1,7 +1,30 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { posture, speechLead } from "../src/components/skills/archive/posture.ts";
 import { respiration } from "../src/components/skills/archive/respiration.ts";
 import timings from "../src/components/skills/archive/timing.json" with { type: "json" };
+
+test("a deep turn takes time and still reaches the speaking poses before the first vowel", () => {
+  for (const fps of [15, 60, 120]) {
+    const actor = posture();
+    const cue = { lift: 0, turn: -23, reach: 1, idle: false, speaking: false, jaw: 0 };
+    function advance(seconds) {
+      let frame;
+      for (let i = 0; i < Math.round(seconds * fps); i++) frame = actor.advance(1 / fps, cue);
+      return frame;
+    }
+    const start = advance(0.25);
+    assert.ok(start.pose < -2 && start.pose > -11);
+    assert.ok(advance(1.25).pose < -22);
+    cue.speaking = true;
+    advance(speechLead);
+    for (const width of timings.salve.jaw) {
+      cue.jaw = width / 100;
+      const { raised, pose } = actor.advance(1 / 40, cue);
+      if (width > 5) assert.ok(raised && pose >= 33 && pose <= 45);
+    }
+  }
+});
 
 test("breaths taper to rest at both ends with a longer release", (t) => {
   t.mock.method(Math, "random", () => 0.5);

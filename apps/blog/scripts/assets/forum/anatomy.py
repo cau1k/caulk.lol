@@ -177,8 +177,8 @@ def act(rig, f, turn=0, lift=0, sky=0, jaw=0, flex=0):
         rig,
         "Cervical",
         f,
-        (-0.04 * lift, -0.12 * lift, 0.046 * turn),
-        (-0.019 * lift, 0, 0.067 * lift),
+        (-0.04 * lift, -0.12 * lift, 0.062 * turn),
+        (-0.027 * lift, -0.012 * lift, 0.075 * lift),
     )
     direction(
         rig,
@@ -187,7 +187,7 @@ def act(rig, f, turn=0, lift=0, sky=0, jaw=0, flex=0):
         (
             -0.475 * lift - 0.31 * sky - 0.12 * abs(turn),
             -0.058 * lift - 0.06 * turn,
-            -0.96 * lift + 0.57 * turn + 0.61 * sky,
+            -0.96 * lift + 0.61 * turn + 0.61 * sky,
         ),
         (-0.021 * lift, 0, 0.012 * lift + 0.026 * abs(turn)),
     )
@@ -203,7 +203,7 @@ def act(rig, f, turn=0, lift=0, sky=0, jaw=0, flex=0):
         (0.027 * jaw, 0.033 * jaw, 0),
         (-0.006 * jaw, 0.003 * jaw, -0.017 * jaw),
     )
-    direction(rig, "Fingers", f, (0.08 * flex, -0.16 * flex, 0.035 * flex))
+    direction(rig, "Fingers", f, (0.10 * flex, -0.19 * flex, 0.044 * flex))
 
 
 def mouth(rig):
