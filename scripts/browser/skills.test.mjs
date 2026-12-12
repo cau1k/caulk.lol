@@ -103,10 +103,83 @@ async function observeSound(page, played) {
   });
 }
 
+// The temple is an optional encounter in the archive. Test it through the same
+// shortcut as a visitor, with the old sound preference explicitly off.
+async function enterTemple(page) {
+  await page.addInitScript(() => localStorage.setItem("caulk-shelf-sound", "off"));
+  await page.goto(`${origin}/skills.html`);
+  const wizard = page.getByRole("button", { name: "Talk to the archivist" });
+  for (let i = 0; i < 3; i++) await wizard.click();
+  await page.getByRole("button", { name: "Enter storm temple" }).click();
+}
+
+test("the archive plays notes, remembers a loop and respects mute", async (t) => {
+  const page = await browser.newPage();
+  t.after(() => page.close());
+  const played = [];
+  await observeSound(page, played);
+  await page.goto(`${origin}/skills.html`);
+  await expect(page.getByRole("heading", { name: "The Skill Archive" })).toBeVisible();
+  await expect(page.locator(".archive canvas")).toBeVisible();
+  assert.deepEqual(played, []);
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "Open Walzer" })).toBeVisible();
+  const count = (name) => played.filter(({ cue }) => cue === name).length;
+  await expect.poll(() => count("awaken.wav")).toBe(1);
+  await expect.poll(() => count("library.mp3")).toBe(1);
+  await page.keyboard.press("1");
+  await page.keyboard.press("5");
+  await page.keyboard.press("8");
+  await expect.poll(() => count("glass.wav")).toBe(3);
+  await page.getByRole("button", { name: "Loop melody" }).click();
+  await expect.poll(() => count("glass.wav")).toBeGreaterThan(5);
+  await page.getByRole("button", { name: "Stop loop" }).click();
+  await page.keyboard.press("m");
+  await expect(page.getByRole("button", { name: "Shelf sound" })).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
+  const muted = played.length;
+  await page.keyboard.press("4");
+  await page.keyboard.press("r");
+  await expect(page.getByRole("heading", { name: "The Skill Archive" })).toBeVisible();
+  assert.equal(played.length, muted);
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Shelf sound" })).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
+});
+
+test("turn pages, try both skills, unlock the temple and return", async (t) => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  t.after(() => page.close());
+  await page.goto(`${origin}/skills.html`);
+  await page.keyboard.press("?");
+  await expect(page.getByRole("dialog", { name: "Controls" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Enter archive" }).tap();
+  await page.getByRole("button", { name: "Open Write Simply" }).tap();
+  const reader = page.getByRole("dialog");
+  await reader.getByRole("button", { name: "Simplify sentence" }).tap();
+  await expect(reader.getByText("We need more time.")).toBeVisible();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("dialog", { name: "Walzer" })).toBeVisible();
+  await reader.getByRole("button", { name: "Play glass" }).tap();
+  await reader.getByRole("button", { name: "Previous skill" }).tap();
+  await expect(page.getByRole("dialog", { name: "Write Simply" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Open Write Simply" })).toBeFocused();
+  await page.getByRole("button", { name: "Enter storm temple" }).tap();
+  await expect(page.locator(".oracle")).toBeVisible();
+  await page.getByRole("button", { name: "Back to archive" }).tap();
+  await expect(page.getByRole("button", { name: "Open Walzer" })).toBeVisible();
+});
+
 test("Jupiter moves before input and summons both playable skill cards", async (t) => {
   const page = await browser.newPage({ viewport: { width: 960, height: 700 } });
   t.after(() => page.close());
-  await page.goto(`${origin}/skills.html`);
+  await enterTemple(page);
   const stage = page.getByRole("region", { name: "Jupiter’s oracle" });
   await expect(stage).toBeVisible({ timeout: 3000 });
   const actor = stage.locator("canvas[data-actor]");
@@ -139,7 +212,7 @@ test("ground taps cast thunder and the orbiting icons discharge before opening",
   t.after(() => page.close());
   const cues = [];
   await observeSound(page, cues);
-  await page.goto(`${origin}/skills.html`);
+  await enterTemple(page);
   const stage = page.getByRole("region", { name: "Jupiter’s oracle" });
   await expect(stage.locator("canvas")).toBeVisible({ timeout: 20_000 });
   // A relic can cross the empty space between the brand and the view switch.
@@ -191,7 +264,7 @@ for (const reduced of [false, true]) {
     const cues = [];
     const replies = () => cues.filter(({ cue }) => /^(audet|iterum|satis)\.wav$/.test(cue));
     await observeSound(page, cues);
-    await page.goto(`${origin}/skills.html`);
+    await enterTemple(page);
     const stage = page.locator(".oracle");
     if (!reduced) await expect(stage.locator("canvas")).toBeVisible({ timeout: 20_000 });
     await page.getByRole("button", { name: "Shelf sound" }).tap();
@@ -233,14 +306,14 @@ for (const width of [320, 390, 1440]) {
       const errors = [];
       page.on("pageerror", (error) => errors.push(error.message));
       await page.goto(`${origin}/skills.html`);
-      await expect(page.getByRole("heading", { name: "You seek the arts?" })).toBeVisible();
-      await page.locator(".oracle-still img").evaluate((image) => image.decode());
+      await expect(page.getByRole("heading", { name: "The Skill Archive" })).toBeVisible();
+      await page.locator(".archive-art img").evaluate((image) => image.decode());
       await page.screenshot({
         path: resolve(repository, `test-results/skills/${width}-${theme}.png`),
       });
-      await expect(page.locator(".oracle canvas")).toHaveCount(0);
-      await page.getByRole("button", { name: "Approach Jupiter" }).click();
-      const cards = page.locator(".oracle-card");
+      await expect(page.locator(".archive canvas")).toHaveCount(0);
+      await page.getByRole("button", { name: "Enter archive" }).click();
+      const cards = page.locator(".archive-card");
       await expect(cards).toHaveCount(2);
       for (const hotspot of await cards.all()) {
         const bounds = await hotspot.boundingBox();
@@ -281,7 +354,7 @@ for (const width of [320, 390, 1440]) {
         "aria-current",
         "page",
       );
-      await expect(page.locator(".oracle")).toHaveCount(0);
+      await expect(page.locator(".archive")).toHaveCount(0);
       await expect(page.getByRole("heading", { name: "Write Simply" })).toBeVisible();
       await page.screenshot({
         path: resolve(repository, `test-results/skills/plain-${width}-${theme}.png`),
@@ -291,7 +364,7 @@ for (const width of [320, 390, 1440]) {
       await expect(dialog).toBeVisible();
       await dialog.getByRole("button", { name: "Close skill" }).click();
       await page.getByRole("link", { name: "Scene", exact: true }).click();
-      await expect(page.locator(".oracle")).toBeVisible();
+      await expect(page.locator(".archive")).toBeVisible();
       assert.deepEqual(errors, []);
     });
   }
@@ -322,6 +395,10 @@ test("the shelf plays Walzer cues on demand and keeps plaintext silent", async (
   });
   t.after(() => page.close());
   const played = [];
+  await page.addInitScript(() => {
+    if (!localStorage.getItem("caulk-shelf-sound"))
+      localStorage.setItem("caulk-shelf-sound", "off");
+  });
   await observeSound(page, played);
   const roomLevel = () => page.evaluate(() => window.templeBed.gain.value);
   const cues = () => played.filter((entry) => !entry.loop).map((entry) => entry.cue);
@@ -342,7 +419,7 @@ test("the shelf plays Walzer cues on demand and keeps plaintext silent", async (
   assert.deepEqual(played, []);
 
   await sound.click();
-  await expect.poll(() => beds()).toEqual([{ cue: "ambience.mp3", loop: true }]);
+  await expect.poll(() => beds()).toEqual([{ cue: "library.mp3", loop: true }]);
   await expect.poll(() => cues().at(-1)).toBe("copy.wav");
   const fullVolume = await roomLevel();
   await volume.click();
@@ -371,13 +448,10 @@ test("the shelf plays Walzer cues on demand and keeps plaintext silent", async (
   await page.reload();
   await page.goBack();
   await expect(page.getByRole("link", { name: "Scene" })).toHaveAttribute("aria-current", "page");
-  await page.getByRole("button", { name: "Approach Jupiter" }).click();
-  await expect.poll(() => cues().at(-1)).toBe("summon.wav");
-  await page.getByRole("button", { name: "Call lightning" }).click();
-  await expect.poll(() => cues().slice(-2).sort()).toEqual(["audet.wav", "thunder.wav"]);
+  await page.getByRole("button", { name: "Enter archive" }).click();
+  await expect.poll(() => cues().at(-1)).toBe("awaken.wav");
   await sound.click();
   await volume.click();
   await expect(reader).toBeVisible();
-  assert.equal(cues().length, 7);
   await expect.poll(() => page.evaluate(() => window.templeBed.context.state)).toBe("suspended");
 });
