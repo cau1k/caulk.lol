@@ -12,7 +12,7 @@ The Thinker follows a passing pointer, looks at books and turns further on a del
 
 Each camera has its own lens, moon and braziers. Keep the media query in `archive/forum.tsx` aligned with the portrait rules in `archive/room.css`. The video and the gesture canvas share a single projection. Reduced motion uses the complete still and the book covers. The video and actor pause behind dialogs and in hidden tabs.
 
-The static host can serve the entire MP4 to a byte-range request. WebKit may fire `playing` but stay on frame zero in that case. Fetch the selected camera once as a Blob and play its object URL. Rotation aborts an unfinished transfer and releases the previous URL. Verify that playback time advances on the hosted page.
+The static host can serve the entire MP4 to a byte-range request. WebKit may fire `playing` but stay on frame zero in that case. Fetch the selected camera once and use FileReader to produce a local data URL. This also avoids unreliable seeks into Blob URLs on WebKit with GStreamer. Only the original MP4 travels over the network. Rotation cancels unfinished transfers. Verify that playback time advances on the hosted page.
 
 ## Rendering the forum
 

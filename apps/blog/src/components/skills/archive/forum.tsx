@@ -34,26 +34,29 @@ export function Forum({
   }, []);
 
   // The static host returns 200 for range requests. WebKit expects 206 and
-  // can stall after 'playing'. Give it the complete short, seekable loop.
+  // can stall after 'playing'. A local data URL also keeps WebKit's media
+  // decoder from issuing range requests against a fragmented Blob.
   useEffect(() => {
     if (still || tall === undefined) return;
     const request = new AbortController();
-    let url: string | undefined;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") setSource(reader.result);
+    };
+    reader.onerror = () => console.error("Could not read the forum", reader.error);
     const path = tall ? "/media/skills/forum-tall.mp4" : "/media/skills/forum.mp4";
     async function load() {
       const response = await fetch(path, { signal: request.signal });
       if (!response.ok) throw new Error(`${path} returned ${response.status}`);
       const movie = await response.blob();
-      if (request.signal.aborted) return;
-      url = URL.createObjectURL(movie);
-      setSource(url);
+      if (!request.signal.aborted) reader.readAsDataURL(movie);
     }
     void load().catch((error: unknown) => {
       if (!request.signal.aborted) console.error("Could not load the forum", error);
     });
     return () => {
       request.abort();
-      if (url) URL.revokeObjectURL(url);
+      reader.abort();
       setSource(undefined);
     };
   }, [still, tall]);
