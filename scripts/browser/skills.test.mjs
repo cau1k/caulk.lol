@@ -210,6 +210,29 @@ test("the Roman forum uses the storm temple's pixel grid and grain", async (t) =
   assert.match(lines[1], /2px, .*3px/);
 });
 
+test("denying the forum a WebGL context keeps the books readable", async (t) => {
+  const page = await browser.newPage();
+  t.after(() => page.close());
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.addInitScript(() => {
+    const open = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (kind, options) {
+      if (kind === "webgl2") {
+        window.denied = true;
+        return null;
+      }
+      return open.call(this, kind, options);
+    };
+  });
+  await page.goto(`${origin}/skills.html`);
+  await page.waitForFunction(() => window.denied);
+  await expect(page.locator(".archive picture img")).toBeVisible({ timeout: 2000 });
+  await page.getByRole("button", { name: "Open Write Simply" }).click({ timeout: 3000 });
+  await expect(page.getByRole("dialog")).toBeVisible();
+  assert.deepEqual(errors, []);
+});
+
 test("the Thinker lifts his head from his hand and only speaks one Latin line at a time", async (t) => {
   const page = await browser.newPage();
   t.after(() => page.close());

@@ -25,7 +25,14 @@ export function projection(
   tall: boolean,
   onReady: () => void,
 ) {
-  const renderer = new WebGLRenderer({ canvas, antialias: false, depth: false });
+  // Ask the browser first. Three throws during construction if the driver
+  // denies a context, which would unmount the whole archive and its books.
+  const context = canvas.getContext("webgl2", { antialias: false, depth: false });
+  if (!context) {
+    console.error("Cannot project the forum without a WebGL 2 context");
+    return;
+  }
+  const renderer = new WebGLRenderer({ canvas, context });
   const actor = new CanvasTexture(figure);
   const air = new CanvasTexture(sky);
   const room = new VideoTexture(film);

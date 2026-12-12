@@ -112,6 +112,7 @@ export function Forum({
       tall,
       () => setReady(true),
     );
+    if (!output) return;
     actions.current = attention(canvas, clouds, root, plates.images, tall, output, speechLevel);
     return () => {
       actions.current?.dispose();

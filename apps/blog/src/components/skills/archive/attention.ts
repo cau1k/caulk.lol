@@ -11,7 +11,7 @@ export function attention(
   stage: HTMLElement,
   images: HTMLImageElement[],
   tall: boolean,
-  screen: ReturnType<typeof projection>,
+  screen: NonNullable<ReturnType<typeof projection>>,
   speechLevel: () => number,
 ) {
   const [atlas, clouds, stars] = images;
