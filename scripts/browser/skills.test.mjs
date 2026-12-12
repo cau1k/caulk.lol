@@ -474,7 +474,9 @@ test("the shelf plays Walzer cues on demand and keeps plaintext silent", async (
 });
 
 test("WebKit can play a phrase and turn the reader in landscape", async (t) => {
-  const safari = await webkit.launch();
+  // On Linux, liborc's JIT can SIGBUS when GStreamer creates the audio ring
+  // buffer. Use its compiled routines for this process. Web Audio stays live.
+  const safari = await webkit.launch({ env: { ...process.env, ORC_CODE: "backup" } });
   t.after(() => safari.close());
   const page = await safari.newPage({ viewport: { width: 844, height: 390 }, hasTouch: true });
   const played = [];
