@@ -233,6 +233,41 @@ test("denying the forum a WebGL context keeps the books readable", async (t) => 
   assert.deepEqual(errors, []);
 });
 
+test("the Thinker's shoulder follows his turn while his elbow stays planted", async (t) => {
+  const page = await browser.newPage();
+  t.after(() => page.close());
+  await page.goto(`${origin}/skills.html?view=plain`);
+  // Freeze the breath, wind and finger clocks. Sample the composited
+  // actor so a moving shoulder in Blender cannot be lost in the player.
+  const frames = await page.evaluate(async (url) => {
+    const { performancePlate } = await import(url);
+    const atlas = new Image();
+    atlas.src = "/media/skills/orator.webp";
+    await atlas.decode();
+    const canvas = document.createElement("canvas");
+    const paint = performancePlate(canvas, atlas);
+    const ctx = canvas.getContext("2d");
+    return [0, 10, 20, 30, 40].map((pose) => {
+      paint(true, pose, 0, 0, 0, 0);
+      const data = ctx.getImageData(0, 0, 660, 620).data;
+      // The edge of the mantle outlines the near shoulder. Trace the
+      // opposite edge of the negative space directly under the upper arm.
+      function edge(top, left, width) {
+        return Array.from({ length: width }, (_, i) => {
+          let y = top;
+          while (y < 620 && data[4 * (660 * y + left + i) + 3] < 128) y++;
+          return y;
+        }).reduce((a, b) => a + b, 0) / width;
+      }
+      return { shoulder: edge(60, 145, 130), knee: edge(380, 336, 10) };
+    });
+  }, `/@fs/${blog}/src/components/skills/archive/performance.ts`);
+  const lift = frames.map((frame) => frames[0].shoulder - frame.shoulder);
+  assert.ok(lift[4] > 10 && lift[4] < 46, `shoulder travel of ${lift} pixels`);
+  assert.ok(lift[1] < lift[2] && lift[2] < lift[3] && lift[3] < lift[4]);
+  assert.ok(frames.every((frame) => Math.abs(frame.knee - frames[0].knee) < 2));
+});
+
 test("the Thinker lifts his head from his hand and only speaks one Latin line at a time", async (t) => {
   const page = await browser.newPage();
   t.after(() => page.close());
