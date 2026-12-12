@@ -3,6 +3,7 @@
 import sys
 
 import bpy
+from anatomy import act, bind
 from breath import rig
 from studio import scene
 
@@ -43,13 +44,25 @@ def background(root, cam):
 
 
 def render(root, cam, dest, finish):
-    parts = set(root.children_recursive)
-    for part in parts:
-        if part.type == "MESH" and part.data.shape_keys:
-            for shape in list(part.data.shape_keys.key_blocks)[1:]:
-                shape.mute = False
-    bpy.data.objects["Nape"].animation_data.action_influence = 1
+    stone = next(o for o in root.children if o.name.startswith("Senator"))
+    bones = bind(root, stone)
+    for i in range(49):
+        act(bones, i + 1, turn=(i - 24) / 24)
+    # One continuous rise through eye contact to the moon. Sample the same
+    # thirteen positions around eye contact with increasing jaw excursion,
+    # so speech and a nod can run independently without a pasted-on face.
+    for i in range(1, 57):
+        lift = min(1, i / 40)
+        sky = max(0, (i - 40) / 16)
+        act(bones, 49 + i, lift=lift, sky=sky)
+        if 33 <= i <= 45:
+            for step in range(3):
+                act(bones, 106 + i - 33 + 13 * step, lift=lift, sky=sky, jaw=(step + 1) / 3)
+    for i in range(12):
+        act(bones, 145 + i, flex=i / 11)
+    act(bones, 157)
     rig(root)
+    parts = set(root.children_recursive)
     for part in scene.objects:
         if part not in parts and part.type in ("MESH", "CURVE"):
             part.visible_camera = False
@@ -58,22 +71,20 @@ def render(root, cam, dest, finish):
     scene.render.image_settings.color_mode = "RGBA"
     scene.render.resolution_x = 660
     scene.render.resolution_y = 620
-    scene.cycles.samples = 22
+    scene.cycles.samples = 20
     cam.data.lens = 46 / 0.62
     cam.data.shift_y = 0.15 / 0.62
     cam.data.dof.use_dof = False
     scene.render.filepath = "//renders/pose"
-    scene.frame_set(21)
+    scene.frame_set(89)
     if "save" in sys.argv:
         bpy.ops.file.pack_all()
-        bpy.ops.wm.save_as_mainfile(
-            filepath=str(dest / "attention.blend"), compress=True
-        )
+        bpy.ops.wm.save_as_mainfile(filepath=str(dest / "attention.blend"), compress=True)
     if finish:
         scene.render.filepath = str(dest / "pose")
         bpy.ops.render.render(animation=True)
         return
-    for f in [1, 21, 41, 60, 78, 79, 90, 104]:
+    for f in [1, 25, 49, 68, 89, 105, 139, 156, 174, 192]:
         scene.frame_set(f)
         scene.render.filepath = str(dest / f"view{f}.png")
         bpy.ops.render.render(write_still=True)

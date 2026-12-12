@@ -4,7 +4,7 @@ from math import cos, pi, sin, tau
 
 import bpy
 from mathutils import Matrix
-from studio import V, connect, key, linear, obj, orb, surface, wire
+from studio import V, connect, linear, obj, orb, surface, wire
 
 
 def smooth(x):
@@ -43,53 +43,11 @@ def senator(path, marble, wine, gold, amber):
     ob.data.materials.append(marble)
     root = obj("Contemplation", None, (-0.235, 0.02, 0))
     ob.parent = root
-    ob.shape_key_add(name="Stone")
-    # The chin and supporting hand meet in the scan. Keep the contact fixed,
-    # letting the skull turn about it, with a much smaller response in the shoulder.
-    pivot = V((0.54, -0.62, 1.405))
-    neck = obj("Nape", None, pivot, root)
-    crown = obj("Corona triumphalis", None, V((0.563, -0.614, 1.659)) - pivot, neck)
+    # The actor pass attaches the wreath to the skull bone. Leave the
+    # original, closed scan in the room for the reflection and the posters.
+    crown = obj("Corona triumphalis", None, (0.563, -0.614, 1.659), root)
     crown.rotation_euler = (0.15, 0.42, -0.13)
     laurel(crown, gold, amber)
-    poses = [
-        ("West", (-0.018, -0.126, -0.39), -0.016),
-        ("East", (0.032, 0.06, 0.299), 0.013),
-        ("Listen", (-0.17, -0.208, -0.15), -0.004),
-    ]
-    # Pose 21 is neutral. The final strip is a separate inclination toward the sky.
-    for name, turn, lean in poses:
-        pose = ob.shape_key_add(name=name, from_mix=False)
-        r = (
-            Matrix.Rotation(turn[2], 3, "Z")
-            @ Matrix.Rotation(turn[1], 3, "Y")
-            @ Matrix.Rotation(turn[0], 3, "X")
-        )
-        for v in pose.data:
-            p = v.co.copy()
-            f = (
-                smooth((p.x - 0.238) / 0.16)
-                * smooth((p.z - 1.392) / 0.118)
-                * smooth((-0.24 - p.y) / 0.2)
-            )
-            v.co = p.lerp(pivot + r @ (p - pivot), f)
-            shoulder = smooth((p.z - 1.22) / 0.28) * (1 - f) * smooth((0.49 - p.x) / 0.19)
-            v.co.x += lean * shoulder
-            v.co.y -= 0.013 * shoulder
-        for frame in range(1, 61):
-            if name == "Listen":
-                amount = max(0, (frame - 41) / 19)
-            elif name == "East":
-                amount = (frame - 21) / 20 if 21 < frame <= 41 else 0
-            else:
-                amount = max(0, (21 - frame) / 20)
-            key(pose, "value", frame, amount)
-            if amount or frame == 21:
-                key(neck, "rotation_euler", frame, tuple(amount * x for x in turn))
-    # The room loop uses neutral geometry for shadows. Actor renders re-enable the keys.
-    for shape in list(ob.data.shape_keys.key_blocks)[1:]:
-        shape.mute = True
-    neck.animation_data.action_influence = 0
-    neck.rotation_euler = (0, 0, 0)
     mantle(root, wine, gold)
     return root
 

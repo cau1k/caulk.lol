@@ -2,22 +2,21 @@
 
 from math import cos, sin, tau
 
-import bpy
 from studio import V, key, scene
 from thinker import smooth
 
-# A single file contains the existing three glances, a full rib excursion,
+# A single file contains the articulated performance, a full rib excursion,
 # and a periodic wind action. The player chooses each breath's actual timing.
-inhale, peak, wind, count = 61, 78, 79, 42
+inhale, peak, wind, count = 157, 174, 175, 42
 
 
 def expand(p):
     # The upper arm rolls back with the clavicle. Pin the supporting forearm,
     # jaw and the elbow on the knee. Displace in object space, before projection.
     rise = smooth((p.z - 1.19) / 0.32)
-    collar = smooth((0.306 - p.x) / 0.188)
+    collar = smooth((0.244 - p.x) / 0.146)
     side = smooth((0.22 - p.y) / 0.65)
-    return V((-0.014, -0.022 * side, 0.025)) * rise * collar
+    return V((-0.022, -0.032 * side, 0.035)) * rise * collar
 
 
 def swell(p, order, quarter):
@@ -43,23 +42,16 @@ def displace(part, name, field):
 
 
 def rig(root):
-    neck = bpy.data.objects["Nape"]
-    key(neck, "rotation_euler", inhale, (0, 0, 0))
     for part in root.children:
-        if part.type not in ("MESH", "CURVE"):
+        if part.type not in ("MESH", "CURVE") or part.name == "Labrum":
             continue
         if part.name.startswith(("Fibula", "Filigree")):
             # Treat the brooch as one rigid pin carried by the fabric.
             base = part.location.copy()
             for f, value in [(inhale, 0), (peak, 1), (wind, 0)]:
-                key(
-                    part, "location", f, base + expand(V((0.062, -0.68, 1.539))) * value
-                )
+                key(part, "location", f, base + expand(V((0.062, -0.68, 1.539))) * value)
             continue
         stone = part.name.startswith("Senator")
-        if stone:
-            for pose in list(part.data.shape_keys.key_blocks)[1:]:
-                key(pose, "value", inhale, 0)
         ribs = displace(part, "Inspiration", expand)
         for f in (inhale, peak, wind):
             key(ribs, "value", f, float(f == peak))
@@ -81,9 +73,14 @@ def rig(root):
                     key(pose, "value", wind + i, sin(phase) if q else cos(phase))
     for name, frame in [
         ("Look west", 1),
-        ("Rest", 21),
-        ("Look east", 41),
-        ("Look up", 60),
+        ("Rest", 25),
+        ("Look east", 49),
+        ("Address the reader", 89),
+        ("Moon", 105),
+        ("Consonants", 106),
+        ("Half voice", 119),
+        ("Open vowels", 132),
+        ("Uncurl fingers", 145),
         ("Breathe in", inhale),
         ("Full breath", peak),
         ("Zephyr", wind),
