@@ -154,6 +154,54 @@ test("the books are in the room, with quiet, reversible responses before a click
   await expect(sound).toHaveAttribute("aria-pressed", "false");
 });
 
+test("the Roman forum uses the storm temple's pixel grid and grain", async (t) => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  t.after(() => page.close());
+  await page.goto(`${origin}/skills.html`);
+  const film = page.locator(".archive-film[data-ready]");
+  await film.waitFor();
+  const screen = film.locator(".archive-screen");
+  await expect(screen).toHaveJSProperty("width", 720);
+  await expect(screen).toHaveJSProperty("height", 450);
+  await expect(screen).toHaveCSS("image-rendering", "pixelated");
+  const lines = await page.locator(".archive").evaluate((node) => {
+    const grain = getComputedStyle(node, "::after");
+    return [grain.opacity, grain.backgroundImage];
+  });
+  assert.equal(lines[0], "0.35");
+  assert.match(lines[1], /2px, .*3px/);
+});
+
+test("the Thinker lifts his head from his hand and only speaks one Latin line at a time", async (t) => {
+  const page = await browser.newPage();
+  t.after(() => page.close());
+  const played = [];
+  await observeSound(page, played);
+  await page.goto(`${origin}/skills.html`);
+  await page.locator(".archive-film[data-ready]").waitFor();
+  const figure = page.locator(".archive-thinker");
+  const consult = page.getByRole("button", { name: "Consult the philosopher" });
+  await consult.click();
+  await consult.click();
+  // The highest point of the resting laurel is at y=91. Measure real alpha
+  // above that silhouette, independent of the movie and speech caption.
+  const lifted = () =>
+    figure.evaluate((canvas) => {
+      const pixels = canvas.getContext("2d").getImageData(310, 0, 240, 70);
+      return pixels.data.filter((value, i) => i % 4 === 3 && value > 180).length;
+    });
+  await expect.poll(lifted).toBeGreaterThan(240);
+  const voice = () => played.filter(({ cue }) => cue.endsWith(".mp3") && cue !== "library.mp3");
+  await expect.poll(voice).toEqual([{ cue: "salve.mp3", loop: false }]);
+  await expect(page.locator(".archive-message [lang=la]")).toHaveText("Salvē, viātor.");
+  await expect.poll(() => figure.evaluate((el) => Number(el.dataset.jaw))).toBeGreaterThan(0.15);
+  await page.keyboard.press("m");
+  await expect.poll(() => figure.evaluate((el) => Number(el.dataset.jaw))).toBe(0);
+  await consult.click();
+  await expect(page.getByRole("button", { name: "Enter storm temple" })).toBeVisible();
+  assert.equal(voice().length, 1);
+});
+
 test("the Thinker breathes and the hem and clouds move even with a still pointer", async (t) => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   t.after(() => page.close());
@@ -621,7 +669,7 @@ test("the shelf plays Walzer cues on demand and keeps plaintext silent", async (
   await page.goBack();
   await expect(page.locator(".archive")).toBeVisible();
   await page.getByRole("button", { name: "Consult the philosopher" }).click();
-  await expect.poll(() => cues().at(-1)).toBe("murmur.wav");
+  await expect.poll(() => cues().at(-1)).toBe("salve.mp3");
   await expect.poll(() => beds().length).toBe(2);
   await sound.click();
   await volume.click();
