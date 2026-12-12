@@ -65,3 +65,9 @@ print(
     len(guides.objects),
     "muscle and tendon paths",
 )
+
+# Fibres must be driven once. A second armature (e.g. from the mantle)
+# silently doubles their excursion even when the guides are camera-hidden.
+for part in guides.objects:
+    assert len(part.modifiers) == 1, (part.name, list(part.modifiers.keys()))
+    assert len(part.vertex_groups) == 2, part.name

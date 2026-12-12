@@ -107,7 +107,6 @@ def bind(root, stone):
         if v.index not in palm and d.length < 0.069:
             v.co -= V((0.61, -0.49, -0.63)) * (0.019 * smooth((0.069 - d.length) / 0.042))
     points, weights = bind_skin(stone, palm)
-    model(stone, rig, points, weights)
     mod = stone.modifiers.new("Articulation", "ARMATURE")
     mod.object = rig
     mod.use_deform_preserve_volume = True
@@ -121,6 +120,8 @@ def bind(root, stone):
         b.matrix_local @ Matrix.Translation((0, b.length, 0))
     ).inverted()
     dress(root, rig)
+    # The mantle pass binds all remaining meshes, so add the fibre guides afterwards.
+    model(stone, rig, points, weights)
     mouth(rig)
     return rig
 
