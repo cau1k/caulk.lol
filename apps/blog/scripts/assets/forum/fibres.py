@@ -403,7 +403,9 @@ def paths():
             action = "Grip" if side == "L" and channel == "Release" else channel
             if side == "R" and channel == "Grip":
                 action = "Release"
-            yield name + "." + side, action, start + "." + side, end + "." + side, radius, *path
+            # Both thighs originate on a single pelvic bone.
+            attachment = start if start == "Pelvis" else start + "." + side
+            yield name + "." + side, action, attachment, end + "." + side, radius, *path
     for side, hand in digits.items():
         wrist = limbs[side]["Wrist"]
         for i, (name, (mcp, pip, dip, _)) in enumerate(hand.items()):

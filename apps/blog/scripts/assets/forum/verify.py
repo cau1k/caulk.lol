@@ -71,3 +71,4 @@ print(
 for part in guides.objects:
     assert len(part.modifiers) == 1, (part.name, list(part.modifiers.keys()))
     assert len(part.vertex_groups) == 2, part.name
+    assert all(group.name in skeleton for group in part.vertex_groups), part.name
