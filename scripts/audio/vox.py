@@ -23,6 +23,7 @@ import hashlib
 import json
 import subprocess
 import sys
+from fractions import Fraction
 from pathlib import Path
 from urllib.request import urlretrieve
 
@@ -35,6 +36,11 @@ from scipy import ndimage, signal
 
 RATE = 24_000
 STEP = RATE // 40
+# The actor's original score was aligned after a 21:20 tape transfer.
+# Lengthening that take by 7/6 lowers the register by 2.67 semitones.
+# Combine both ratios in one pass so the consonants stay clean.
+PACE = Fraction(7, 6)
+TRANSFER = Fraction(21, 20) * PACE
 SOURCE = (
     "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/"
     "resolve/1939ad2a8e416c0acfeecc08a694d14ef25f2231"
@@ -98,8 +104,7 @@ def studio(directory):
             "speed": np.array([tempo], dtype=np.float32),
             "rests": rests,
         })
-        # Shift formants and pitch down together by just under a semitone.
-        raw = signal.resample_poly(audio[0].astype(float), 21, 20)
+        raw = signal.resample_poly(audio[0].astype(float), TRANSFER.numerator, TRANSFER.denominator)
         start, end = np.flatnonzero(abs(raw) > .002)[[0, -1]]
         return raw[max(start - 4 * STEP, 0):end + 4 * STEP]
 
@@ -113,7 +118,7 @@ def filtered(audio, band, mode):
 
 def perform(raw):
     """Remove room rumble and gently lift the consonants over the wind bed."""
-    dry = filtered(raw, 64, "high")
+    dry = filtered(raw, 52, "high")
     dry += .16 * filtered(dry, [1800, 4400], "bandpass")
     dry *= np.minimum(1, np.arange(len(raw)) / (RATE * .018))
     dry *= np.minimum(1, np.arange(len(raw))[::-1] / (RATE * .048))
@@ -196,7 +201,10 @@ def articulation(name, dry):
     movement = ndimage.gaussian_filter1d(normalized ** .65, 1.1, mode="constant")
     jaw = np.clip((movement - .048) / .90, 0, 1)
     times, width = zip(*GESTURES[name])
-    close = times[-1] + 165
+    # Trimming always leaves 100 ms before the first consonant. Stretch
+    # phonetic landmarks from that anchor, leaving the hall decay untouched.
+    times = 100 + (np.asarray(times) - 100) * float(PACE)
+    close = times[-1] + 165 * float(PACE)
     frames = np.arange(0, close + 25, 25)
     posed = np.interp(frames, [0, *times, close], [0, *width, 0])
     curve = ndimage.gaussian_filter1d(posed, 1.05, mode="constant")
