@@ -360,7 +360,7 @@ def torch_material(end):
 
 
 def pendant(sign, end, gold, gem):
-    # A hanging votive lamp doubles as the instrument change control.
+    # The lamp and its chain swing together about the ceiling pin.
     pin = obj("Lamp hinge", None, (1.40 * sign, -0.37, 2.5))
     for k in range(17):
         a = tau * k / 16

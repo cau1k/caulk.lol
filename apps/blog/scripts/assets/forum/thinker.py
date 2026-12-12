@@ -12,7 +12,7 @@ def smooth(x):
     return v * v * (3 - 2 * v)
 
 
-def senator(path, end, marble, wine, gold, amber):
+def senator(path, marble, wine, gold, amber):
     bpy.ops.import_scene.gltf(filepath=str(path))
     ob = next(o for o in bpy.context.selected_objects if o.type == "MESH")
     ob.name = "Senator • Rigsters, after Rodin"
@@ -44,40 +44,52 @@ def senator(path, end, marble, wine, gold, amber):
     root = obj("Contemplation", None, (-0.235, 0.02, 0))
     ob.parent = root
     ob.shape_key_add(name="Stone")
-    motion = ob.shape_key_add(name="Lift gaze")
-    pivot = V((0.445, -0.62, 1.44))
-    rise = (0.145, -0.34, 0.17)
+    # The chin and supporting hand meet in the scan. Keep the contact fixed,
+    # letting the skull turn about it, with a much smaller response in the shoulder.
+    pivot = V((0.54, -0.62, 1.405))
     neck = obj("Nape", None, pivot, root)
     crown = obj("Corona triumphalis", None, V((0.563, -0.614, 1.659)) - pivot, neck)
     crown.rotation_euler = (0.15, 0.42, -0.13)
     laurel(crown, gold, amber)
-    r = (
-        Matrix.Rotation(rise[2], 3, "Z")
-        @ Matrix.Rotation(rise[1], 3, "Y")
-        @ Matrix.Rotation(rise[0], 3, "X")
-    )
-    for v in motion.data:
-        p = v.co.copy()
-        # The chin rises off the hand, which stays anchored to the knee.
-        f = (
-            smooth((p.x - 0.263) / 0.18)
-            * smooth((p.z - 1.39) / 0.115)
-            * smooth((-0.27 - p.y) / 0.2)
+    poses = [
+        ("West", (-0.018, -0.126, -0.39), -0.016),
+        ("East", (0.032, 0.06, 0.299), 0.013),
+        ("Listen", (-0.17, -0.208, -0.15), -0.004),
+    ]
+    # Pose 21 is neutral. The final strip is a separate inclination toward the sky.
+    for name, turn, lean in poses:
+        pose = ob.shape_key_add(name=name, from_mix=False)
+        r = (
+            Matrix.Rotation(turn[2], 3, "Z")
+            @ Matrix.Rotation(turn[1], 3, "Y")
+            @ Matrix.Rotation(turn[0], 3, "X")
         )
-        v.co = p.lerp(pivot + r @ (p - pivot), f)
-        v.co.y += 0.015 * smooth((p.z - 1.02) / 0.48) * (1 - f)
-    for t, k in [
-        (0, 0),
-        (0.22, 0.04),
-        (0.42, 0.94),
-        (0.52, 1),
-        (0.72, 0.18),
-        (0.87, 0.03),
-        (1, 0),
-    ]:
-        frame = 1 + round(end * t)
-        key(motion, "value", frame, k)
-        key(neck, "rotation_euler", frame, tuple(k * a for a in rise))
+        for v in pose.data:
+            p = v.co.copy()
+            f = (
+                smooth((p.x - 0.238) / 0.16)
+                * smooth((p.z - 1.392) / 0.118)
+                * smooth((-0.24 - p.y) / 0.2)
+            )
+            v.co = p.lerp(pivot + r @ (p - pivot), f)
+            shoulder = smooth((p.z - 1.22) / 0.28) * (1 - f) * smooth((0.49 - p.x) / 0.19)
+            v.co.x += lean * shoulder
+            v.co.y -= 0.013 * shoulder
+        for frame in range(1, 61):
+            if name == "Listen":
+                amount = max(0, (frame - 41) / 19)
+            elif name == "East":
+                amount = (frame - 21) / 20 if 21 < frame <= 41 else 0
+            else:
+                amount = max(0, (21 - frame) / 20)
+            key(pose, "value", frame, amount)
+            if amount or frame == 21:
+                key(neck, "rotation_euler", frame, tuple(amount * x for x in turn))
+    # The room loop uses neutral geometry for shadows. Actor renders re-enable the keys.
+    for shape in list(ob.data.shape_keys.key_blocks)[1:]:
+        shape.mute = True
+    neck.animation_data.action_influence = 0
+    neck.rotation_euler = (0, 0, 0)
     mantle(root, wine, gold)
     return root
 

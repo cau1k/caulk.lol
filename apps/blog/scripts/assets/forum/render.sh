@@ -13,15 +13,21 @@ render() {
   ffmpeg -y -framerate 24 -i "$work/$camera/frame%04d.png" -an \
     -vf "hqdn3d=1.4:1:3:2,scale=$width:-2:flags=lanczos" -c:v libx264 -threads 7 \
     -preset slow -crf 23 -g 72 -profile:v high -pix_fmt yuv420p -movflags +faststart "$media/$movie.mp4"
-  ffmpeg -y -i "$work/$camera/frame0001.png" -c:v libwebp -quality 92 "$media/$poster.webp"
+  ffmpeg -y -i "$work/$camera/still.png" -c:v libwebp -quality 92 "$media/$poster.webp"
 }
 atlas() {
   ffmpeg -y -framerate 24 -i "$work/$1%04d.png" -vf "tile=$2" -frames:v 1 \
-    -c:v libwebp -quality "$3" "$media/$1.webp"
+    -c:v libwebp -quality "$3" "$media/$1${4:-}.webp"
 }
 render wide forum archive 1536
 render tall forum-tall portrait 768
-blender -b --python-exit-code 1 -P "$src/tablets.py" -- "$work" render
-for name in write-simply walzer; do atlas "$name" 5x4 92; done
+blender -b --python-exit-code 1 -P "$src/build.py" -- "$scan" "$work" actor save render
+ffmpeg -y -framerate 24 -i "$work/pose%04d.png" -vf tile=6x10 -frames:v 1 \
+  -c:v libwebp -quality 85 "$media/thinker.webp"
+for name in quill lyre; do
+  blender -b --python-exit-code 1 -P "$src/books.py" -- "$work" "$name" render
+  atlas "$name" 6x6 90 -book
+  ffmpeg -y -i "$work/${name}0001.png" -c:v libwebp -quality 92 "$media/$name-cover.webp"
+done
 blender -b --python-exit-code 1 -P "$src/effects.py" -- "$work"
 for name in comet glass harp wisp; do atlas "$name" 6x4 88; done

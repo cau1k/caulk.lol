@@ -158,7 +158,7 @@ test("turn pages, try both skills, unlock the temple and return", async (t) => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true });
   t.after(() => page.close());
   await page.goto(`${origin}/skills.html`);
-  await expect(page.locator(".archive canvas")).toBeVisible();
+  await expect(page.locator(".archive-thinker")).toBeVisible();
   await page.keyboard.press("?");
   await expect(page.getByRole("dialog", { name: "Controls" })).toBeVisible();
   await page.keyboard.press("Escape");
@@ -544,4 +544,29 @@ test("the philosopher, moon and braziers stay reachable around the books", async
     );
     assert.deepEqual(misses, [], `covered targets at ${width} x ${height}`);
   }
+});
+
+test("a longer shelf scrolls at reading size and follows keyboard focus", async (t) => {
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    reducedMotion: "reduce",
+  });
+  t.after(() => page.close());
+  await page.goto(`${origin}/skills.html?collection=long`);
+  const books = page.locator(".archive-book");
+  await expect(books).toHaveCount(12);
+  assert.ok((await books.first().boundingBox()).width > 110);
+  await page.getByRole("button", { name: "More books" }).click();
+  await expect(page.getByRole("button", { name: "Previous books" })).toBeVisible();
+  await books.first().focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(books.last()).toBeFocused();
+  await expect(books.last()).toBeInViewport({ ratio: 0.95 });
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog", { name: "Volume 12" })).toBeVisible();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Escape");
+  await expect(books.first()).toBeFocused();
+  await expect(books.first()).toBeInViewport({ ratio: 0.95 });
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
 });

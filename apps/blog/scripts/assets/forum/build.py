@@ -10,9 +10,11 @@ here = Path(__file__).resolve().parent
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(here))
 bpy.ops.wm.read_factory_settings(use_empty=True)
-from math import cos, sin, tau
+from math import sin, tau
 
+from attention import background
 from capitol import armillary, fire_bowl, forum, lunar, pendant, rand, torch_material
+from marble import table
 from studio import V, bloom, box, key, light, linear, material, obj, optics, orb, scene
 from thinker import senator
 
@@ -29,7 +31,7 @@ w, h = (864, 1440) if tall else (1728, 1080)
 optics(
     w if finish or "save" in args else int(w * 0.625),
     h if finish or "save" in args else int(h * 0.625),
-    16 if finish or "save" in args else 7,
+    12 if finish or "save" in args else 7,
 )
 
 gold = material("Aurum", "fcb14d", 0.79, 0.27, tooth=37)
@@ -45,7 +47,8 @@ heart = material("Cinders", "ff6815", 0, 0.6, 3.75)
 flame = torch_material(end)
 gem = material("Sapphire", "42faff", 0.5, 0.26, 2.6)
 
-senator(scan, end, marble, wine, gold, lightgold)
+figure = senator(scan, marble, wine, gold, lightgold)
+table(gold, tall)
 forum(stone, gold, distant, heart)
 armillary(end, gold, glow, blue)
 for sign in (-1, 1):
@@ -53,9 +56,9 @@ for sign in (-1, 1):
         pendant(sign, end, gold, gem)
     fire_bowl(
         (
-            sign * (1.26 if not tall else 0.485),
-            -0.53 if not tall else -1.06,
-            0.18 if not tall else 0.345,
+            sign * (1.28 if not tall else 0.608),
+            -0.53 if not tall else -1.19,
+            0.413 if not tall else 0.55,
         ),
         end,
         metal,
@@ -117,7 +120,7 @@ for i in range(780):
 moon = material("Luna", "87b2ee", 0, 0.66, 2.02)
 lunar(moon)
 luna = orb(
-    "Luna", (2.20 if not tall else -1.09, 7, 3.39 if not tall else 3.89), (0.223,) * 3, moon, n=46
+    "Luna", (2.34 if not tall else -1.19, 7, 3.33 if not tall else 3.68), (0.223,) * 3, moon, n=46
 )
 luna.visible_diffuse = False
 luna.visible_glossy = False
@@ -136,17 +139,14 @@ cam = obj(
 scene.camera = cam
 cam.data.sensor_fit = "VERTICAL"
 cam.data.sensor_height = 24
-for j in range(25):
-    a = tau * j / 24
-    frame = 1 + round(end * j / 24)
-    at = V((0.38 * sin(a), -5.65 + 0.185 * cos(a), 0.71 + 0.107 * sin(a)))
-    target = V((-0.018, -0.37, 0.971 if tall else 0.949))
-    key(cam, "location", frame, at)
-    key(cam, "rotation_euler", frame, (target - at).to_track_quat("-Z", "Y").to_euler())
-cam.data.lens = 43 if tall else 51
+# The actor uses this same viewpoint in a square gate. A fixed lens lets
+# the visitor steer him independently of the surrounding eight-second loop.
+cam.location = (0, -5.465, 0.71)
+cam.rotation_euler = (V((0, -0.37, 0.86)) - cam.location).to_track_quat("-Z", "Y").to_euler()
+cam.data.lens = 38 if tall else 46
 cam.data.dof.use_dof = True
 cam.data.dof.focus_distance = 5.13
-cam.data.dof.aperture_fstop = 2.7
+cam.data.dof.aperture_fstop = 9
 cam.data.dof.aperture_blades = 9
 bloom()
 scene.frame_set(1)
@@ -167,8 +167,17 @@ if "save" in args:
     credit.use_fake_user = True
     bpy.ops.outliner.orphans_purge(do_recursive=True)
     bpy.ops.file.pack_all()
-    bpy.ops.wm.save_as_mainfile(filepath=str(destination / "forum.blend"), compress=True)
-if finish:
+    if "actor" not in args:
+        bpy.ops.wm.save_as_mainfile(filepath=str(destination / "forum.blend"), compress=True)
+if "actor" in args:
+    from attention import render
+
+    render(figure, cam, destination, finish)
+elif finish:
+    scene.render.filepath = str(destination / "still.png")
+    bpy.ops.render.render(write_still=True)
+    # Retain the seated figure in reflective, shadow and indirect rays.
+    background(figure, cam)
     scene.render.filepath = str(destination / "frame")
     bpy.ops.render.render(animation=True)
 elif "save" not in args:
