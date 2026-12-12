@@ -213,6 +213,7 @@
   font: italic 500 clamp(16px, 1.6vw, 23px)/1.2 var(--font-serif);
   text-shadow: 0 2px 6px #010210;
   text-align: center;
+  text-wrap: balance;
   color: #fff1d3;
   opacity: 0;
   pointer-events: none;

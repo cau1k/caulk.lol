@@ -98,7 +98,7 @@ export function createMixer(inTemple: boolean) {
         if (!active || generation !== ticket) return;
         master.gain.setTargetAtTime(0.84, context.currentTime, 0.035);
         for (const cue of inTemple ? temple : archive) void load(cue).catch(report);
-        void load(inTemple ? lines[nextLine] : "salve").catch(report);
+        void load(inTemple ? lines[nextLine] : "solium").catch(report);
         if (bed) return;
         const buffer = await load(inTemple ? "ambience" : "library");
         if (!active || generation !== ticket) return;

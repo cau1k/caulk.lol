@@ -10,7 +10,7 @@ Add a skill in `catalog.ts` with a stable ID, a title, a binding name and its re
 
 The illustrated reader fetches the same pinned Markdown file as the install command on first open. The host must allow cross-origin reads. `folio/manuscript.tsx` caches the text in memory for the lifetime of the page and typesets the reviewed Markdown subset as React elements. Check new manuscripts for unsupported syntax. The front matter stays in the install file. The body flows across two columns on desktop or one on phones. After fonts load or the viewport changes, `folio/index.tsx` counts columns again and updates the tab order.
 
-The Thinker follows a passing pointer, looks at books and turns further on a deliberate press. He lifts his chin away from his hand to greet the reader. Tap him to hear a Latin line with an English translation. After the greeting, tap the moon or the clouds before the next question to change his answer. Passing through a cloud displaces it. Press either bank of mist or the moon to reveal a crown of stars and send a gust through the wool. The two fires sound a harp and change the light. Read the collection or consult the philosopher three times to find the storm temple. Sound starts on the first gesture. M mutes the mix and remembers the setting. Plaintext never creates an audio context.
+The Thinker follows a passing pointer, looks at books and turns further on a deliberate press. He lifts his chin away from his hand to address the reader. Tap him to hear a Latin line with an English translation. After the first line, tap the moon or the clouds to cue a remark about kings or the wind. The next tap on the philosopher plays the queued line and leaves the regular sequence in place. Passing through a cloud displaces it. Press either bank of mist or the moon to reveal a crown of stars and send a gust through the wool. The two fires sound a harp and change the light. Read the collection or consult the philosopher three times to find the storm temple. Sound starts on the first gesture. M mutes the mix and remembers the setting. Plaintext never creates an audio context.
 
 Each camera has its own lens, moon and braziers. Keep the media query in `archive/forum.tsx` aligned with the portrait rules in `archive/room.css`. The video and the gesture canvas share a single projection. Reduced motion uses the complete still and the book covers. The video and actor pause behind dialogs and in hidden tabs.
 
@@ -67,7 +67,7 @@ The player samples the chest at the same angle as the head, then blends between 
 
 ## Rendering the philosopher’s voice
 
-The seven Latin performances use Kokoro-82M v1 with a blend of the Nicola and Onyx voices. `scripts/audio/vox.py` pins the model and voice checksums, supplies the phonemes and pauses, and adds early reflections and a short stone-room tail. Only the compressed recordings and timed jaw curves go to the browser. Regenerate both together using uv and FFmpeg.
+The Thinker has seven original remarks on power. The Latin performances use Kokoro-82M v1 with a blend of the Nicola and Onyx voices. `scripts/audio/vox.py` pins the model and voice checksums, supplies the phonemes and pauses, and adds early reflections and a short stone-room tail. Each entry in `LINES` pairs the Latin and English captions with the phonemes for that take. The browser reads the captions, duration and jaw curve from `timing.json`. Regenerate that file and the recordings together using uv and FFmpeg.
 
 ```sh
 work=$(mktemp -d)
@@ -76,7 +76,7 @@ cp "$work"/out/*.mp3 apps/blog/public/media/skills/
 cp "$work/out/timing.json" apps/blog/src/components/skills/archive/
 ```
 
-The voice script stretches the dry performance and the phonetic landmarks by 7/6. This drops the register by 2.67 semitones while leaving the reflections at their original times. The mixer gives the head a 1.12 second lead to turn from either book, then samples the jaw at 40 Hz against the audio clock. Each line reserves the voice until its tail ends. Mute, a hidden tab or opening a book cancels pending speech. With sound off, the Latin and translation still appear. With reduced motion, the voice remains available over the still image.
+The voice script stretches the dry performance by 7/6 after the original tape transfer. This drops the register by 2.67 semitones while leaving the reflections at their original times. If the words or pace change, mark the new vowels, closures and pauses in `GESTURES` in milliseconds from the start of the finished recording. The mixer gives the head a 1.12 second lead to turn from either book, then samples the jaw at 40 Hz against the audio clock. Each line reserves the voice until its tail ends. Mute, a hidden tab or opening a book cancels pending speech. With sound off, the Latin and translation still appear. With reduced motion, the voice remains available over the still image.
 
 `books.py` mounts the quill and lyre on separate leather bindings. `vellum.py` builds both sides of each leaf along an arc of constant length. The cover rotates at the spine, then each page turns with a slight corner lead. `archive/book.tsx` plays the 6 × 6 sheet using the Web Animations API. `effects.py` supplies the smaller sky and fire accents.
 

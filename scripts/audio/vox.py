@@ -36,11 +36,9 @@ from scipy import ndimage, signal
 
 RATE = 24_000
 STEP = RATE // 40
-# The actor's original score was aligned after a 21:20 tape transfer.
-# Lengthening that take by 7/6 lowers the register by 2.67 semitones.
-# Combine both ratios in one pass so the consonants stay clean.
-PACE = Fraction(7, 6)
-TRANSFER = Fraction(21, 20) * PACE
+# The 21:20 tape transfer plus a 7/6 stretch deepen the voice. Combine
+# both in one pass before measuring mouth positions on the final takes.
+TRANSFER = Fraction(21, 20) * Fraction(7, 6)
 SOURCE = (
     "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/"
     "resolve/1939ad2a8e416c0acfeecc08a694d14ef25f2231"
@@ -51,15 +49,37 @@ ASSETS = {
     "voices/im_nicola.bin": "bc578e510d52a96d6940d46f12e96d7b3df00905dbea075113226d100e6e1ab0",
     "voices/am_onyx.bin": "da5d135b424164916d75a68ffb4c2abce3d7d5ccc82dd1ee6cf447ce286145e6",
 }
-# Text, phonemes, tempo, weight of the Italian speaker, beats held longer.
+# Original dialogue. Keep the two captions with the take that voices them.
+# Each score ends with phonemes, tempo, Italian voice share and extra beats.
 LINES = {
-    "salve": ("Salvē, viātor.", "sˈalweː, wiˈaːtor.", .86, .80, {"w": 1, "e": 2, ",": 2, " ": 2}),
-    "quid": ("Quid quaeris?", "kwˈɪd kwˈaɪrɪs?", .86, .65, {}),
-    "festina": ("Festīnā lentē.", "festˈiːnaː, lˈɛnteː.", .85, .65, {}),
-    "astra": ("Per aspera ad astra.", "pɛr ˈaspˌɛra ad ˈastra.", .86, .65, {"ɛ": 2, " ": 1}),
-    "aperi": ("Aperī librum.", "ˈaperiː lˈibrum.", .87, .65, {}),
-    "sapere": ("Sapere audē.", "sˈapɛrɛ ˈaʊdeː.", .86, .80, {"ɛ": 1, "ʊ": 1}),
-    "ventus": ("Audi. Ventus surgit.", "ˈaʊdi… wˈɛntʊs sˈʊrɡˌit.", .86, .65, {"i": 2, "…": 4, " ": 3}),
+    "solium": (
+        "Solium? Iam sedeō.", "A throne? I’m already sitting.",
+        "sˈoliʊm? iˈam sˈɛdɛoː.", .86, .82, {"?": 4, " ": 3},
+    ),
+    "rex": (
+        "Vidē quem rēx exspectet.", "Watch who the king waits for.",
+        "wˈɪdeː kwɛm reːks ɛkspˈɛktɛt.", .86, .74, {"e": 1, " ": 2},
+    ),
+    "caesar": (
+        "Caesar forēs pulsāvit. Legēbam.", "Caesar knocked. I was reading.",
+        "kˈaɪsar fˈoreːs pulsˈaːwɪt… leɡˈeːbam.", .88, .84, {"…": 5, "w": 1, "l": 1},
+    ),
+    "plausus": (
+        "Plausū egēs? Servīs.", "Need applause? They own you.",
+        "plˈaʊsuː ˈɛɡeːs? sˈɛrwiːs.", .86, .70, {"?": 1, "w": 2},
+    ),
+    "corona": (
+        "Illī corōna. Mihi Rōma.", "He got the crown. I got Rome.",
+        "ˈilliː kɔrˈoːna, mˈiɪ rˈoːma.", .86, .72, {",": 4},
+    ),
+    "luna": (
+        "Lūna meliōrēs rēgēs vīdit.", "The moon’s seen better kings.",
+        "lˈuːna mɛliˈoːreːs rˈeːɡeːs wˈiːdɪt.", .87, .76, {" ": 2, "w": 1},
+    ),
+    "ventus": (
+        "Ventō imperā. Age.", "Give the wind an order. Go on.",
+        "wˈɛntoː ˈɪmpɛraː… ˈaɡɛ.", .86, .62, {"…": 6},
+    ),
 }
 
 
@@ -151,39 +171,49 @@ def master(mix):
     return mix * gain
 
 
-# Landmarks from a phonetic alignment of each mastered take. The small jaw
-# widths of /w/ and /i/ and complete /p b m/ closures matter even at distance.
-# Each tuple holds milliseconds from playback start and opening in percent.
+# Landmarks aligned to the finished takes, in milliseconds and percent open.
+# Close the jaw on /p b m/ and through the pause between a setup and its reply.
 GESTURES = {
-    "salve": [
-        (100, 10), (265, 93), (375, 38), (446, 19), (554, 70), (730, 9),
-        (858, 32), (1015, 94), (1100, 81), (1230, 14), (1350, 59), (1500, 19),
+    "solium": [
+        (145, 12), (306, 76), (444, 28), (513, 38), (616, 30), (736, 0),
+        (917, 0), (1014, 33), (1176, 98), (1320, 0), (1460, 11), (1650, 70),
+        (1830, 20), (1940, 54), (2120, 78), (2260, 46),
     ],
-    "quid": [
-        (127, 17), (253, 39), (377, 9), (480, 24), (535, 16), (635, 100),
-        (770, 53), (826, 22), (900, 44), (1040, 8),
+    "rex": [
+        (196, 12), (302, 37), (398, 16), (489, 67), (628, 41), (736, 16),
+        (830, 73), (913, 0), (1008, 23), (1093, 79), (1230, 19), (1340, 65),
+        (1500, 16), (1680, 0), (1786, 82), (1970, 27), (2090, 18), (2190, 66),
+        (2350, 22), (2440, 12),
     ],
-    "festina": [
-        (130, 8), (241, 66), (357, 14), (449, 9), (556, 40), (667, 23),
-        (794, 90), (951, 22), (1060, 76), (1190, 25), (1360, 11), (1490, 63),
+    "caesar": [
+        (168, 14), (275, 94), (430, 26), (550, 74), (700, 21), (786, 10),
+        (868, 56), (960, 29), (1030, 67), (1125, 12), (1210, 0), (1310, 44),
+        (1410, 30), (1510, 10), (1650, 99), (1790, 84), (1875, 22), (1940, 43),
+        (2060, 0), (2250, 0), (2380, 64), (2490, 24), (2610, 77), (2770, 0),
+        (2860, 93), (3020, 0),
     ],
-    "astra": [
-        (137, 0), (230, 71), (343, 33), (469, 97), (601, 12), (710, 0),
-        (820, 67), (905, 29), (990, 87), (1100, 19), (1230, 95), (1410, 10),
-        (1560, 4), (1650, 23), (1760, 78),
+    "plausus": [
+        (186, 0), (271, 33), (349, 96), (481, 51), (549, 11), (657, 34),
+        (824, 75), (978, 28), (1070, 69), (1195, 14), (1294, 0), (1410, 8),
+        (1576, 74), (1722, 27), (1840, 13), (1960, 42), (2160, 12),
     ],
-    "aperi": [
-        (191, 94), (325, 0), (415, 67), (493, 18), (560, 40), (651, 22),
-        (744, 43), (816, 39), (918, 0), (1010, 21), (1093, 56), (1210, 0),
+    "corona": [
+        (202, 47), (313, 21), (462, 44), (583, 25), (688, 59), (794, 26),
+        (886, 80), (1060, 22), (1145, 94), (1360, 0), (1510, 0), (1620, 43),
+        (1730, 36), (1810, 22), (1940, 78), (2090, 67), (2200, 0), (2290, 94),
+        (2440, 54),
     ],
-    "sapere": [
-        (121, 13), (280, 95), (386, 0), (490, 64), (564, 22), (651, 57),
-        (738, 35), (842, 100), (1030, 48), (1140, 12), (1260, 67),
+    "luna": [
+        (215, 26), (330, 42), (457, 19), (524, 96), (687, 0), (757, 60),
+        (854, 24), (961, 39), (1094, 76), (1222, 27), (1300, 71), (1416, 11),
+        (1532, 7), (1618, 25), (1710, 76), (1850, 24), (1950, 65), (2060, 10),
+        (2250, 9), (2420, 42), (2610, 21), (2730, 45), (2880, 10),
     ],
     "ventus": [
-        (234, 94), (352, 49), (437, 14), (537, 47), (673, 8), (785, 2),
-        (893, 17), (983, 72), (1087, 26), (1142, 14), (1217, 42), (1343, 9),
-        (1487, 55), (1577, 27), (1670, 13), (1770, 45), (1934, 8),
+        (195, 14), (280, 73), (400, 23), (473, 13), (540, 66), (667, 35),
+        (757, 0), (879, 0), (955, 67), (1080, 27), (1194, 97), (1350, 72),
+        (1460, 0), (1590, 0), (1730, 97), (1810, 89), (1970, 31), (2090, 71),
+        (2220, 30),
     ],
 }
 
@@ -201,10 +231,7 @@ def articulation(name, dry):
     movement = ndimage.gaussian_filter1d(normalized ** .65, 1.1, mode="constant")
     jaw = np.clip((movement - .048) / .90, 0, 1)
     times, width = zip(*GESTURES[name])
-    # Trimming always leaves 100 ms before the first consonant. Stretch
-    # phonetic landmarks from that anchor, leaving the hall decay untouched.
-    times = 100 + (np.asarray(times) - 100) * float(PACE)
-    close = times[-1] + 165 * float(PACE)
+    close = times[-1] + 145
     frames = np.arange(0, close + 25, 25)
     posed = np.interp(frames, [0, *times, close], [0, *width, 0])
     curve = ndimage.gaussian_filter1d(posed, 1.05, mode="constant")
@@ -220,7 +247,7 @@ def render(directory):
     speak = studio(directory)
     room = reflections()
     timing = {}
-    for name, (line, *directions) in LINES.items():
+    for name, (line, english, *directions) in LINES.items():
         dry = perform(speak(*directions))
         mix = master(signal.fftconvolve(dry, room))
         wav = directory / f"{name}.wav"
@@ -229,7 +256,12 @@ def render(directory):
             "ffmpeg", "-y", "-nostdin", "-v", "error", "-i", str(wav), "-codec:a",
             "libmp3lame", "-b:a", "96k", str(out / f"{name}.mp3"),
         ], check=True)
-        timing[name] = {"duration": round(len(mix) / RATE, 4), "jaw": articulation(name, dry)}
+        timing[name] = {
+            "latin": line,
+            "english": english,
+            "duration": round(len(mix) / RATE, 4),
+            "jaw": articulation(name, dry),
+        }
         print(name, line, timing[name]["duration"], flush=True)
     (out / "timing.json").write_text(json.dumps(timing, ensure_ascii=False) + "\n")
 

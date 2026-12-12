@@ -9,16 +9,7 @@ import { enchant } from "./spells";
 import timings from "./timing.json";
 import "./room.css";
 
-const replies = {
-  salve: ["Salvē, viātor.", "Greetings, traveler."],
-  quid: ["Quid quaeris?", "What do you seek?"],
-  festina: ["Festīnā lentē.", "Make haste slowly."],
-  astra: ["Per aspera ad astra.", "Through hardship to the stars."],
-  aperi: ["Aperī librum.", "Open the book."],
-  sapere: ["Sapere audē.", "Dare to know."],
-  ventus: ["Audī. Ventus surgit.", "Listen. The wind is rising."],
-} satisfies Record<Line, [string, string]>;
-const dialogue: Line[] = ["salve", "quid", "aperi", "sapere", "festina", "astra", "ventus"];
+const dialogue: Line[] = ["solium", "rex", "caesar", "plausus", "corona", "luna", "ventus"];
 const shortcuts = [
   ["← →", "Browse books"],
   ["PgUp / PgDn", "Turn a page"],
@@ -176,7 +167,7 @@ export function Archive({
           className="archive-moon"
           aria-label="Call shooting stars"
           onClick={(event) => {
-            thought.current = "astra";
+            thought.current = "luna";
             sparks.current?.shower();
             play(
               "comet",
@@ -214,8 +205,8 @@ export function Archive({
       <div className="archive-message" role="status" aria-atomic="true">
         {message && !paused && (
           <span key={message}>
-            <span lang="la">{replies[message][0]}</span>
-            <small>{replies[message][1]}</small>
+            <span lang="la">{timings[message].latin}</span>
+            <small>{timings[message].english}</small>
           </span>
         )}
       </div>
