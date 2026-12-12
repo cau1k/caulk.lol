@@ -202,6 +202,38 @@ test("the Thinker lifts his head from his hand and only speaks one Latin line at
   assert.equal(voice().length, 1);
 });
 
+test("the philosopher remembers the moon, even with motion disabled", async (t) => {
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    reducedMotion: "reduce",
+    hasTouch: true,
+  });
+  t.after(() => page.close());
+  const played = [];
+  await observeSound(page, played);
+  await page.goto(`${origin}/skills.html`);
+  const consult = page.getByRole("button", { name: "Consult the philosopher" });
+  const caption = page.locator(".archive-message");
+  await consult.tap();
+  await expect(caption).toContainText("Greetings, traveler.");
+  await expect.poll(() => played.some(({ cue }) => cue === "salve.mp3")).toBe(true);
+  await page.getByRole("button", { name: "Call shooting stars" }).tap();
+  await expect(caption).toBeEmpty({ timeout: 7000 });
+  await consult.focus();
+  await page.keyboard.press("Enter");
+  await expect(caption).toContainText("Per aspera ad astra.");
+  await expect.poll(() => played.some(({ cue }) => cue === "astra.mp3")).toBe(true);
+  await expect(page.locator(".archive canvas, .archive video")).toHaveCount(0);
+  await page.getByRole("button", { name: "Open Walzer" }).tap();
+  await expect(caption).toBeEmpty();
+  await page.getByRole("button", { name: "Close skill" }).tap();
+  await page.keyboard.press("m");
+  const last = played.length;
+  await consult.tap();
+  await expect(caption).toContainText("Quid quaeris?");
+  assert.equal(played.length, last);
+});
+
 test("the Thinker breathes and the hem and clouds move even with a still pointer", async (t) => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   t.after(() => page.close());
