@@ -2,7 +2,7 @@
  * Suspending the context freezes the playhead, including the loop's position. */
 const shared = ["open", "close", "copy", "invoke", "quill"] as const;
 const temple = [...shared, "summon", "thunder", "distant"] as const;
-const archive = ["glass", "awaken", "murmur", "comet", ...shared] as const;
+const archive = ["glass", "harp", "wisp", "awaken", "murmur", "comet", ...shared] as const;
 const lines = ["audet", "iterum", "satis"] as const;
 type Sample = (typeof temple)[number] | (typeof archive)[number];
 type Render = Sample | (typeof lines)[number] | "ambience" | "library";
@@ -25,6 +25,18 @@ export function createMixer(inTemple: boolean) {
   limiter.release.value = 0.18;
   master.connect(limiter);
   limiter.connect(context.destination);
+  // A filtered dotted-eighth echo gives the played notes a tail independent
+  // of their pitch. The reader and UI cues stay dry and articulate.
+  const echo = context.createDelay();
+  const tone = context.createBiquadFilter();
+  const feedback = context.createGain();
+  echo.delayTime.value = 0.28125;
+  tone.frequency.value = 2800;
+  feedback.gain.value = 0.23;
+  echo.connect(tone);
+  tone.connect(feedback);
+  feedback.connect(echo);
+  feedback.connect(master);
   const mouth = context.createAnalyser();
   mouth.fftSize = 512;
   const waveform = new Uint8Array(mouth.fftSize);
@@ -166,11 +178,11 @@ export function createMixer(inTemple: boolean) {
         if (render === "thunder") {
           const since = context.currentTime - lastCrack;
           level.gain.value = Math.min(1, 0.46 + since * 1.8);
-
           lastCrack = context.currentTime;
         }
         position.connect(level);
         level.connect(master);
+        if (render === "glass" || render === "harp" || render === "wisp") level.connect(echo);
         // Bound the number of tails during rapid taps. The bed stays on its own bus.
         if (voices.size >= 8) {
           const oldest = voices.values().next().value;

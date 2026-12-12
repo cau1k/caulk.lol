@@ -107,3 +107,86 @@
     gap: 5px;
   }
 }
+
+@font-face {
+  font-family: "Cinzel";
+  src: url("/fonts/cinzel/cinzel.woff2") format("woff2");
+  font-display: swap;
+  font-weight: 400 900;
+}
+.skills-game {
+  --display: "Cinzel", var(--font-serif);
+  --gold: #ffdda0;
+  --magic: #81f1eb;
+  --ink: #04051a;
+}
+.skills-game .skills-header {
+  padding: clamp(14px, 3.6svh, 42px) clamp(18px, 3.3vw, 65px);
+  color: #ffeac6;
+  text-shadow: 0 2px 5px #02000d;
+  filter: drop-shadow(0 1px 6px #020210);
+}
+.skills-game .skills-brand {
+  font-size: clamp(22px, 2vw, 30px);
+  letter-spacing: -0.045em;
+  gap: 10px;
+}
+.skills-game .skills-brand svg {
+  width: clamp(26px, 2.4vw, 36px);
+  fill: none;
+}
+.skills-game .skills-controls {
+  gap: 0;
+}
+.skills-game .skills-switch {
+  background: none;
+  padding: 0;
+  border: none;
+}
+.skills-game .skills-switch::before {
+  content: "";
+  width: 1px;
+  height: 16px;
+  background: #ffdda063;
+  margin: 0 clamp(12px, 1.5vw, 26px);
+}
+.skills-game .skills-controls :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 42px;
+  gap: 9px;
+  padding-inline: 0;
+  color: #ffefd7;
+  font: 500 12px/1 var(--font-mono);
+}
+.skills-game .skills-controls svg {
+  color: var(--gold);
+  width: 17px;
+  height: 17px;
+}
+.skills-game .skills-controls :is(a, button):hover,
+.skills-game .skills-brand:hover {
+  color: var(--magic);
+}
+.skills-game .archive-back {
+  margin-right: 22px;
+}
+@media (max-width: 600px) {
+  .skills-game .skills-brand {
+    gap: 6px;
+  }
+  .skills-game .skills-controls :is(a, button) {
+    font-size: 11px;
+    gap: 6px;
+  }
+  .skills-game .skills-switch svg {
+    display: block;
+  }
+  .skills-game .archive-back {
+    margin-right: 6px;
+    min-width: 32px;
+  }
+  .skills-game .archive-back span {
+    display: none;
+  }
+}

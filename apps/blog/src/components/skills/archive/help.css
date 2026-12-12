@@ -1,0 +1,49 @@
+.archive-help {
+  z-index: 6;
+  position: fixed;
+  margin: auto;
+  width: min(440px, 94vw);
+  max-height: 90svh;
+  background: #090c22;
+  border: 1px solid;
+  border-color: #b69058 !important;
+  padding: clamp(20px, 4vw, 34px);
+  color: var(--gold);
+  font: 15px/1.55 var(--font-sans);
+  touch-action: pan-y;
+  cursor: auto;
+}
+.archive-help::backdrop {
+  background: #010219bb;
+  backdrop-filter: blur(5px);
+}
+.archive-help header,
+.archive-help dl div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.archive-help h2 {
+  font: 600 25px var(--display);
+}
+.archive-help dl {
+  margin: 14px 0 22px;
+}
+.archive-help dl div {
+  padding: 7px 0;
+  gap: 22px;
+}
+.archive-help dt {
+  font: 12px var(--font-mono);
+}
+.archive-help dd {
+  text-align: right;
+  color: #fff8e4;
+}
+.archive-help p {
+  margin-bottom: 12px;
+  color: #cec3b2;
+}
+.archive-help a {
+  float: right;
+}

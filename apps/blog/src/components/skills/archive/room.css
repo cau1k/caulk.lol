@@ -1,0 +1,494 @@
+@import "./help.css";
+.archive {
+  --look-x: 0;
+  --look-y: 0;
+  isolation: isolate;
+  position: relative;
+  height: 100svh;
+  min-height: 490px;
+  overflow: clip;
+  background: var(--ink);
+  color: var(--gold);
+  user-select: none;
+  touch-action: none;
+  cursor: crosshair;
+  -webkit-tap-highlight-color: transparent;
+}
+.archive-art {
+  position: absolute;
+  height: 100%;
+  width: max(100%, 135svh);
+  top: 0;
+  left: 50%;
+  translate: -50% 0;
+  transform-origin: 50% 37%;
+  transition:
+    transform 1.2s cubic-bezier(0.23, 0.73, 0.22, 1),
+    filter 1s;
+}
+.archive-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.archive[data-light="1"] .archive-art {
+  filter: sepia(0.75) saturate(1.4);
+}
+.archive[data-light="2"] .archive-art {
+  filter: hue-rotate(46deg) saturate(0.85);
+}
+.archive[data-open] .archive-art {
+  transform: scale(1.1) translateY(-4%);
+}
+.archive::before {
+  content: "";
+  z-index: 1;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      to bottom,
+      #02021593,
+      transparent 16%,
+      transparent 53%,
+      #05031917 66%,
+      #02021370
+    ),
+    radial-gradient(ellipse at 50% 43%, transparent 30%, #06041c20 57%, #010214bd 100%);
+}
+.archive canvas {
+  position: absolute;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+.archive-art button {
+  position: absolute;
+  translate: -50% -50%;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 50%;
+}
+.archive-moon {
+  width: 6%;
+  height: 10%;
+  left: 69.6%;
+  top: 10%;
+}
+.archive-moon:hover {
+  box-shadow: 0 0 38px #edffff75;
+  background: #fff7af25;
+}
+.archive-book {
+  width: 26%;
+  height: 13%;
+  left: 49.4%;
+  top: 55%;
+  background: radial-gradient(ellipse at center, #62fff459, transparent 70%);
+  mix-blend-mode: screen;
+  animation: kindle 3s infinite alternate;
+}
+.archive-book:hover {
+  background: radial-gradient(ellipse at center, #88fff6de, transparent 75%);
+}
+.archive-wizard {
+  width: 13%;
+  height: 16%;
+  left: 49.5%;
+  top: 32%;
+}
+/* The eyes are separate lights. Their sockets sit under the brim in both paintings. */
+.archive-eyes {
+  position: absolute;
+  left: 49.48%;
+  top: 31%;
+  width: 4.5%;
+  height: 4.8%;
+  translate: -50% -50%;
+  background: radial-gradient(ellipse closest-side, #03010e 70%, transparent 100%);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-inline: 0.7%;
+  pointer-events: none;
+}
+.archive-eyes i {
+  width: 17%;
+  height: 48%;
+  background: #fff9c5;
+  box-shadow:
+    0 0 3px 1px #ff9714,
+    0 0 9px 2px #ff5806;
+  translate: calc(var(--look-x) * 130%) calc(var(--look-y) * 40%);
+  animation: blink 5.8s infinite;
+  transition: translate 0.18s;
+}
+.archive-art:has(.archive-wizard:hover) .archive-eyes i {
+  height: 62%;
+  background: white;
+}
+.archive-fire {
+  position: absolute;
+  width: 15%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: radial-gradient(circle, #ff8c2799, #fb661333 35%, transparent 69%);
+  mix-blend-mode: screen;
+  pointer-events: none;
+  animation: kindle 0.36s ease-in-out infinite alternate;
+}
+.archive-fire.left {
+  left: 14%;
+  top: 37%;
+}
+.archive-fire.right {
+  left: 89%;
+  top: 44%;
+  animation-delay: -0.27s;
+}
+.archive-heading {
+  position: absolute;
+  z-index: 3;
+  inset: 62.5% 0 5%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: clamp(18px, 3.5svh, 43px);
+  pointer-events: none;
+  animation: inscription 0.67s ease-out both;
+}
+.archive-heading h1 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.42em;
+  font: 600 clamp(32px, min(5.25vw, 8.8svh), 108px)/1.1 var(--display);
+  letter-spacing: 0.045em;
+  color: transparent;
+  background: linear-gradient(#fffbea 8%, #fff2c7 38%, #ffe09b 55%, #d9a552 86%);
+  background-clip: text;
+  filter: drop-shadow(0 2px #5b331c) drop-shadow(0 4px 10px #110827);
+  white-space: nowrap;
+}
+.archive-heading h1 i {
+  width: 1.55em;
+  height: 1px;
+  background: linear-gradient(to right, transparent, #d9a65f 68%, transparent 68%);
+  position: relative;
+  display: block;
+}
+.archive-heading h1 i:last-child {
+  rotate: 180deg;
+}
+.archive-heading h1 i::after,
+.archive-heading h1 i::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  translate: 0 -50%;
+  background: #ffda92;
+  width: 0.35em;
+  height: 0.46em;
+  right: 0;
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0% 50%, 39% 39%);
+}
+.archive-heading h1 i::before {
+  width: 0.13em;
+  height: 0.16em;
+  right: 0.44em;
+}
+.archive-enter {
+  --cut: 11px;
+  --corners: polygon(
+    var(--cut) 0,
+    calc(100% - var(--cut)) 0,
+    100% var(--cut),
+    100% calc(100% - var(--cut)),
+    calc(100% - var(--cut)) 100%,
+    var(--cut) 100%,
+    0 calc(100% - var(--cut)),
+    0 var(--cut)
+  );
+  position: relative;
+  pointer-events: auto;
+  display: grid;
+  place-items: center;
+  width: clamp(239px, 21vw, 322px);
+  height: clamp(52px, 7.2svh, 72px);
+  color: #ffebba;
+  font: 600 clamp(14px, 1.12vw, 18px)/1 var(--display);
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  background: linear-gradient(#ffebae, #c48a46 33%, #94622f 68%, #fbd487);
+  padding: 2px;
+  clip-path: var(--corners);
+  transition:
+    transform 0.2s,
+    filter 0.25s;
+}
+.archive-enter span {
+  --cut: 10px;
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(#1c3247, #0b142d 75%);
+  clip-path: var(--corners);
+}
+.archive-enter span::before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  background: linear-gradient(#987439, #cd9e5d);
+  clip-path: polygon(
+    7px 0,
+    calc(100% - 7px) 0,
+    100% 7px,
+    100% calc(100% - 7px),
+    calc(100% - 7px) 100%,
+    7px 100%,
+    0 calc(100% - 7px),
+    0 7px,
+    7px 0,
+    7px 1px,
+    1px 8px,
+    1px calc(100% - 8px),
+    8px calc(100% - 1px),
+    calc(100% - 8px) calc(100% - 1px),
+    calc(100% - 1px) calc(100% - 8px),
+    calc(100% - 1px) 8px,
+    calc(100% - 8px) 1px,
+    7px 1px
+  );
+}
+.archive-enter::before,
+.archive-enter::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  width: 5px;
+  height: 5px;
+  background: #e7b66a;
+  rotate: 45deg;
+  left: 16px;
+}
+.archive-enter::after {
+  left: auto;
+  right: 16px;
+}
+.archive-enter:is(:hover, :focus-visible) {
+  filter: brightness(1.45);
+  transform: translateY(-2px);
+}
+.archive-enter:active {
+  transform: scale(0.97);
+}
+.archive-footer {
+  position: absolute;
+  z-index: 4;
+  inset: auto clamp(18px, 3.3vw, 65px) clamp(8px, 2.65svh, 36px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.archive-footer button,
+.archive-help :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font: 400 12px var(--font-mono);
+  pointer-events: auto;
+  min-height: 42px;
+  color: #cabfae;
+}
+.archive-footer svg {
+  color: #e5bd79;
+}
+.archive :is(.archive-footer, .archive-help) :is(button, a):hover {
+  color: var(--magic);
+}
+.archive-footer .archive-secret {
+  color: var(--gold);
+  position: absolute;
+  left: 50%;
+  translate: -50%;
+  animation: inscription 0.6s ease both;
+}
+.archive-message {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  top: 42%;
+  translate: -50%;
+  pointer-events: none;
+  color: #fff0cf;
+  font: 500 clamp(12px, 1.1vw, 17px) var(--font-mono);
+  text-align: center;
+}
+.archive-message:not(:empty) {
+  background: #060620ec;
+  padding: 9px 16px;
+  box-shadow: inset 0 0 0 1px #bc9455;
+  animation: inscription 0.25s both;
+}
+@keyframes blink {
+  0%,
+  54%,
+  57%,
+  100% {
+    scale: 1;
+  }
+  55%,
+  56% {
+    scale: 1 0.08;
+  }
+}
+@keyframes kindle {
+  from {
+    opacity: 0.54;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes inscription {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (max-aspect-ratio: 9/10) {
+  .archive-art {
+    width: max(100%, 56svh);
+    height: 107%;
+  }
+  .archive-eyes {
+    left: 50.85%;
+    top: 36%;
+    width: 8%;
+    height: 2.9%;
+    padding-inline: 1.55%;
+  }
+  .archive-wizard {
+    left: 51%;
+    top: 36%;
+    width: 23%;
+    height: 13%;
+  }
+  .archive-moon {
+    left: 71%;
+    top: 20%;
+    width: 11%;
+    height: 7%;
+  }
+  .archive-book {
+    width: 39%;
+    height: 10%;
+    top: 50%;
+    left: 50%;
+  }
+  .archive-fire.left {
+    left: 13%;
+    top: 41%;
+  }
+  .archive-fire.right {
+    left: 93%;
+    top: 44%;
+  }
+  .archive-heading h1 {
+    font-size: 7.85vw;
+    letter-spacing: 0.01em;
+  }
+  .archive-heading h1 i {
+    width: 0.85em;
+  }
+  .archive-heading {
+    inset: 60% 0 8%;
+    gap: 3.5svh;
+  }
+  .archive-message {
+    top: 43%;
+    width: max-content;
+    max-width: 85%;
+  }
+}
+@media (max-width: 520px) {
+  .archive-footer button {
+    font-size: 10.5px;
+    gap: 5px;
+  }
+  .archive-footer .archive-secret {
+    font-size: 10px;
+  }
+}
+@media (max-height: 560px) and (min-aspect-ratio: 1/1) {
+  .archive {
+    min-height: 350px;
+  }
+  .archive-heading {
+    inset: 61% 0 5%;
+    gap: 10px;
+  }
+  .archive-heading h1 {
+    font-size: min(5vw, 8svh);
+  }
+  .archive-enter {
+    height: 43px;
+    font-size: 13px;
+    width: 220px;
+  }
+  .archive-footer {
+    bottom: 2px;
+  }
+  .skills-game .skills-header {
+    padding-block: 6px;
+  }
+}
+.archive[data-skip] .archive-card:not([data-selected]),
+.archive[data-skip] .archive-heading {
+  animation: none;
+}
+.archive[data-skip] .archive-art {
+  transition: none;
+}
+.archive-flask {
+  width: 5.5%;
+  height: 13%;
+  left: 73.8%;
+  top: 49%;
+}
+.archive-flask:hover {
+  background: radial-gradient(#70ffec77, transparent 72%);
+}
+@media (max-aspect-ratio: 9/10) {
+  .archive-flask {
+    left: 77.5%;
+    top: 47%;
+    height: 7%;
+    width: 9%;
+  }
+  .archive-heading h1 {
+    font-size: 7.45vw;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .archive *,
+  .archive *::before,
+  .archive *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

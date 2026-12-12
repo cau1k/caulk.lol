@@ -131,8 +131,15 @@ test("the archive plays notes, remembers a loop and respects mute", async (t) =>
   await page.keyboard.press("5");
   await page.keyboard.press("8");
   await expect.poll(() => count("glass.wav")).toBe(3);
+  const first = await page.getByRole("button", { name: "Play note 1" }).boundingBox();
+  const last = await page.getByRole("button", { name: "Play note 8" }).boundingBox();
+  await page.mouse.move(first.x + first.width / 2, first.y + first.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(last.x + last.width / 2, last.y + last.height / 2, { steps: 24 });
+  await page.mouse.up();
+  await expect.poll(() => count("glass.wav")).toBe(11);
   await page.getByRole("button", { name: "Loop melody" }).click();
-  await expect.poll(() => count("glass.wav")).toBeGreaterThan(5);
+  await expect.poll(() => count("glass.wav")).toBeGreaterThan(13);
   await page.getByRole("button", { name: "Stop loop" }).click();
   await page.keyboard.press("m");
   await expect(page.getByRole("button", { name: "Shelf sound" })).toHaveAttribute(
@@ -155,6 +162,7 @@ test("turn pages, try both skills, unlock the temple and return", async (t) => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true });
   t.after(() => page.close());
   await page.goto(`${origin}/skills.html`);
+  await expect(page.locator(".archive canvas")).toBeVisible();
   await page.keyboard.press("?");
   await expect(page.getByRole("dialog", { name: "Controls" })).toBeVisible();
   await page.keyboard.press("Escape");
@@ -166,7 +174,14 @@ test("turn pages, try both skills, unlock the temple and return", async (t) => {
   await page.keyboard.press("ArrowRight");
   await expect(page.getByRole("dialog", { name: "Walzer" })).toBeVisible();
   await reader.getByRole("button", { name: "Play glass" }).tap();
-  await reader.getByRole("button", { name: "Previous skill" }).tap();
+  const cdp = await page.context().newCDPSession(page);
+  for (const x of [60, 110, 170, 240, 305]) {
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: x === 60 ? "touchStart" : "touchMove",
+      touchPoints: [{ x, y: 280 }],
+    });
+  }
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   await expect(page.getByRole("dialog", { name: "Write Simply" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Open Write Simply" })).toBeFocused();
@@ -382,7 +397,7 @@ test("clipboard denial has an explicit error and a selectable command", async (t
   await page.getByRole("button", { name: "Skip intro" }).click();
   await page.getByRole("button", { name: "Open Write Simply", exact: true }).click();
   await page.getByRole("button", { name: "Copy install command" }).click();
-  await expect(page.getByRole("status")).toHaveText(
+  await expect(page.getByRole("dialog").getByRole("status")).toHaveText(
     "Clipboard unavailable. Select and copy the command below.",
   );
   await expect(page.getByRole("dialog").locator("code")).toContainText("curl -fL");
@@ -438,18 +453,20 @@ test("the shelf plays Walzer cues on demand and keeps plaintext silent", async (
   assert.equal(beds().length, 1, "same loop survives reading and return");
   await page.reload();
   await expect(sound).toHaveAttribute("aria-pressed", "true");
+  const beforePlain = cues().length;
   await page.getByRole("link", { name: "Plaintext" }).click();
   await expect(sound).toHaveCount(0);
   await volume.click();
   await expect(reader).toBeVisible();
   await reader.getByRole("button", { name: "Copy install command" }).click();
   await page.keyboard.press("Escape");
-  assert.equal(cues().length, 4);
+  assert.equal(cues().length, beforePlain);
   await page.reload();
   await page.goBack();
-  await expect(page.getByRole("link", { name: "Scene" })).toHaveAttribute("aria-current", "page");
+  await expect(page.locator(".archive")).toBeVisible();
   await page.getByRole("button", { name: "Enter archive" }).click();
   await expect.poll(() => cues().at(-1)).toBe("awaken.wav");
+  await expect.poll(() => beds().length).toBe(2);
   await sound.click();
   await volume.click();
   await expect(reader).toBeVisible();

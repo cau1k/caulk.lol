@@ -24,10 +24,9 @@ export const skills = [
     author: "caulk.lol",
     category: "Sound design",
     art: "/media/skills/kithara.webp",
-    description:
-      "Write a sound in a few lines of JavaScript. Hear it when Jupiter calls the storm.",
+    description: "Compose short interface sounds in JavaScript and render them to audio.",
     about:
-      "This shelf uses Dominik Scholz’s Walzer engine to make the sound of thunder, paper, and a brass nib. This guide shows an agent how to write a score and render it as a WAV file.",
+      "The archive uses Dominik Scholz’s Walzer engine for its glass notes, paper and thunder. This guide shows an agent how to write a score and render it as a WAV file.",
     principles: [
       ["Pick a material", "A page can brush against its cover. A nib can strike the desk."],
       [

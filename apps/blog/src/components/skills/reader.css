@@ -187,7 +187,7 @@ html:has(.skill-reader[open]) {
 }
 .skills-game .skill-reader::backdrop {
   background: #0b0915a8;
-  backdrop-filter: blur(3px);
+  backdrop-filter: blur(1px);
 }
 .skills-game
   .skill-reader
@@ -217,4 +217,104 @@ html:has(.skill-reader[open]) {
   .skill-reader[open] {
     animation: none;
   }
+}
+
+.skills-game .skill-reader {
+  --tablet-gold: var(--gold);
+  background:
+    radial-gradient(ellipse at top, #14253c, transparent 50%),
+    linear-gradient(130deg, #10132a, #080c20);
+  outline-color: #c4a16b !important;
+  border-color: #ac8549 !important;
+  scrollbar-color: #ada083 #07091e;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+.skills-game .skill-reader h2 {
+  font: 600 clamp(27px, 6vw, 42px) var(--display);
+  color: var(--gold);
+  letter-spacing: 0.02em;
+}
+.skills-game .skill-reader-top {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #0a0f23f5;
+  padding-block: 6px;
+}
+.reader-pages,
+.reader-pages button,
+.skill-demo,
+.skill-demo button {
+  display: flex;
+  align-items: center;
+}
+.reader-pages button {
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  color: var(--gold);
+}
+.skill-demo {
+  gap: 10px;
+  justify-content: space-evenly;
+  margin: 18px 0;
+  padding-block: 12px;
+  background: #060a1cab;
+  color: #fff2d1;
+  font: italic 16px var(--font-serif);
+}
+.skill-demo span {
+  padding-left: 14px;
+}
+.skill-demo button {
+  gap: 6px;
+  padding: 0 12px;
+  min-height: 42px;
+  font: 12px var(--font-mono);
+  text-transform: capitalize;
+  color: var(--magic);
+}
+.skill-demo button:active {
+  color: #fff;
+}
+.skill-demo button:hover,
+.reader-pages button:hover {
+  color: var(--gold);
+  text-decoration: underline;
+}
+.skills-game .skill-reader-body {
+  padding: 18px clamp(18px, 5vw, 48px) 24px;
+}
+.skills-game .skill-reader-description {
+  margin-top: 15px;
+}
+.skills-game .skill-principles {
+  margin-top: 10px;
+}
+.skills-game .skill-principles li {
+  padding: 10px 0;
+}
+@media (max-width: 480px) {
+  .skill-demo {
+    gap: 2px;
+  }
+  .skill-demo button {
+    font-size: 11px;
+    padding: 0 7px;
+    gap: 4px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .skills-game .skill-reader-body {
+    animation: skills-unfold 0.3s both;
+  }
+}
+
+.reader-pages {
+  margin-right: auto;
+}
+.skill-reader .skills-sound {
+  width: 42px;
+  justify-content: center;
 }

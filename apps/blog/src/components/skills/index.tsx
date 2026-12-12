@@ -1,5 +1,6 @@
-import { ArrowLeft, ArrowUpRight, BookOpen, Text, Volume2, VolumeX, Zap } from "lucide-react";
-import { useRef, useState } from "react";
+import { ArrowLeft, ArrowUpRight, BookOpen, Text, Volume2, VolumeX } from "lucide-react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { Archive } from "./archive";
 import { skills, type Skill } from "./catalog";
 import { Oracle } from "./oracle";
 import { SkillReader } from "./reader";
@@ -11,20 +12,71 @@ export function SkillsPage({ view }: { view: "scene" | "plain" }) {
   const [selected, setSelected] = useState<Skill>(skills[0]);
   const [reading, setReading] = useState(false);
   const plain = view === "plain";
-  const sound = useShelfSound(plain, reading);
-  function openSkill(skill: Skill) {
+  const [room, setRoom] = useState<"gate" | "deck" | "temple">("gate");
+  const [seen, setSeen] = useState(new Set<string>());
+  const sound = useShelfSound(plain, reading, room === "temple");
+  const shortcut = useEffectEvent((event: KeyboardEvent) => {
+    if (
+      !event.repeat &&
+      !event.altKey &&
+      !event.metaKey &&
+      !event.ctrlKey &&
+      event.key.toLowerCase() === "m"
+    )
+      sound.toggle();
+  });
+  useEffect(() => {
+    if (plain) return;
+    const onKey = (event: KeyboardEvent) => shortcut(event);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [plain]);
+
+  function selectSkill(skill: Skill) {
+    setSeen((previous) => new Set(previous).add(skill.id));
     setSelected(skill);
+  }
+  function openSkill(skill: Skill) {
+    selectSkill(skill);
     setReading(true);
     dialog.current?.showModal();
+    dialog.current?.scrollTo(0, 0);
     sound.play("open");
   }
   return (
     <div className={`skills-page ${plain ? "skills-plain" : "skills-game"}`}>
       <header className="skills-header">
         <a href="/" className="skills-brand" aria-label="caulk.lol home">
-          {!plain && <Zap size={20} aria-hidden="true" />}caulk.lol
+          {!plain && (
+            <svg
+              viewBox="0 0 32 28"
+              width="32"
+              height="28"
+              fill="none"
+              aria-hidden="true"
+              shapeRendering="crispEdges"
+            >
+              <path d="M1 6h6v2H3v14h9v2H1zm30 0h-6v2h4v14h-9v2h11zM12 24h8v2h-8z" fill="#bd792f" />
+              <path
+                d="M5 4h6v2H7v12h5v2H5zm22 0h-6v2h4v12h-5v2h7zM11 6h2v2h-2zm10 0h-2v2h2zM12 20h3V10h2v10h3v2h-8z"
+                fill="#ffe09c"
+              />
+              <path d="M15 0h2v3h2v2h-2v3h-2V5h-2V3h2z" fill="#79f7ef" />
+            </svg>
+          )}
+          caulk.lol
         </a>
         <div className="skills-controls">
+          {room === "temple" && (
+            <button
+              type="button"
+              className="archive-back"
+              aria-label="Back to archive"
+              onClick={() => setRoom("deck")}
+            >
+              <ArrowLeft size={16} /> <span>Archive</span>
+            </button>
+          )}
           {!plain && (
             <button
               type="button"
@@ -39,9 +91,11 @@ export function SkillsPage({ view }: { view: "scene" | "plain" }) {
             </button>
           )}
           <nav className="skills-switch" aria-label="Page view">
-            <a href="?view=scene" aria-current={!plain ? "page" : undefined}>
-              <BookOpen size={14} /> Scene
-            </a>
+            {plain && (
+              <a href="?view=scene">
+                <BookOpen size={14} /> Scene
+              </a>
+            )}
             <a href="?view=plain" aria-current={plain ? "page" : undefined}>
               <Text size={15} /> Plaintext
             </a>
@@ -92,6 +146,17 @@ export function SkillsPage({ view }: { view: "scene" | "plain" }) {
               </ol>
             </section>
           </>
+        ) : room !== "temple" ? (
+          <Archive
+            opened={room === "deck"}
+            setOpened={(open) => setRoom(open ? "deck" : "gate")}
+            visitTemple={() => setRoom("temple")}
+            seen={seen}
+            openSkill={openSkill}
+            selected={selected}
+            reading={reading}
+            play={sound.play}
+          />
         ) : (
           <Oracle
             openSkill={openSkill}
@@ -116,8 +181,11 @@ export function SkillsPage({ view }: { view: "scene" | "plain" }) {
         skill={selected}
         illustrated={!plain}
         dialogRef={dialog}
+        onTurn={selectSkill}
+        sound={sound}
         onCopy={() => sound.play("copy")}
         onClose={() => {
+          if (dialog.current?.open) return;
           setReading(false);
           sound.play("close");
         }}
