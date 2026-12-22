@@ -136,11 +136,10 @@ function SidebarTOC() {
 
   return (
     <TOCProvider toc={toc}>
-      <aside className="fixed top-16 right-[max(1rem,calc((100vw-42rem)/2-16rem))] hidden w-56 xl:flex xl:flex-col shadow-none">
-        {/* <p className="mb-2 text-sm font-medium text-muted-foreground"> */}
-        {/*   On this page */}
-        {/* </p> */}
-        <WheelTOCItems />
+      <aside className="absolute top-20 bottom-0 left-full ml-8 hidden w-56 xl:block">
+        <div className="sticky top-16">
+          <WheelTOCItems />
+        </div>
       </aside>
     </TOCProvider>
   );
@@ -262,8 +261,8 @@ function Post() {
         </header>
         <ContentRenderer />
         <PostNavigation previous={data.previous} next={data.next} />
+        <SidebarTOC />
       </article>
-      <SidebarTOC />
     </PostLayout>
   );
 }

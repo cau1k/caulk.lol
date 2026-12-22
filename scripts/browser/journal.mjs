@@ -104,7 +104,13 @@ for (const engine of [chromium, webkit]) {
     await button("Search posts").click();
     await input.fill("Nietzsche");
     await posts.filter({ hasText: "On Neo-Open Source Software and Nietzsche" }).click();
-    await expect(page.locator("article h1")).toBeVisible();
+    await expect(page.locator("article > header h1")).toBeVisible();
+    if (!mobile) {
+      const toc = page.locator("aside [role=listbox]");
+      await expect(toc).toBeVisible();
+      const masthead = await page.getByRole("banner").boundingBox();
+      assert((await toc.boundingBox()).y >= masthead.y + masthead.height, "TOC overlaps masthead");
+    }
     if (mobile) {
       await button("On this page").tap();
       await button("And Nietzsche?").tap();
@@ -117,7 +123,7 @@ for (const engine of [chromium, webkit]) {
     await expect(posts.first()).toBeVisible();
     await expect(button("Sound")).toHaveAttribute("aria-pressed", "false");
     await button("Read a random post").click();
-    await expect(page.locator("article h1")).toBeVisible();
+    await expect(page.locator("article > header h1")).toBeVisible();
     assert(articles.includes(new URL(page.url()).pathname));
     for (const slug of hidden) {
       for (const url of [`/posts/${slug}`, `/posts/${slug}.mdx`, `/og/posts/${slug}/image.webp`]) {
