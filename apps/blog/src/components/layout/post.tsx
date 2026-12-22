@@ -52,9 +52,10 @@ function MobileTOCBar({ items }: { items: TOCItemType[] }) {
   return (
     <TOCProvider toc={items}>
       <Collapsible
+        data-toc-bar=""
         open={isOpen}
         onOpenChange={setIsOpen}
-        className="sticky top-14 z-20 border-b bg-background xl:hidden isolate"
+        className="sticky top-0 z-20 border-b bg-background xl:hidden isolate"
       >
         <div className="mx-auto w-full max-w-2xl px-4">
           <CollapsibleTrigger className="group flex w-full items-center gap-2 py-2.5 text-sm font-medium">

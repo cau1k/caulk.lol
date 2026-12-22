@@ -1,0 +1,423 @@
+@import "./writing.css";
+@import "./burial.css";
+@font-face {
+  font-family: Pirata;
+  src: url("/fonts/pirata/pirata.woff2") format("woff2");
+  font-display: swap;
+}
+body:has(.night) {
+  background: #080807;
+}
+.night.dark {
+  --ink: #080807;
+  --paper: #f4edde;
+  --worn: #b9b1a4;
+  --blood: #e05343;
+  --rule: #c9b9a641;
+  --margin: clamp(2rem, 7.55vw, 12rem);
+  --background: var(--ink);
+  --foreground: var(--paper);
+  --color-fd-background: var(--ink);
+  --color-fd-foreground: var(--paper);
+  --primary: #ef7767;
+  --color-fd-primary: var(--primary);
+  --color-primary: var(--primary);
+  --color-background: var(--ink);
+  --color-foreground: var(--paper);
+  --border: var(--rule);
+  --color-border: var(--rule);
+  --muted-foreground: var(--worn);
+  --color-fd-muted-foreground: var(--worn);
+  --color-muted-foreground: var(--worn);
+  background: var(--ink);
+  color: var(--paper);
+  isolation: isolate;
+  min-height: 100svh;
+}
+.night :where(button, a) {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.night :focus-visible {
+  outline: 2px solid var(--blood) !important;
+  outline-offset: 5px;
+}
+.night ::selection {
+  background: #8e211e;
+  color: #fff4e2;
+}
+.masthead {
+  display: flex;
+  align-items: center;
+  position: relative;
+  z-index: 4;
+  padding: clamp(1.5rem, 4.5vh, 4.25rem) var(--margin) 0;
+  font: 1.08rem/1.3 var(--font-serif);
+}
+[data-page="home"] .masthead {
+  position: absolute;
+  inset: 0 0 auto;
+}
+.masthead nav {
+  display: flex;
+  gap: clamp(1.55rem, 2.6vw, 3.25rem);
+  align-items: center;
+}
+.engraving {
+  display: block;
+  background: var(--paper);
+  mask: url("/media/night/etchings.webp") 0 0 / 200% 200% no-repeat;
+  mask-mode: luminance;
+}
+.crest {
+  position: relative;
+  width: clamp(72px, 6.54vw, 122px);
+  height: 44px;
+  margin: 0 3.25vw 0 -0.2vw;
+}
+.crest .engraving {
+  position: absolute;
+  width: 100%;
+  top: 50%;
+  aspect-ratio: 1;
+  transform: translateY(-44%);
+  pointer-events: none;
+}
+.crest::after {
+  content: "";
+  position: absolute;
+  left: 49.5%;
+  top: 55%;
+  width: 3%;
+  height: 5%;
+  border-radius: 50%;
+  background: transparent;
+  transition: box-shadow 0.6s;
+}
+.crest:is(:hover, :focus-visible)::after {
+  box-shadow: -0.04em 0 0.6em 0.27em #ee2c1c;
+}
+.masthead a {
+  position: relative;
+  padding: 0.7em 0;
+  color: #d0c9bb;
+  transition: color 0.3s;
+}
+.masthead a::after {
+  content: "";
+  position: absolute;
+  height: 1px;
+  bottom: 0.25em;
+  inset-inline: -9%;
+  background: linear-gradient(90deg, transparent, var(--blood) 45%, var(--blood) 55%, transparent);
+  transform: scaleX(0);
+  transition: transform 0.36s ease;
+}
+.masthead a:is(:hover, [data-current="true"]) {
+  color: #fff5df;
+}
+.masthead a:is(:hover, [data-current="true"])::after {
+  transform: scaleX(1);
+}
+.sound {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7em;
+  min-height: 44px;
+  position: relative;
+  color: #f5eee0;
+  text-shadow: 0 1px 5px #000;
+  transition: color 0.3s;
+  font-size: 0.95em;
+}
+.sound::before {
+  content: "";
+  position: absolute;
+  inset: -100% -60%;
+  background: radial-gradient(ellipse closest-side, #080707c9, transparent);
+  z-index: -1;
+  pointer-events: none;
+}
+.sound svg {
+  width: 2em;
+  filter: drop-shadow(0 1px 2px #120504);
+}
+.sound path {
+  transform-origin: 50%;
+  transform: scaleY(0.68);
+}
+.sound:hover,
+.crest:hover {
+  color: #fff;
+  filter: brightness(1.16);
+}
+.sound[aria-pressed="true"] svg {
+  color: #ff6451;
+}
+.sound[aria-pressed="true"] path {
+  animation: meter 0.64s ease-in-out infinite alternate;
+}
+@keyframes meter {
+  from {
+    transform: scaleY(0.22);
+  }
+  to {
+    transform: scaleY(1.04);
+  }
+}
+
+.night-home {
+  position: relative;
+  min-height: max(100svh, 63vw);
+  overflow: hidden;
+  padding: clamp(9rem, 20.5svh, 16vw) var(--margin) clamp(5rem, 11vh, 12rem);
+}
+.night-index {
+  position: relative;
+  width: clamp(435px, 41.6vw, 810px);
+}
+.night-signature h1 span,
+.archive-page h1,
+.night .bio h1 {
+  font:
+    400 clamp(5.6rem, 9.4vw, 12rem)/0.99 Pirata,
+    var(--font-serif);
+  letter-spacing: -0.02em;
+  word-spacing: 0.035em;
+  margin-left: -0.025em;
+  color: var(--paper);
+  width: fit-content;
+  background: var(--paper) url("/media/night/wear.svg") repeat;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  padding: 0.08em 0.06em 0.05em 0;
+}
+.night-signature h1 {
+  line-height: 0;
+}
+.night-signature h1 span {
+  display: block;
+  white-space: nowrap;
+  transition: background-color 0.6s;
+}
+.night-signature button:is(:hover, :focus-visible) span {
+  background-color: #ffe0c9;
+}
+.night-signature button[aria-pressed="true"] span {
+  background-color: #f35a45;
+  animation: exhumed 0.89s ease-out both;
+  transform-origin: left;
+  transform: scaleX(0.88);
+}
+@keyframes exhumed {
+  from {
+    opacity: 0.15;
+    filter: blur(7px);
+    letter-spacing: -0.1em;
+  }
+  28% {
+    opacity: 0.65;
+    filter: blur(1px);
+  }
+  41% {
+    opacity: 0.25;
+  }
+}
+.night-signature p {
+  color: #cdc4b7;
+  margin: 0.53em 0 0 0.1em;
+  font: italic clamp(1.25rem, 1.74vw, 2rem)/1.35 var(--font-serif);
+  letter-spacing: -0.02em;
+}
+.night-signature {
+  margin-bottom: clamp(2.6rem, 7.6svh, 6.5rem);
+  animation: rise 0.86s ease-out both;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+.night[data-page="inside"] {
+  background:
+    linear-gradient(90deg, #080807d9, #080807ed 38%, #080807bb),
+    linear-gradient(transparent, var(--ink) 88vh),
+    url("/media/night/abbey.webp") top right / 100% auto no-repeat;
+}
+.night[data-page="inside"] :is(main, article) {
+  animation: rise 0.55s ease-out;
+}
+.night[data-page="inside"] main {
+  min-height: 52vh;
+}
+.archive-page,
+.night .bio {
+  width: min(92%, 44rem);
+  margin: 0 auto;
+  padding: 4.5rem 0;
+}
+.archive-page h1,
+.night .bio h1 {
+  font-size: clamp(4.2rem, 7vw, 6.5rem);
+  margin-bottom: 0.4em;
+}
+.night article .prose {
+  font: 1.14rem/1.78 var(--font-serif);
+}
+.night article .prose :where(p, ul, li, ol, blockquote) {
+  color: #d6ccbd;
+}
+.night article .prose a {
+  text-decoration-color: #b84f3d;
+}
+.night article :is(h1, h2) {
+  letter-spacing: -0.035em;
+  line-height: 1.16;
+  color: var(--paper);
+}
+@media (max-width: 1100px) {
+  .night.dark {
+    --margin: 5.4vw;
+  }
+  .night-index {
+    width: 45vw;
+  }
+  .night-home {
+    padding-top: clamp(8rem, 17svh, 11rem);
+  }
+  .leaf h2 {
+    font-size: 1.16rem;
+  }
+  .night-signature h1 span {
+    font-size: 10vw;
+  }
+}
+@media (max-width: 850px) {
+  .night.dark {
+    --margin: 6.6vw;
+  }
+  .masthead {
+    padding-top: 1rem;
+    font-size: 1rem;
+    justify-content: space-between;
+  }
+  .masthead nav {
+    gap: 4vw;
+  }
+  .sound {
+    margin-left: 0;
+    gap: 0.4rem;
+  }
+  .sound::before {
+    inset: -35% -16%;
+  }
+  .crest {
+    width: 69px;
+    margin: 0;
+  }
+  .night-home {
+    padding-top: 65vw;
+    min-height: unset;
+    padding-bottom: 4rem;
+  }
+  .night-index {
+    width: auto;
+  }
+  .night-signature {
+    margin-bottom: 2.5rem;
+  }
+  .night-signature h1 span {
+    font-size: min(16.2vw, 7rem);
+  }
+  .night-signature p {
+    font-size: clamp(1.15rem, 4.2vw, 1.42rem);
+  }
+  .leaf {
+    padding: 1.3rem 0;
+    gap: 1rem;
+  }
+  .leaf h2 {
+    font-size: 1.28rem;
+  }
+  .leaf p {
+    font-size: 0.92rem;
+  }
+  .imprint {
+    flex-direction: column;
+    gap: 0.24rem;
+    font-size: 0.96rem;
+    padding-block: 1.2rem 2rem;
+  }
+  .imprint span {
+    order: 2;
+    font-size: 0.86rem;
+    margin-top: 0.68em;
+  }
+  .imprint div {
+    gap: 1.3rem;
+  }
+  .imprint div :is(a, button) {
+    min-width: 2rem;
+  }
+  .night[data-page="inside"] {
+    background-size: auto, auto, 170vw;
+  }
+}
+@media (max-width: 570px) {
+  .masthead {
+    font-size: 0.96rem;
+    padding: 0.8rem 5vw 0;
+  }
+  .sound {
+    width: 32px;
+  }
+  .sound span {
+    display: none;
+  }
+  .crest {
+    width: 14.5vw;
+  }
+  .leaf {
+    gap: 0.8rem;
+  }
+  .leaf h2 {
+    font-size: 1.14rem;
+  }
+  .leaf p {
+    font-size: 0.86rem;
+  }
+  .leaf .engraving {
+    width: 43px;
+  }
+  .leaf-arrow {
+    width: 17px;
+  }
+  .archive-page {
+    padding-inline: 3vw;
+  }
+}
+@media (max-width: 374px) {
+  .masthead {
+    font-size: 0.87rem;
+  }
+  .masthead nav {
+    gap: 3vw;
+  }
+  .leaf .engraving {
+    width: 36px;
+  }
+  .leaf {
+    gap: 0.66rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .night *,
+  .night *::after,
+  .night *::before {
+    animation: none !important;
+    transition: none !important;
+  }
+}

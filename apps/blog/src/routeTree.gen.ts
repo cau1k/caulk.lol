@@ -14,6 +14,7 @@ import { Route as AboutRouteImport } from './routes/about'
 import { Route as AnalyticsRouteImport } from './routes/analytics'
 import { Route as LinksRouteImport } from './routes/links'
 import { Route as LlmsFullDottxtRouteImport } from './routes/llms-full[.]txt'
+import { Route as SkillsRouteImport } from './routes/skills'
 import { Route as AdminLinksRouteImport } from './routes/admin/links'
 import { Route as AdminLoginRouteImport } from './routes/admin/login'
 import { Route as ApiAnalyticsRouteImport } from './routes/api/analytics'
@@ -53,6 +54,11 @@ const LinksRoute = LinksRouteImport.update({
 const LlmsFullDottxtRoute = LlmsFullDottxtRouteImport.update({
   id: '/llms-full.txt',
   path: '/llms-full.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SkillsRoute = SkillsRouteImport.update({
+  id: '/skills',
+  path: '/skills',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminLinksRoute = AdminLinksRouteImport.update({
@@ -137,6 +143,7 @@ export interface FileRoutesByFullPath {
   '/analytics': typeof AnalyticsRoute
   '/links': typeof LinksRoute
   '/llms-full.txt': typeof LlmsFullDottxtRoute
+  '/skills': typeof SkillsRoute
   '/admin/links': typeof AdminLinksRoute
   '/admin/login': typeof AdminLoginRoute
   '/api/analytics': typeof ApiAnalyticsRouteWithChildren
@@ -159,6 +166,7 @@ export interface FileRoutesByTo {
   '/analytics': typeof AnalyticsRoute
   '/links': typeof LinksRoute
   '/llms-full.txt': typeof LlmsFullDottxtRoute
+  '/skills': typeof SkillsRoute
   '/admin/links': typeof AdminLinksRoute
   '/admin/login': typeof AdminLoginRoute
   '/api/analytics': typeof ApiAnalyticsRouteWithChildren
@@ -182,6 +190,7 @@ export interface FileRoutesById {
   '/analytics': typeof AnalyticsRoute
   '/links': typeof LinksRoute
   '/llms-full.txt': typeof LlmsFullDottxtRoute
+  '/skills': typeof SkillsRoute
   '/admin/links': typeof AdminLinksRoute
   '/admin/login': typeof AdminLoginRoute
   '/api/analytics': typeof ApiAnalyticsRouteWithChildren
@@ -206,6 +215,7 @@ export interface FileRouteTypes {
     | '/analytics'
     | '/links'
     | '/llms-full.txt'
+    | '/skills'
     | '/admin/links'
     | '/admin/login'
     | '/api/analytics'
@@ -228,6 +238,7 @@ export interface FileRouteTypes {
     | '/analytics'
     | '/links'
     | '/llms-full.txt'
+    | '/skills'
     | '/admin/links'
     | '/admin/login'
     | '/api/analytics'
@@ -250,6 +261,7 @@ export interface FileRouteTypes {
     | '/analytics'
     | '/links'
     | '/llms-full.txt'
+    | '/skills'
     | '/admin/links'
     | '/admin/login'
     | '/api/analytics'
@@ -273,6 +285,7 @@ export interface RootRouteChildren {
   AnalyticsRoute: typeof AnalyticsRoute
   LinksRoute: typeof LinksRoute
   LlmsFullDottxtRoute: typeof LlmsFullDottxtRoute
+  SkillsRoute: typeof SkillsRoute
   AdminLinksRoute: typeof AdminLinksRoute
   AdminLoginRoute: typeof AdminLoginRoute
   ApiAnalyticsRoute: typeof ApiAnalyticsRouteWithChildren
@@ -324,6 +337,13 @@ declare module '@tanstack/react-router' {
       path: '/llms-full.txt'
       fullPath: '/llms-full.txt'
       preLoaderRoute: typeof LlmsFullDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/skills': {
+      id: '/skills'
+      path: '/skills'
+      fullPath: '/skills'
+      preLoaderRoute: typeof SkillsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/links': {
@@ -452,6 +472,7 @@ const rootRouteChildren: RootRouteChildren = {
   AnalyticsRoute: AnalyticsRoute,
   LinksRoute: LinksRoute,
   LlmsFullDottxtRoute: LlmsFullDottxtRoute,
+  SkillsRoute: SkillsRoute,
   AdminLinksRoute: AdminLinksRoute,
   AdminLoginRoute: AdminLoginRoute,
   ApiAnalyticsRoute: ApiAnalyticsRouteWithChildren,

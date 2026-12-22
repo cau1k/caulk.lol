@@ -41,3 +41,10 @@ test("conditional requests retain 304 responses", async () => {
   );
   assert.equal(response.status, 304);
 });
+
+test("the blog always serves the published index regardless of old view preferences", async () => {
+  await readPrerenderedPage(new Request("https://caulk.lol/?view=plain"), async (request) => {
+    assert.equal(new URL(request.url).pathname, "/index.html");
+    return new Response("blog");
+  });
+});

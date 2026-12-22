@@ -1,4 +1,6 @@
+import { readFileSync, readdirSync } from "node:fs";
 import type { Plugin, Rollup } from "vite";
+import { parse } from "yaml";
 
 const virtualModuleId = "virtual:post-assets";
 const resolvedVirtualModuleId = `\0${virtualModuleId}`;
@@ -6,6 +8,21 @@ const clientEnvironmentName = "client";
 const postModulePattern = /(?:^|\/)content\/posts\/([^/?]+)\.mdx\?collection=posts$/;
 
 export type PostAssetMap = Record<string, string[]>;
+
+/** Use one set of files for prerendering and both Fumadocs collections. */
+export function readPublishedPosts(directory: URL) {
+  return readdirSync(directory)
+    .filter((file) => file.endsWith(".mdx"))
+    .flatMap((file) => {
+      const source = readFileSync(new URL(file, directory), "utf8");
+      const frontmatter = source.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+      if (!frontmatter) throw new Error(`Missing frontmatter: ${file}`);
+      const data = parse(frontmatter[1]) as { draft?: boolean; tags?: string[] };
+      if (typeof data?.draft !== "boolean") throw new Error(`Missing draft flag: ${file}`);
+      if (data.draft) return [];
+      return [{ file, slug: file.slice(0, -4), tags: data.tags ?? [] }];
+    });
+}
 
 type ChunkInfo = {
   fileName: string;

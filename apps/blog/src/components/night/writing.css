@@ -1,0 +1,178 @@
+.writing {
+  font: 1rem/1.35 var(--font-serif);
+  animation: rise 0.95s 0.12s ease-out both;
+}
+.rubric,
+.find-post {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  height: 44px;
+}
+.rubric h2 {
+  font: 400 clamp(0.85rem, 1.04vw, 1.13rem)/1 var(--font-serif);
+  color: var(--paper);
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+}
+.rubric span {
+  flex: 1;
+  position: relative;
+  height: 1px;
+  background: linear-gradient(90deg, #897768a6, #ad938758);
+}
+.rubric span::before {
+  content: "";
+  position: absolute;
+  background: var(--blood);
+  width: 6px;
+  height: 6px;
+  transform: translate(-50%, -40%) rotate(45deg);
+}
+.writing button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-inline: -10px;
+  color: var(--worn);
+}
+.writing button:hover,
+.trail:hover {
+  color: var(--paper);
+}
+.find-post {
+  border-bottom: 1px solid var(--rule);
+  color: var(--worn);
+}
+.find-post input {
+  flex: 1;
+  color: var(--paper);
+  min-width: 0;
+  font-size: 1.15rem;
+  outline: none !important;
+}
+.find-post:focus-within {
+  border-color: var(--blood) !important;
+}
+.leaf {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: clamp(0.9rem, 1.4vw, 2rem);
+  padding: clamp(1rem, 1.47vw, 2rem) 2px;
+  position: relative;
+}
+.leaf + .leaf::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  width: 100%;
+  height: 1px;
+  background: linear-gradient(90deg, #afa39227, #b1a59759, #afa39226);
+}
+.leaf .engraving {
+  width: clamp(48px, 4.1vw, 72px);
+  aspect-ratio: 1;
+  filter: saturate(0.56);
+  opacity: 0.91;
+  transition:
+    transform 0.5s cubic-bezier(0.18, 0.68, 0.19, 1),
+    opacity 0.4s,
+    filter 0.4s;
+}
+.engraving.raven {
+  mask-position: 100% 0;
+}
+.engraving.glass {
+  mask-position: 0 100%;
+}
+.engraving.quill {
+  mask-position: 100% 100%;
+}
+.leaf h2 {
+  font: 400 clamp(1.19rem, 1.53vw, 1.9rem)/1.23 var(--font-serif);
+  letter-spacing: -0.026em;
+  text-wrap: pretty;
+  transition: color 0.4s;
+}
+.leaf p {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  margin-top: 0.55em;
+  color: var(--worn);
+  font: 0.94rem/1.25 var(--font-serif);
+}
+.leaf p time + span::before {
+  content: "";
+  display: inline-block;
+  width: 3px;
+  height: 3px;
+  background: #bc5042;
+  transform: rotate(45deg);
+  margin: 0 0.8em 0.24em 0;
+}
+.leaf-arrow {
+  color: #c0b3a2;
+  transition:
+    transform 0.45s,
+    color 0.4s;
+}
+.leaf:is(:hover, :focus-visible) .engraving {
+  transform: translateY(-3px) rotate(-8deg) scale(1.13);
+  opacity: 1;
+  filter: drop-shadow(0 0 10px #d22d144d);
+}
+.leaf:is(:hover, :focus-visible) .glass {
+  transform: rotate(180deg);
+  transition-duration: 1s;
+}
+.leaf:is(:hover, :focus-visible) .leaf-arrow {
+  transform: translateX(6px);
+  color: var(--blood);
+}
+.leaf:is(:hover, :focus-visible) h2 {
+  color: #ff9c84;
+}
+.trail {
+  margin-top: 1.5rem;
+  color: var(--worn);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.8em;
+}
+.quiet {
+  color: var(--worn);
+  font-style: italic;
+  padding-block: 2rem;
+}
+
+.bio p {
+  margin-bottom: 1.2em;
+  font: 1.28rem/1.6 var(--font-serif);
+}
+.bio p a {
+  text-decoration: underline #ae4c38;
+  text-underline-offset: 0.22em;
+}
+.bio nav {
+  margin-top: 3rem;
+}
+.bio nav a {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding-block: 1.2rem;
+  font: 1.15rem/1.4 var(--font-serif);
+  border-top: 1px solid;
+  transition: color 0.32s;
+}
+.bio nav span {
+  margin-left: auto;
+  color: var(--worn);
+  font-size: 0.94em;
+}
+.bio a:hover {
+  color: var(--primary);
+}

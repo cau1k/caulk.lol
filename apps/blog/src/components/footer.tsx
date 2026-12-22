@@ -1,157 +1,65 @@
-"use client";
-
+import { SiGithub, SiX } from "@icons-pack/react-simple-icons";
 import { Link } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
-import { Logo } from "@/components/logo";
-import { usePageTiming } from "@/lib/use-page-timing";
+import { ArrowUp, Terminal } from "lucide-react";
+import { useState } from "react";
+import { useNight } from "./night/context";
 
-const siteLinks = [
-  { label: "Archive", to: "/posts" },
-  { label: "Links", to: "/links" },
-  { label: "About", to: "/about" },
+const epitaphs = [
+  ["caesar", "Caesar knocked. I was reading."],
+  ["plausus", "Need applause? They own you."],
+  ["rex", "Watch who the king waits for."],
+  ["solium", "A throne? I’m already sitting."],
+  ["corona", "He got the crown. I got Rome."],
 ] as const;
 
-const elsewhereLinks = [
-  { label: "GitHub", href: "https://github.com/cau1k" },
-  { label: "Twitter", href: "https://x.com/zerocaulk" },
-  { label: "Forgejo", href: "https://git.caulk.lol" },
-] as const;
-
-const linkClassName =
-  "inline-block py-2 underline-offset-4 transition-colors hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary";
-
-const colophonClassName = "bg-background shadow-[0_0_1.5rem_0.75rem] shadow-background/70";
-
-/** A full-width colophon. Only the decorative artwork waits for the viewport. */
 export function Footer() {
-  const timing = usePageTiming();
-  const artworkRef = useRef<HTMLDivElement>(null);
-  const [loadArtwork, setLoadArtwork] = useState(false);
+  const { sound, invoke, raiseRome } = useNight();
+  const [visits, setVisits] = useState(0);
+  const line = epitaphs[visits - 1];
 
-  useEffect(() => {
-    if (!artworkRef.current) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting) return;
-        setLoadArtwork(true);
-        observer.disconnect();
-      },
-      { rootMargin: "600px" },
-    );
-    observer.observe(artworkRef.current);
-    return () => observer.disconnect();
-  }, []);
+  function knock() {
+    if (visits === epitaphs.length) return raiseRome();
+    sound.play("bell", 0.1, visits);
+    sound.speak(epitaphs[visits][0]);
+    setVisits(visits + 1);
+  }
 
   return (
-    <footer className="relative mt-32 w-full">
-      <div className="mx-auto w-full max-w-2xl px-4 pt-16 sm:pt-24">
-        <div className="flex flex-col justify-between gap-12 sm:flex-row sm:gap-8">
-          <nav
-            aria-label="Footer"
-            className="grid grid-cols-3 gap-6 font-serif text-base sm:gap-24"
-          >
-            <div>
-              <h2 className="mb-5 text-xs font-normal font-sans uppercase tracking-wide text-muted-foreground sm:text-sm">
-                Explore
-              </h2>
-              <ul>
-                {siteLinks.map((link) => (
-                  <li key={link.to}>
-                    <Link to={link.to} className={linkClassName}>
-                      {link.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div>
-              <h2 className="mb-5 text-xs font-normal font-sans uppercase tracking-wide text-muted-foreground sm:text-sm">
-                Elsewhere
-              </h2>
-              <ul>
-                {elsewhereLinks.map((link) => (
-                  <li key={link.href}>
-                    <a href={link.href} className={linkClassName}>
-                      {link.label}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div>
-              <h2 className="mb-5 text-xs font-normal font-sans uppercase tracking-wide text-muted-foreground sm:text-sm">
-                Colophon
-              </h2>
-              <ul>
-                <li>
-                  <Link to="/analytics" className={linkClassName}>
-                    Analytics
-                  </Link>
-                </li>
-                <li>
-                  <a href="https://github.com/cau1k/caulk.lol" className={linkClassName}>
-                    Source
-                  </a>
-                </li>
-                <li>
-                  <Link to="/posts/tags" className={linkClassName}>
-                    Topics
-                  </Link>
-                </li>
-              </ul>
-            </div>
-          </nav>
-          <div className="max-w-xs">
-            <Link
-              to="/"
-              className="inline-flex text-primary scale-x-[-1] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
-            >
-              <Logo variant="icon" size={128} />
-            </Link>
-          </div>
-        </div>
-      </div>
-
-      {/* The foreground stays solid except for the main colonnade openings.
-          Foliage, stairs, and terrain hide shooting stars completely.
-          The separate alpha mask supplies theme-colored ink above it. Its
-          transparency is baked in to avoid WebKit's luminance-mask paint bug.
-          Overlap the empty sky with the intro so the scenery peeks above the
-          homepage fold. The overlap scales with the full-width 16:9 mask;
-          visible ink still starts below the links at every breakpoint.
-          Raise only the scenery above shooting stars (z-45). Keep the footer
-          transparent and unisolated so its sky still shows the star field. */}
-      <div
-        ref={artworkRef}
-        aria-hidden="true"
-        className="pointer-events-none relative z-50 -mt-[6vw] aspect-video w-full"
-        style={{ visibility: loadArtwork ? "visible" : "hidden" }}
-      >
-        <div
-          data-scene-layer="silhouette"
-          className="absolute inset-0 bg-background [mask-mode:alpha] [mask-size:100%_100%] [mask-repeat:no-repeat]"
-          style={{ maskImage: loadArtwork ? 'url("/media/roman.svg")' : "none" }}
+    <footer className="churchyard">
+      <div className="yard">
+        <img
+          loading="lazy"
+          draggable={false}
+          alt=""
+          width={2172}
+          height={724}
+          src="/media/night/churchyard.webp"
         />
-        <div
-          data-scene-layer="ink"
-          className="footer-ink absolute inset-0 bg-primary [mask-mode:alpha] [mask-size:100%_100%] [mask-repeat:no-repeat] dark:opacity-70"
-          style={{ maskImage: loadArtwork ? "var(--footer-ink)" : "none" }}
-        />
+        <button type="button" className="keeper" aria-label="Speak to the keeper" onClick={knock} />
+        <p role="status" className="whisper" key={visits}>
+          {line?.[1]}
+        </p>
       </div>
-      {/* Separate backings protect text contrast without hiding the scenery
-          between them. Translucent theme-colored shadows soften each edge. */}
-      <div className="absolute inset-x-0 bottom-8 z-50 mx-auto w-full max-w-2xl px-4">
-        <div className="flex flex-wrap items-center justify-between gap-x-16 gap-y-6 font-serif text-sm text-foreground">
-          <p className={colophonClassName}>
-            caulk.lol &copy; <span suppressHydrationWarning>{new Date().getFullYear()}</span>{" "}
-            &mdash; Zero Caulk
-          </p>
-          <p
-            className={`${colophonClassName} flex gap-4 font-mono text-[0.625rem] text-muted-foreground`}
-          >
-            {timing.initialLoad !== null && <span>load: {timing.initialLoad}ms</span>}
-            {timing.navigation !== null && <span>page: {timing.navigation}ms</span>}
-          </p>
+      <div className="imprint">
+        <span>© {new Date().getUTCFullYear()} Zero Caulk</span>
+        <nav aria-label="Footer">
+          <Link to="/posts/tags">Topics</Link>
+          <Link to="/analytics">Analytics</Link>
+          <a href="https://github.com/cau1k/caulk.lol">Source</a>
+        </nav>
+        <div>
+          <a aria-label="GitHub" href="https://github.com/cau1k">
+            <SiGithub size={17} />
+          </a>
+          <a aria-label="X" href="https://x.com/zerocaulk">
+            <SiX size={15} />
+          </a>
+          <button type="button" onClick={invoke} aria-label="Open terminal">
+            <Terminal size={18} />
+          </button>
+          <a href="#top" aria-label="Back to top">
+            <ArrowUp size={18} />
+          </a>
         </div>
       </div>
     </footer>

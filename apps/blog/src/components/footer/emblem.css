@@ -1,0 +1,43 @@
+@property --emblem-frame {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
+.footer-emblem-link {
+  cursor: grab;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.footer-emblem-link[data-scrubbing] {
+  cursor: grabbing;
+}
+
+.footer-emblem {
+  position: relative;
+  display: block;
+  inline-size: 8rem;
+  block-size: 8rem;
+  transform: scaleX(-1);
+}
+
+.footer-emblem img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.footer-emblem-link[data-ready] img {
+  visibility: hidden;
+}
+
+/* The 8×6 atlas holds 48 views. The final step wraps to the exact face-on portrait. */
+.footer-emblem-link[data-ready] .footer-emblem > span {
+  position: absolute;
+  inset: 0;
+  background: url("/media/aristotle-turn.webp") 0 0 / 800% 600% no-repeat;
+  background-position-x: calc(mod(var(--emblem-frame), 8) * 100% / 7);
+  background-position-y: calc(mod(round(down, var(--emblem-frame), 8), 48) * 100% / 40);
+}
