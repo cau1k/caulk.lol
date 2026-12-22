@@ -16,7 +16,6 @@ const publishedPosts = readPublishedPosts(new URL("./content/posts/", import.met
 const prerenderPaths = new Set([
   "/",
   "/about",
-  "/skills",
   "/analytics",
   "/posts",
   "/posts/tags",
@@ -99,17 +98,16 @@ export default defineConfig(({ command }) => ({
         ]
       : []),
     tanstackStart({
-      pages: [
-        ...[...prerenderPaths, "/links"].map((path) => ({ path })),
-        // Keep the query in the rendered router state, but store a distinct file.
-        { path: "/skills?view=plain", prerender: { outputPath: "/skills/plain" } },
-      ],
+      pages: [...prerenderPaths, "/links"].map((path) => ({ path })),
       prerender: {
         enabled: true,
         onSuccess: linksTemplate.capture,
         headers: { "x-caulk-prerender": "1" },
         crawlLinks: true,
-        filter: (page) => !page.path.startsWith("/admin/") && !page.path.startsWith("/media/"),
+        filter: (page) =>
+          !page.path.startsWith("/skills") &&
+          !page.path.startsWith("/admin/") &&
+          !page.path.startsWith("/media/"),
       },
     }),
     react(),

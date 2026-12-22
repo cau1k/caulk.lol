@@ -1,23 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { SkillsPage } from "@/components/skills";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
+// Keep old bookmarks, including the plaintext view, pointed at the blog.
 export const Route = createFileRoute("/skills")({
-  validateSearch: (search: Record<string, unknown>): { view: "scene" | "plain" } => ({
-    view: search.view === "plain" ? "plain" : "scene",
-  }),
-  head: () => ({
-    meta: [
-      { title: "The Skill Archive — caulk.lol" },
-      {
-        name: "description",
-        content: "Browse Zero Caulk’s collection of agent skills for writing and sound design.",
-      },
-    ],
-  }),
-  component: SkillsRoute,
+  beforeLoad: () => {
+    throw redirect({ to: "/", replace: true, statusCode: 301 });
+  },
 });
-
-function SkillsRoute() {
-  const { view } = Route.useSearch();
-  return <SkillsPage view={view} />;
-}

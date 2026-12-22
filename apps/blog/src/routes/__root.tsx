@@ -6,20 +6,13 @@ import {
   useRouterState,
 } from "@tanstack/react-router";
 import { RootProvider } from "fumadocs-ui/provider/tanstack";
-import { type ReactNode, useLayoutEffect } from "react";
-import { BackgroundStars } from "@/components/background-stars";
-import {
-  BackgroundStarsProvider,
-  useBackgroundStarsOptional,
-} from "@/components/background-stars-context";
+import type { ReactNode } from "react";
+import { Night } from "@/components/night";
 import { NotFound } from "@/components/not-found";
-import { Footer } from "@/components/footer";
-import { HomeLayout } from "@/components/layout/home";
-import { baseOptions } from "@/lib/layout.shared";
 // Keep global and theme CSS in the entry's manifest so both are available in
 // the first response, without a late stylesheet fetch during hydration.
 import "@/styles/app.css";
-import "@/components/layout/theme-toggle.css";
+import "@/components/night/style.css";
 
 const siteRumScript = `(function () {
   var excluded = { '/analytics': true };
@@ -97,7 +90,8 @@ function RootComponent() {
 }
 
 function RootDocument({ children }: { children: ReactNode }) {
-  const isSkills = useRouterState({ select: (state) => state.location.pathname === "/skills" });
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const admin = pathname.startsWith("/admin");
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
@@ -123,48 +117,14 @@ function RootDocument({ children }: { children: ReactNode }) {
       </head>
       <body className="flex flex-col min-h-screen">
         <script>{siteRumScript}</script>
-        <BackgroundStarsProvider>
-          <BackgroundStarsRouteSync />
-          {!isSkills && <BackgroundStars />}
-          <RootProvider search={{ enabled: false }}>
-            <PublicShell>{children}</PublicShell>
-            {!isSkills && <Footer />}
-          </RootProvider>
-        </BackgroundStarsProvider>
+        <RootProvider
+          search={{ enabled: false }}
+          theme={admin ? undefined : { forcedTheme: "dark" }}
+        >
+          {admin ? children : <Night pathname={pathname}>{children}</Night>}
+        </RootProvider>
         <Scripts />
       </body>
     </html>
   );
-}
-
-function PublicShell({ children }: { children: ReactNode }) {
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
-  if (pathname.startsWith("/admin/") || pathname === "/skills") return children;
-
-  // The shared header hydrates with the root, independently of lazy page content.
-  // Keep the existing outer DOM and the homepage's header/content offset.
-  return (
-    <HomeLayout
-      {...baseOptions({
-        subtitle: pathname === "/" ? "Software, philosophy, and AI" : undefined,
-      })}
-      className={pathname === "/" ? "pt-24 sm:pt-32" : undefined}
-    >
-      {children}
-    </HomeLayout>
-  );
-}
-
-function BackgroundStarsRouteSync() {
-  const pathname = useRouterState({
-    select: (state) => state.location.pathname,
-  });
-  const starsCtx = useBackgroundStarsOptional();
-  const shouldPause = pathname.startsWith("/posts/");
-
-  useLayoutEffect(() => {
-    starsCtx?.setRoutePaused(shouldPause);
-  }, [shouldPause, starsCtx]);
-
-  return null;
 }

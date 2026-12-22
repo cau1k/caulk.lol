@@ -8,10 +8,10 @@ import {
 import { createRoot } from "react-dom/client";
 import { BackgroundStars } from "@/components/background-stars";
 import { BackgroundStarsProvider, useBackgroundStars } from "@/components/background-stars-context";
-import { Footer } from "@/components/footer";
+import { Footer } from "@/components/footer/rome";
 import "./tooltip.css";
 
-// The real footer and router. The short page matches the homepage's ~600px
+// The hidden Roman footer and router. The short page matches the homepage's ~600px
 // content height; the long page exercises deferred image loading.
 const shortPage = new URLSearchParams(location.search).has("short");
 document.documentElement.classList.toggle(

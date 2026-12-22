@@ -42,14 +42,9 @@ test("conditional requests retain 304 responses", async () => {
   assert.equal(response.status, 304);
 });
 
-test("plaintext skills links serve their own document before hydration", async () => {
-  for (const pathname of ["/skills", "/skills/"]) {
-    await readPrerenderedPage(
-      new Request(`https://caulk.lol${pathname}?view=plain&utm_source=test`),
-      async (request) => {
-        assert.equal(new URL(request.url).pathname, "/skills/plain/index.html");
-        return new Response("plaintext");
-      },
-    );
-  }
+test("the blog always serves the published index regardless of old view preferences", async () => {
+  await readPrerenderedPage(new Request("https://caulk.lol/?view=plain"), async (request) => {
+    assert.equal(new URL(request.url).pathname, "/index.html");
+    return new Response("blog");
+  });
 });

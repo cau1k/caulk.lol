@@ -5,12 +5,7 @@ export async function readPrerenderedPage(
 ): Promise<Response> {
   const url = new URL(request.url);
   const pathname = url.pathname.replace(/\/$/, "");
-  // The skills view is part of the document, not just a client preference.
-  // Its second build artifact prevents a scene flash on shared plaintext links.
-  url.pathname =
-    pathname === "/skills" && url.searchParams.get("view") === "plain"
-      ? "/skills/plain/index.html"
-      : `${pathname}/index.html`;
+  url.pathname = `${pathname}/index.html`;
   const response = await fetchAsset(new Request(url, request));
   if (response.status !== 200 && response.status !== 304) {
     throw new Error(`Missing prerendered page: ${url.pathname} (${response.status})`);
