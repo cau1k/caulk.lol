@@ -13,8 +13,8 @@ function revealScene(button: HTMLButtonElement | null) {
   requestAnimationFrame(() => {
     if (!button.isConnected) return;
     button.focus({ preventScroll: true });
-    button.scrollIntoView({
-      block: "center",
+    button.closest(".burial")?.scrollIntoView({
+      block: "end",
       behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
     });
   });

@@ -74,6 +74,7 @@ for (const engine of [chromium, webkit]) {
       await page.keyboard.type("rome");
       await expect(button("Return to the churchyard")).toBeInViewport();
       await expect(button("Return to the churchyard")).toBeFocused();
+      await expect(page.locator("#footer-scene")).toBeInViewport({ ratio: 0.75 });
       await button("Return to the churchyard").click();
       await expect(button("Speak to the keeper")).toBeFocused();
       await expect(button("Sound")).toHaveAttribute("aria-pressed", "false");
@@ -98,8 +99,10 @@ for (const engine of [chromium, webkit]) {
     await expect(posts.first()).toBeVisible();
     await expect(button("Sound")).toHaveAttribute("aria-pressed", "false");
     for (const slug of hidden) {
-      const res = await page.request.get("/posts/" + slug);
-      assert.equal(res.status(), 404, slug);
+      for (const url of [`/posts/${slug}`, `/posts/${slug}.mdx`, `/og/posts/${slug}/image.webp`]) {
+        const res = await page.request.get(url);
+        assert.equal(res.status(), 404, url);
+      }
     }
     assert.deepEqual(errors, []);
     console.log(
