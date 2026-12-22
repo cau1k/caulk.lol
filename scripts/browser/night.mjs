@@ -75,6 +75,14 @@ for (const engine of [chromium, webkit]) {
       await expect(button("Return to the churchyard")).toBeInViewport();
       await expect(button("Return to the churchyard")).toBeFocused();
       await expect(page.locator("#footer-scene")).toBeInViewport({ ratio: 0.75 });
+      // Sample both rectangles in one frame while smooth scrolling may still be in progress.
+      assert(
+        await button("Return to the churchyard").evaluate(
+          (exit) =>
+            exit.getBoundingClientRect().top >=
+            document.querySelector("#footer-scene").getBoundingClientRect().bottom,
+        ),
+      );
       await button("Return to the churchyard").click();
       await expect(button("Speak to the keeper")).toBeFocused();
       await expect(button("Sound")).toHaveAttribute("aria-pressed", "false");

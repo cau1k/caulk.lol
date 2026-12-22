@@ -121,10 +121,10 @@ export function Night({ pathname, children }: { pathname: string; children: Reac
         <div className="burial">
           {rome ? (
             <Suspense>
+              <Rome />
               <button type="button" className="return" ref={revealScene} onClick={raiseRome}>
                 Return to the churchyard
               </button>
-              <Rome />
             </Suspense>
           ) : (
             <Footer />

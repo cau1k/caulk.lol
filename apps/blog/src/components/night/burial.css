@@ -104,15 +104,13 @@
 }
 .return {
   display: block;
-  position: sticky;
-  top: 1.1rem;
-  z-index: 51;
   margin: auto;
   color: var(--paper);
   font: italic 1.075rem/1.5 var(--font-serif);
-  padding: 0.6rem 1rem;
-  background: var(--ink);
-  box-shadow: 0 0 1.25rem 0.5rem var(--ink);
+  padding: 1.25rem 1rem;
+}
+.night .return:focus-visible {
+  outline-offset: -4px !important;
 }
 .return:hover {
   color: var(--blood);
