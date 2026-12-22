@@ -76,6 +76,13 @@ for (const engine of [chromium, webkit]) {
     await command.press("ArrowUp");
     await expect(command).toHaveValue("git log");
     await command.press("Escape");
+    await expect(coast).toHaveAttribute("data-scene", "bay");
+    await page.keyboard.type("rome");
+    const back = button("Return to the bay");
+    await expect(back).toBeFocused();
+    await back.click();
+    await expect(button("Menu")).toBeFocused();
+    await expect(page.locator(".title-page")).toBeInViewport();
     await button("Menu").click();
     await page.getByRole("link", { name: "Archive", exact: true }).click();
     const posts = page

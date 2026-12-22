@@ -4,6 +4,15 @@ import { type Chapter, type Moment, prologue } from "./library";
 
 export type Scene = "bay" | Moment["id"] | "ending";
 
+const arrivals = {
+  bay: ["close", 0],
+  reply: ["turn", 0],
+  byline: ["horn", -0.69],
+  cache: ["sail", -0.18],
+  review: ["temple", 0.77],
+  ending: ["eclipse", 0.16],
+} as const;
+
 export function useTravel(chapters: readonly Chapter[]) {
   const route: Scene[] = ["bay", "reply", ...chapters.map((c) => c.id), "ending"];
   const [scene, setScene] = useState<Scene>("bay");
@@ -16,8 +25,8 @@ export function useTravel(chapters: readonly Chapter[]) {
     setPreview(undefined);
     if (target === scene) return;
     setScene(target);
-    sound.play(target === "bay" ? "close" : "turn");
-    if (target === "ending") sound.play("eclipse");
+    const [cue, pan] = arrivals[target];
+    sound.play(cue, pan);
     requestAnimationFrame(() => {
       const destination = world.current?.querySelector<HTMLElement>("[data-arrival]");
       destination?.focus({ preventScroll: true });
@@ -143,7 +152,7 @@ function useDrag(world: RefObject<HTMLElement | null>, step: (direction: number)
       },
       { signal },
     );
-    function end(e: PointerEvent) {
+    const end = (e: PointerEvent) => {
       if (!start || start.id !== e.pointerId) return;
       const dx = start.x - e.clientX;
       const dy = start.y - e.clientY;
@@ -152,7 +161,7 @@ function useDrag(world: RefObject<HTMLElement | null>, step: (direction: number)
       if (e.type === "pointerup" && Math.max(Math.abs(dx), Math.abs(dy)) > 44) {
         move(Math.sign(Math.abs(dx) > Math.abs(dy) ? dx : dy));
       }
-    }
+    };
     host.addEventListener("pointerup", end, { signal });
     host.addEventListener("pointercancel", end, { signal });
     return () => controller.abort();

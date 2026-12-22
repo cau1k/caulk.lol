@@ -81,6 +81,7 @@ export function Coast({ posts }: { posts: Writing }) {
               sound.play(eclipse ? "close" : "eclipse", 0.35);
             }}
           />
+          <div className="mist" aria-hidden />
           <div className="beacon" aria-hidden />
           <div className="glow" aria-hidden />
           <picture className="swallows">

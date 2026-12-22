@@ -211,7 +211,11 @@ function Post() {
 
   return (
     <PostLayout>
-      <article className="relative mx-auto w-full max-w-2xl px-4 py-16 sm:py-20">
+      {moment && <div className="frontispiece" data-place={moment.id} aria-hidden />}
+      <article
+        data-story={moment?.id}
+        className="relative mx-auto w-full max-w-2xl px-4 py-16 sm:py-20"
+      >
         <header className="mb-12">
           {/* Metadata line: Category · Date · Read time */}
           <div className="mb-6 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">

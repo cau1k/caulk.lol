@@ -1,6 +1,7 @@
 @import "./writing.css";
 @import "./imprint.css";
 @import "./grain.css";
+@import "./print.css";
 
 body:has(.journal),
 .journal {

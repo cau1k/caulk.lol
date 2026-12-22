@@ -1,4 +1,15 @@
-export type Cue = "link" | "post" | "open" | "close" | "key" | "bell" | "eclipse" | "turn";
+export type Cue =
+  | "link"
+  | "post"
+  | "open"
+  | "close"
+  | "key"
+  | "bell"
+  | "eclipse"
+  | "turn"
+  | "horn"
+  | "sail"
+  | "temple";
 
 // D major pentatonic, shared with the score in scripts/assets/coast/sea.py.
 const notes = [293.66, 329.63, 369.99, 440, 493.88, 587.33, 659.26, 739.99];
@@ -7,6 +18,9 @@ const cooldown: Partial<Record<Cue, number>> = {
   key: 0.035,
   bell: 0.09,
   eclipse: 1.1,
+  horn: 1.4,
+  sail: 0.95,
+  temple: 1.4,
 };
 const random = (low: number, high: number) => low + Math.random() * (high - low);
 
@@ -160,7 +174,7 @@ function mixer(context: AudioContext, quiet: boolean) {
     if (now - (stamps.get(cue) ?? -Infinity) < (cooldown[cue] ?? 0.08)) return;
     stamps.set(cue, now);
     const position = context.createStereoPanner();
-    position.pan.value = Math.max(-1, Math.min(1, pan)) * 0.78;
+    position.pan.setValueAtTime(Math.max(-1, Math.min(1, pan)) * 0.78, now);
     position.connect(fx);
     const tune = random(0.999, 1.001);
 
@@ -205,6 +219,32 @@ function mixer(context: AudioContext, quiet: boolean) {
     }
 
     switch (cue) {
+      // The first attack comes from the landmark. Its reflection moves
+      // toward the centre as the camera arrives, about a second later.
+      case "horn":
+        position.pan.linearRampToValueAtTime(-0.12, now + 1.3);
+        ring(146.83, 0.068, 3.8, 0, 0.38);
+        ring(220, 0.04, 3.2, 0.06, 0.46);
+        ring(293.12, 0.025, 2.8, 0.12, 0.4);
+        air(460, 0.11, 0.48, 0.07, 0.23);
+        return;
+      case "sail":
+        position.pan.linearRampToValueAtTime(0.4, now + 0.9);
+        air(630, 0.21, 0.47, 0, 0.17);
+        air(1800, 0.12, 0.46, 0.22, 0.2);
+        air(940, 0.16, 0.5, 0.44, 0.18);
+        pluck(164.81, 0.76, 0.27);
+        pluck(329.63, 0.48, 0.61);
+        return;
+      case "temple":
+        position.pan.linearRampToValueAtTime(0.14, now + 1.25);
+        ring(220, 0.07, 4.6, 0.08, 0.025);
+        ring(440.7, 0.039, 3.2, 0.08, 0.03);
+        ring(659.26, 0.021, 2, 0.08);
+        ring(1199.44, 0.01, 1.6, 0.08);
+        air(960, 0.13, 0.31, 0.07);
+        ring(220.3, 0.024, 2.2, 0.63, 0.27);
+        return;
       case "post":
       case "link":
       case "bell": {

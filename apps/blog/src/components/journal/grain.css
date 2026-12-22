@@ -59,3 +59,47 @@
     animation: none;
   }
 }
+
+/* Two banks of fog moving across the valley at different depths. Rasterise
+   the turbulence once and translate its texture, never animate the filter. */
+.mist {
+  position: absolute;
+  inset: 42% 25% 28% 23%;
+  mask-image: radial-gradient(ellipse closest-side, #000, transparent);
+  mix-blend-mode: screen;
+  opacity: 0.38;
+  transition: opacity 1.7s;
+}
+[data-answer="1"] .mist {
+  opacity: 0.13;
+}
+[data-answer="0"] .mist {
+  opacity: 0.68;
+}
+.mist::before,
+.mist::after {
+  position: absolute;
+  content: "";
+  inset: 0 -56%;
+  background: url("data:image/svg+xml,%3Csvg width='512' height='215' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='cloud'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.009 .06' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .84 0 0 0 0 .67 3 0 0 0 -1.4'/%3E%3C/filter%3E%3Cpath filter='url(%23cloud)' d='M0 0h512v215H0z'/%3E%3C/svg%3E")
+    repeat-x 0 0 / auto 100%;
+  animation: offshore 31s ease-in-out infinite alternate;
+}
+.mist::after {
+  inset: 8% -64% 21%;
+  animation-duration: 21s;
+  animation-direction: alternate-reverse;
+}
+@keyframes offshore {
+  from {
+    transform: translateX(-19%);
+  }
+  to {
+    transform: translateX(19%);
+  }
+}
+@media (orientation: portrait) {
+  .mist {
+    inset: 51% 13% 34% 12%;
+  }
+}

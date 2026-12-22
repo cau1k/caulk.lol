@@ -398,3 +398,44 @@ html:has(.coast) {
   display: flex;
   padding-block: 0.72rem;
 }
+
+@media (max-height: 660px) and (orientation: portrait) {
+  .coast .passage,
+  .coast[data-scene="byline"] .passage {
+    font-size: 1rem;
+    padding: 0.56rem 6vw;
+    max-height: 68%;
+  }
+  .passage h2 {
+    font-size: 2.05rem;
+  }
+  .passage .decision p {
+    line-height: 1.35;
+  }
+  .passage > p {
+    margin-top: 0.65em;
+  }
+  .coast .passage :is(.choices, .aftermath, .read) {
+    margin-top: 0.4em;
+  }
+  .veil {
+    background: linear-gradient(#0504021f, #050402cc 32%, #070503 96%);
+  }
+}
+@media (max-height: 450px) and (orientation: landscape) {
+  .passage,
+  .coast[data-scene="byline"] .passage {
+    width: 48%;
+    font-size: 0.95rem;
+    padding: 0.5rem;
+  }
+  .passage h2 {
+    font-size: 1.88rem;
+  }
+  .passage .decision p {
+    line-height: 1.32;
+  }
+  .passage > p {
+    margin-top: 0.55em;
+  }
+}

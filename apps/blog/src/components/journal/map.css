@@ -13,9 +13,9 @@
 }
 .stage {
   inset: 50% auto auto 50%;
-  translate: -50% -50%;
-  width: clamp(100%, 148dvh, 115vw);
-  height: clamp(47vw, 100dvh, 72vw);
+  translate: calc(-50% - 0.96% * var(--pan, 0)) calc(-50% - 0.85% * var(--tilt, 0));
+  width: clamp(100%, 174dvh, 113vw);
+  height: clamp(48vw, 100dvh, 71vw);
 }
 .stage,
 .veil,
@@ -105,8 +105,8 @@
 }
 .swallows {
   position: absolute;
-  width: 27%;
-  left: 52%;
+  width: 30%;
+  left: 49%;
   top: 9%;
   opacity: 0.8;
   translate: calc(-2vw * var(--pan, 0)) calc(-1.5vh * var(--tilt, 0));
@@ -314,7 +314,7 @@
 @media (orientation: portrait) {
   .stage {
     width: 100%;
-    height: clamp(131vw, 100dvh, 201vw);
+    height: clamp(164vw, 100dvh, 187vw);
   }
   .plate {
     mask-image: linear-gradient(transparent, black 8%, black 92%, transparent);
@@ -438,5 +438,16 @@
     top: 45.1%;
     width: 18.35%;
     height: 10.25%;
+  }
+}
+
+@media (min-aspect-ratio: 23/10) {
+  .stage {
+    height: 109dvh;
+  }
+}
+@media (min-aspect-ratio: 1/1) and (max-aspect-ratio: 7/5) and (orientation: landscape) {
+  .plate {
+    mask-image: linear-gradient(transparent, black 8%, black 92%, transparent);
   }
 }

@@ -1,0 +1,110 @@
+/* Each essay opens on the same landmark it occupied on the map. On a
+   wide sheet the etching fills the outer margin. On a narrow one it runs
+   across the top of the page above the byline. */
+.journal:has(.frontispiece) {
+  overflow-x: clip;
+}
+.frontispiece {
+  --subject: 20.8%;
+  container-type: size;
+  overflow: hidden;
+  --horizon: 46%;
+  position: absolute;
+  pointer-events: none;
+  left: 0;
+  top: clamp(80px, 7vw, 11rem);
+  width: calc(50% - 18rem);
+  height: min(63vw, 54rem);
+  opacity: 0.85;
+  mask-image:
+    linear-gradient(transparent, black 22%, black 60%, transparent 94%),
+    linear-gradient(90deg, black 12%, black 45%, transparent 95%);
+  mask-composite: intersect;
+  animation: ink-wash 1.1s ease-out;
+}
+.frontispiece::after {
+  position: absolute;
+  content: "";
+  /* Keep the subject a little left of centre. The print is always
+     wider than this margin, so the fade never exposes a hard edge. */
+  top: 0;
+  left: 38%;
+  width: 177.68cqh;
+  height: 100%;
+  background: url("/media/study/world.webp") center / cover no-repeat;
+  translate: calc(-1 * var(--subject)) 0;
+  scale: 1.05;
+  transform-origin: var(--subject) var(--horizon);
+  animation: exposure 36s ease-in-out infinite alternate;
+}
+.frontispiece[data-place="cache"] {
+  --subject: 52.7%;
+  --horizon: 79%;
+}
+.frontispiece[data-place="review"] {
+  --subject: 84.4%;
+}
+.frontispiece[data-place="cache"]::after {
+  top: -30%;
+  mask-image: linear-gradient(black 81%, transparent);
+}
+.journal article[data-story] > header > h1 {
+  font-weight: 400;
+  font-size: clamp(2.5rem, 4.5vw, 4.4rem);
+  line-height: 1.04;
+  letter-spacing: -0.05em;
+  text-wrap: balance;
+}
+.journal:has(.bio, .archive-page)::before {
+  position: absolute;
+  inset: 0 0 auto auto;
+  content: "";
+  width: calc(50% - 16rem);
+  height: min(75vw, 62rem);
+  pointer-events: none;
+  opacity: 0.52;
+  background: url("/media/study/dusk.webp") right / cover;
+  mask-image:
+    linear-gradient(transparent, black 38%, black 64%, transparent),
+    linear-gradient(90deg, transparent 9%, black);
+  mask-composite: intersect;
+}
+html:not(.dark) .frontispiece,
+html:not(.dark) .journal:has(.bio, .archive-page)::before {
+  filter: grayscale(1) invert(1) sepia(0.4);
+  opacity: 0.72;
+  mix-blend-mode: multiply;
+}
+@keyframes ink-wash {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes exposure {
+  to {
+    transform: scale(1.09);
+  }
+}
+@media (max-width: 990px) {
+  .frontispiece {
+    position: relative;
+    top: auto;
+    height: clamp(155px, 40vw, 285px);
+    width: 100%;
+    mask-image: linear-gradient(transparent, black 27%, black 76%, transparent);
+  }
+  .frontispiece[data-place]::after {
+    inset: 0;
+    mask-image: none;
+    width: 100%;
+    translate: none;
+    background-position: var(--subject) var(--horizon);
+    background-size: 134% auto;
+  }
+  .journal article[data-story] {
+    padding-top: 1.4rem;
+  }
+  .journal:has(.bio, .archive-page)::before {
+    display: none;
+  }
+}
