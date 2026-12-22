@@ -51,10 +51,15 @@ export function Crypt({ close }: { close: () => void }) {
   const { sound, darken, strike, raiseRome } = useNight();
 
   useEffect(() => {
+    const opener = document.activeElement;
     const node = dialog.current;
     node?.showModal();
     field.current?.focus();
-    return () => node?.close();
+    return () => {
+      node?.close();
+      if (opener instanceof HTMLElement && opener.isConnected)
+        opener.focus({ preventScroll: true });
+    };
   }, []);
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;

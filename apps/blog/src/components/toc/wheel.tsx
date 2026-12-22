@@ -37,6 +37,13 @@ function getItemOffset(depth: number): number {
   return 36;
 }
 
+// The mobile wheel stays above the text. Use the same reading edge for
+// navigation and scroll tracking, even when the bar changes height.
+function readingInset(wheel: HTMLElement | null) {
+  const bar = wheel?.closest<HTMLElement>("[data-toc-bar]");
+  return bar ? bar.offsetHeight + 16 : 0;
+}
+
 export type WheelTOCItemsProps = ComponentProps<"div"> & {
   itemHeight?: number;
   minVisible?: number;
@@ -104,11 +111,16 @@ export function WheelTOCItems({
       if (!el) return;
 
       // Calculate target scroll position
-      const targetY = el.getBoundingClientRect().top + window.scrollY;
+      const targetY = el.getBoundingClientRect().top + window.scrollY - readingInset(containerRef.current);
 
       // Cancel any existing scroll animation
       if (scrollAnimationRef.current) {
         scrollAnimationRef.current.stop();
+      }
+
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        window.scrollTo({ top: targetY, behavior: "instant" });
+        return;
       }
 
       // Slower, gentler scroll on mobile to prevent glitchy behavior
@@ -262,6 +274,12 @@ export function WheelTOCItems({
 
   const handleDragEnd = useCallback(() => {
     setIsDragging(false);
+    // A tap must reach the button's click handler. Snapping on touchend
+    // would move a different target under the finger before click fires.
+    if (lastDragY.current === dragStartY.current) {
+      isUserControlling.current = false;
+      return;
+    }
     handleRelease();
   }, [handleRelease]);
 
@@ -343,7 +361,7 @@ export function WheelTOCItems({
       });
 
       const scrollY = window.scrollY;
-      const viewportTop = scrollY;
+      const viewportTop = scrollY + readingInset(containerRef.current);
 
       // Find which section we're in and how far through it
       for (let i = 0; i < headingPositions.length; i++) {

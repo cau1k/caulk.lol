@@ -7,6 +7,19 @@ import { Crypt } from "./crypt";
 
 const Rome = lazy(() => import("../footer/rome").then(({ Footer }) => ({ default: Footer })));
 
+// Wait for the lazy scene to mount and the crypt to give focus back before scrolling.
+function revealScene(button: HTMLButtonElement | null) {
+  if (!button) return;
+  requestAnimationFrame(() => {
+    if (!button.isConnected) return;
+    button.focus({ preventScroll: true });
+    button.scrollIntoView({
+      block: "center",
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+    });
+  });
+}
+
 const links = [
   ["Home", "/"],
   ["Archive", "/posts"],
@@ -42,12 +55,7 @@ export function Night({ pathname, children }: { pathname: string; children: Reac
   function raiseRome() {
     setRome(!rome);
     sound.speak(rome ? "solium" : "corona");
-    requestAnimationFrame(() => {
-      document.querySelector(".burial")?.scrollIntoView({
-        block: "start",
-        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
-      });
-    });
+    if (rome) requestAnimationFrame(() => revealScene(document.querySelector(".keeper")));
   }
 
   const onKey = useEffectEvent((key: string, sequence: string) => {
@@ -68,6 +76,9 @@ export function Night({ pathname, children }: { pathname: string; children: Reac
         return;
       const key = e.key.toLowerCase();
       sequence = (sequence + key).slice(-4);
+      // Opening a modal and focusing its field in this event would also type
+      // the shortcut into the command prompt.
+      if (key === "`" || sequence.endsWith("zero")) e.preventDefault();
       onKey(key, sequence);
     }
     window.addEventListener("keydown", type);
@@ -110,7 +121,7 @@ export function Night({ pathname, children }: { pathname: string; children: Reac
         <div className="burial">
           {rome ? (
             <Suspense>
-              <button type="button" className="return" onClick={raiseRome}>
+              <button type="button" className="return" ref={revealScene} onClick={raiseRome}>
                 Return to the churchyard
               </button>
               <Rome />
@@ -139,6 +150,7 @@ function Masthead({ pathname }: { pathname: string }) {
       <button
         className="crest"
         aria-label="Open the crypt"
+        aria-keyshortcuts="`"
         title="The crypt (`)"
         type="button"
         onClick={invoke}
@@ -160,6 +172,7 @@ function Masthead({ pathname }: { pathname: string }) {
         type="button"
         className="sound"
         aria-label="Sound"
+        aria-keyshortcuts="M"
         aria-pressed={sound.enabled}
         title="Toggle sound (M)"
         onClick={sound.toggle}

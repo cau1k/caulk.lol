@@ -1,53 +1,51 @@
-import { createFileRoute } from "@tanstack/react-router";
-import {
-  SiX,
-  SiGithub,
-  SiForgejo,
-  SiForgejoHex,
-  SiDiscord,
-  SiDiscordHex,
-} from "@icons-pack/react-simple-icons";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ArrowUpRight } from "lucide-react";
+import { SiX, SiGithub, SiForgejo, SiDiscord } from "@icons-pack/react-simple-icons";
 
 export const Route = createFileRoute("/about")({
+  head: () => ({ meta: [{ title: "About — Zero Caulk" }] }),
   component: About,
 });
 
+const profiles = [
+  { Icon: SiX, label: "X", user: "@zerocaulk", href: "https://x.com/zerocaulk" },
+  { Icon: SiGithub, label: "GitHub", user: "cau1k", href: "https://github.com/cau1k" },
+  { Icon: SiForgejo, label: "Forgejo", user: "git.caulk.lol", href: "https://git.caulk.lol" },
+  {
+    Icon: SiDiscord,
+    label: "Discord",
+    user: "caulkenstein",
+    href: "https://discord.com/users/1358948307489132564",
+  },
+];
+
 function About() {
   return (
-    <>
-      <main className="mx-auto w-full max-w-2xl px-4 py-16">
-        <h1 className="text-3xl font-bold tracking-tight">About</h1>
-        <p className="mt-4 text-foreground font-mono">
-          <SiX className="inline-grid text-foreground" size={12} color={"#FFFFFF"} />{" "}
-          <a href="https://x.com/zerocaulk">zerocaulk</a>{" "}
-          <span className="inline-flex text-sm font-sans italic text-muted-foreground">
-            {" "}
-            ramblings
-          </span>
-          <br />
-          <SiDiscord className="inline-grid text-foreground" size={12} color={SiDiscordHex} />{" "}
-          <a href="http://discord.com/users/1358948307489132564">caulkenstein</a>{" "}
-          <span className="inline-flex text-sm font-sans italic text-muted-foreground">
-            {" "}
-            inquiries
-          </span>
-          <br />
-          <SiGithub className="inline-grid text-foreground" size={12} color={"#e7e8e8"} />{" "}
-          <a href="https://github.com/cau1k">cau1k</a>{" "}
-          <span className="inline-flex text-sm font-sans italic text-muted-foreground">
-            {" "}
-            contributions
-          </span>
-          <br />
-          <SiForgejo className="inline-grid text-foreground" size={12} color={SiForgejoHex} />{" "}
-          <a href="https://git.caulk.lol">git.caulk.lol</a>{" "}
-          <span className="inline-flex text-sm font-sans italic text-muted-foreground">
-            {" "}
-            self-sufficing
-          </span>
-          <br />
-        </p>
-      </main>
-    </>
+    <main className="bio">
+      <h1>Zero Caulk</h1>
+      <p>
+        I used to write for congressmen, coalitions, and my boss. I{" "}
+        <Link to="/posts/$slug" params={{ slug: "a-place-to-share-my-thoughts" }}>
+          started this blog
+        </Link>{" "}
+        to write for myself.
+      </p>
+      <p>
+        These days I write about software, philosophy, and AI. Occasionally all three in the{" "}
+        <Link to="/posts/$slug" params={{ slug: "on-neo-oss-and-nietzsche" }}>
+          same post
+        </Link>
+        .
+      </p>
+      <nav aria-label="Elsewhere">
+        {profiles.map(({ Icon, href, label, user }) => (
+          <a href={href} key={href}>
+            <Icon size={17} aria-hidden /> {label}
+            <span>{user}</span>
+            <ArrowUpRight size={17} aria-hidden />
+          </a>
+        ))}
+      </nav>
+    </main>
   );
 }

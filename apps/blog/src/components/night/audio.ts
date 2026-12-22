@@ -112,6 +112,8 @@ function mixer(context: AudioContext, quiet: boolean) {
 
   let active = false;
   let speaking = false;
+  let narration = 0;
+  let voice: AudioBufferSourceNode | undefined;
   let generation = 0;
   let pause: number | undefined;
   let loop: AudioBufferSourceNode | undefined;
@@ -159,6 +161,8 @@ function mixer(context: AudioContext, quiet: boolean) {
     if (!active) return;
     active = speaking = false;
     generation++;
+    narration++;
+    voice = undefined;
     stamps.clear();
     const now = context.currentTime;
     bus.gain.setTargetAtTime(0, now, 0.012);
@@ -179,18 +183,25 @@ function mixer(context: AudioContext, quiet: boolean) {
   }
 
   function speak(id: string) {
-    if (!active || speaking || !/^[a-z]+$/.test(id)) return;
-    const ticket = generation;
+    if (!active || !/^[a-z]+$/.test(id)) return;
+    // Only the latest epitaph may speak, even if its file arrives first.
+    const ticket = ++narration;
+    if (voice) {
+      speech.gain.setTargetAtTime(0, context.currentTime, 0.009);
+      voice.stop(context.currentTime + 0.05);
+      voice = undefined;
+    }
     speaking = true;
     function release() {
-      if (ticket !== generation) return;
+      if (ticket !== narration) return;
+      voice = undefined;
       speaking = false;
       balance();
     }
     void load(`/media/skills/${id}.mp3`)
       .then((buffer) => {
-        if (ticket !== generation) return;
-        const voice = context.createBufferSource();
+        if (ticket !== narration) return;
+        voice = context.createBufferSource();
         voice.buffer = buffer;
         voice.connect(speech);
         voice.addEventListener("ended", release, { once: true });
@@ -198,7 +209,7 @@ function mixer(context: AudioContext, quiet: boolean) {
         trigger(voice, context.currentTime + 0.072, buffer.duration);
       })
       .catch((error: unknown) => {
-        if (ticket !== generation) return;
+        if (ticket !== narration) return;
         release();
         console.error("Could not play the recording", error);
       });

@@ -147,3 +147,32 @@
   font-style: italic;
   padding-block: 2rem;
 }
+
+.bio p {
+  margin-bottom: 1.2em;
+  font: 1.28rem/1.6 var(--font-serif);
+}
+.bio p a {
+  text-decoration: underline #ae4c38;
+  text-underline-offset: 0.22em;
+}
+.bio nav {
+  margin-top: 3rem;
+}
+.bio nav a {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding-block: 1.2rem;
+  font: 1.15rem/1.4 var(--font-serif);
+  border-top: 1px solid;
+  transition: color 0.32s;
+}
+.bio nav span {
+  margin-left: auto;
+  color: var(--worn);
+  font-size: 0.94em;
+}
+.bio a:hover {
+  color: var(--primary);
+}

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { createSound, type Cue } from "./audio";
 
 const key = "caulk:night:sound";
@@ -39,6 +39,8 @@ export function useSound(reading: boolean) {
     if (selected.current) mixer.current?.speak(id);
   }
 
+  const resume = useEffectEvent(wake);
+
   useEffect(() => {
     mixer.current?.reading(reading);
   }, [reading]);
@@ -48,14 +50,14 @@ export function useSound(reading: boolean) {
     setEnabled(selected.current);
     // Returning visitors still need a trusted gesture to unlock audio in Safari.
     function unlock() {
-      if (selected.current && !mixer.current) wake();
+      if (selected.current && !mixer.current) resume();
     }
     function suspend() {
       mixer.current?.sleep();
     }
     function visibility() {
       if (document.hidden) return suspend();
-      if (selected.current && mixer.current) wake();
+      if (selected.current && mixer.current) resume();
     }
     window.addEventListener("pointerdown", unlock, true);
     window.addEventListener("keydown", unlock, true);

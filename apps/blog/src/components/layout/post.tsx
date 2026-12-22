@@ -52,6 +52,7 @@ function MobileTOCBar({ items }: { items: TOCItemType[] }) {
   return (
     <TOCProvider toc={items}>
       <Collapsible
+        data-toc-bar=""
         open={isOpen}
         onOpenChange={setIsOpen}
         className="sticky top-0 z-20 border-b bg-background xl:hidden isolate"

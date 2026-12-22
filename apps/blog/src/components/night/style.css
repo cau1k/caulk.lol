@@ -178,7 +178,7 @@ body:has(.night) {
   position: relative;
   width: clamp(435px, 41.6vw, 810px);
 }
-.night-signature h1,
+.night-signature h1 span,
 .archive-page h1,
 .night .bio h1 {
   font:
@@ -193,6 +193,37 @@ body:has(.night) {
   background-clip: text;
   -webkit-text-fill-color: transparent;
   padding: 0.08em 0.06em 0.05em 0;
+}
+.night-signature h1 {
+  line-height: 0;
+}
+.night-signature h1 span {
+  display: block;
+  white-space: nowrap;
+  transition: background-color 0.6s;
+}
+.night-signature button:is(:hover, :focus-visible) span {
+  background-color: #ffe0c9;
+}
+.night-signature button[aria-pressed="true"] span {
+  background-color: #f35a45;
+  animation: exhumed 0.89s ease-out both;
+  transform-origin: left;
+  transform: scaleX(0.88);
+}
+@keyframes exhumed {
+  from {
+    opacity: 0.15;
+    filter: blur(7px);
+    letter-spacing: -0.1em;
+  }
+  28% {
+    opacity: 0.65;
+    filter: blur(1px);
+  }
+  41% {
+    opacity: 0.25;
+  }
 }
 .night-signature p {
   color: #cdc4b7;
@@ -260,7 +291,7 @@ body:has(.night) {
   .leaf h2 {
     font-size: 1.16rem;
   }
-  .night-signature h1 {
+  .night-signature h1 span {
     font-size: 10vw;
   }
 }
@@ -298,7 +329,7 @@ body:has(.night) {
   .night-signature {
     margin-bottom: 2.5rem;
   }
-  .night-signature h1 {
+  .night-signature h1 span {
     font-size: min(16.2vw, 7rem);
   }
   .night-signature p {
