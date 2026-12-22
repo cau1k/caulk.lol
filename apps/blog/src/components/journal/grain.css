@@ -1,0 +1,61 @@
+/* A fine raster across the illustration and a separate wandering grain.
+ * Keep the reading surface quiet and never intercept a link or a tap. */
+.journal::after,
+.coast::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: 5;
+}
+.journal::after {
+  inset: 0;
+  background: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' width='180' height='180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.84' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='2.5' intercept='-.86'/%3E%3CfeFuncG type='linear' slope='2.5' intercept='-.86'/%3E%3CfeFuncB type='linear' slope='2.5' intercept='-.86'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Cpath filter='url(%23n)' d='M0 0h180v180H0z'/%3E%3C/svg%3E");
+  mix-blend-mode: multiply;
+  opacity: 0.095;
+}
+.dark .journal::after {
+  mix-blend-mode: screen;
+  opacity: 0.052;
+}
+.journal[data-page="home"]::after {
+  position: fixed;
+  inset: -40px;
+  mix-blend-mode: screen;
+  opacity: 0.12;
+  animation: grain 1s steps(1) infinite;
+}
+.dark .journal[data-page="home"]::after {
+  opacity: 0.13;
+}
+.coast::after {
+  inset: 0;
+  background: linear-gradient(#13090229 50%, transparent 50%) 0 0 / 100% 2px;
+}
+@keyframes grain {
+  12% {
+    transform: translate(17px, -21px);
+  }
+  25% {
+    transform: translate(-20px, -6px);
+  }
+  38% {
+    transform: translate(-9px, 20px);
+  }
+  50% {
+    transform: translate(12px, 27px);
+  }
+  62% {
+    transform: translate(-18px, 29px);
+  }
+  75% {
+    transform: translate(8px, -18px);
+  }
+  88% {
+    transform: translate(28px, 23px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .journal[data-page="home"]::after {
+    animation: none;
+  }
+}

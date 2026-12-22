@@ -3,7 +3,7 @@ import { WritingList } from "@/components/journal/writing";
 import { getWriting } from "@/lib/writing";
 
 export const Route = createFileRoute("/posts/")({
-  head: () => ({ meta: [{ title: "Archive — Zero Caulk" }] }),
+  head: () => ({ meta: [{ title: "Archive — caulk" }] }),
   loader: () => getWriting(),
   staleTime: 5 * 60_000,
   gcTime: 30 * 60_000,

@@ -1,32 +1,11 @@
 .writing {
   font: 1rem/1.35 var(--font-serif);
 }
-.rubric,
 .find-post {
   display: flex;
   align-items: center;
   gap: 1rem;
   height: 44px;
-}
-.rubric h2 {
-  font: 400 clamp(0.85rem, 1.04vw, 1.13rem)/1 var(--font-serif);
-  color: var(--ink);
-  text-transform: uppercase;
-  letter-spacing: 0.135em;
-}
-.rubric span {
-  flex: 1;
-  position: relative;
-  height: 1px;
-  background: var(--rule);
-}
-.rubric span::before {
-  content: "";
-  position: absolute;
-  background: var(--accent-ink);
-  width: 6px;
-  height: 6px;
-  transform: translate(-50%, -40%) rotate(45deg);
 }
 .writing button {
   display: grid;
@@ -57,9 +36,9 @@
 .leaf {
   display: grid;
   align-items: center;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: 1rem minmax(0, 1fr) auto;
   gap: clamp(0.9rem, 1.4vw, 2rem);
-  padding: clamp(1rem, 1.47vw, 2rem) 2px;
+  padding: clamp(1rem, 1.22vw, 1.9rem) 0;
   position: relative;
 }
 .leaf + .leaf::before {
@@ -70,23 +49,24 @@
   height: 1px;
   background: var(--rule);
 }
-.leaf .engraving {
-  width: clamp(48px, 4.1vw, 72px);
-  aspect-ratio: 1;
-  opacity: 0.99;
+.waypoint {
+  display: grid;
+  place-items: center;
+  color: var(--accent-ink);
+}
+.waypoint span {
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--worn);
+  transform: rotate(45deg);
   transition:
-    transform 0.5s cubic-bezier(0.18, 0.68, 0.19, 1),
-    opacity 0.4s,
-    filter 0.4s;
+    transform 0.42s,
+    background 0.28s;
 }
-.engraving.bust {
-  --mark: 100% 0;
-}
-.engraving.computer {
-  --mark: 0 100%;
-}
-.engraving.quill {
-  --mark: 100% 100%;
+.leaf:is(:hover, :focus-visible) .waypoint span {
+  transform: rotate(135deg) scale(1.3);
+  background: var(--rust);
+  border-color: var(--rust);
 }
 .leaf h2 {
   font: 400 clamp(1.19rem, 1.53vw, 1.9rem)/1.23 var(--font-serif);
@@ -117,12 +97,31 @@
     transform 0.45s,
     color 0.4s;
 }
-.leaf:is(:hover, :focus-visible) .engraving {
-  transform: translateY(-3px) rotate(-8deg) scale(1.13);
+.annotation {
+  display: grid;
+  margin-top: 0.46em;
+}
+.annotation :is(p, em) {
+  grid-area: 1 / 1;
+  margin-top: 0;
+  font-size: 0.96rem;
+  line-height: 1.3;
+  transition:
+    opacity 0.24s,
+    transform 0.28s;
+}
+.annotation em {
+  opacity: 0;
+  color: var(--worn);
+  transform: translateY(4px);
+}
+.leaf:is(:hover, :focus-visible) .annotation em {
+  transform: none;
   opacity: 1;
 }
-.leaf:is(:hover, :focus-visible) .computer {
-  transform: translateY(-2px) rotate(3deg) scale(1.09);
+.leaf:is(:hover, :focus-visible) .annotation:has(em) p {
+  opacity: 0;
+  transform: translateY(-4px);
 }
 .leaf:is(:hover, :focus-visible) .leaf-arrow {
   transform: translateX(6px);
@@ -164,7 +163,7 @@
   border-top: 1px solid;
   transition: color 0.32s;
 }
-.bio nav span {
+.bio nav svg:last-child {
   margin-left: auto;
   color: var(--worn);
   font-size: 0.94em;

@@ -159,8 +159,7 @@ export function Footer() {
         </a>
         <div className="flex flex-wrap items-center justify-between gap-x-16 gap-y-6 font-serif text-sm text-foreground">
           <p className={colophonClassName}>
-            caulk.lol &copy; <span suppressHydrationWarning>{new Date().getFullYear()}</span>{" "}
-            &mdash; Zero Caulk
+            caulk.lol &copy; <span suppressHydrationWarning>{new Date().getFullYear()}</span>
           </p>
           <p
             className={`${colophonClassName} flex gap-4 font-mono text-[0.625rem] text-muted-foreground`}

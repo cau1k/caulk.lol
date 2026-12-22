@@ -3,6 +3,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import { useEffect } from "react";
 import { useBackgroundStarsOptional } from "@/components/background-stars-context";
+import { Decision } from "@/components/journal/decision";
+import { chapter } from "@/components/journal/library";
 import { PostLayout, usePostTOC } from "@/components/layout/post";
 import { LLMCopyButton, ViewOptions } from "@/components/page-actions";
 import { clientLoader } from "@/components/post";
@@ -184,6 +186,7 @@ function PostNavigation({ previous, next }: { previous: NeighbourLink; next: Nei
 
 function Post() {
   const data = Route.useLoaderData();
+  const moment = chapter(`/posts/${data.slug}`);
   const Content = clientLoader.getComponent(data.path);
   const ContentRenderer = () => Content(undefined);
   const starsCtx = useBackgroundStarsOptional();
@@ -238,16 +241,21 @@ function Post() {
             {data.title}
           </h1>
 
-          {/* Description */}
-          {data.description && (
-            <p className="mt-6 text-lg leading-relaxed text-muted-foreground sm:text-xl">
-              {data.description}
-            </p>
+          {moment ? (
+            <Decision key={moment.id} moment={moment} />
+          ) : (
+            data.description && (
+              <p className="mt-6 text-lg leading-relaxed text-muted-foreground sm:text-xl">
+                {data.description}
+              </p>
+            )
           )}
 
           {/* Author + Actions row */}
           <div className="mt-8 mb-6 flex items-center justify-between gap-4">
-            {data.author && <span className="text-sm text-muted-foreground">{data.author}</span>}
+            {data.author && (
+              <span className="text-sm text-muted-foreground">{data.author.toLowerCase()}</span>
+            )}
 
             <div className="ml-auto flex items-center gap-2">
               <LLMCopyButton markdownUrl={`/posts/${data.slug}.mdx`} />

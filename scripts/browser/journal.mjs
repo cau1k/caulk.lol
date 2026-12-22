@@ -1,9 +1,8 @@
-// Exercise both the server's publication boundary and the hydrated coast.
-// Run with a local preview URL or the deployed dev origin as the first argument.
+// Exercise the published site or a running preview, including direct post URLs.
 import assert from "node:assert/strict";
 import { chromium, webkit } from "playwright";
 import { expect } from "playwright/test";
-import { checkLighting } from "./lighting.mjs";
+import { checkTravel } from "./lighting.mjs";
 
 const origin = process.argv[2];
 assert.ok(origin, "Pass the blog origin");
@@ -23,94 +22,77 @@ for (const engine of [chromium, webkit]) {
     const errors = [];
     const audio = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    page.on("request", (request) => {
-      if (request.url().endsWith(".mp3")) audio.push(new URL(request.url()).pathname);
+    page.on("request", (req) => {
+      if (req.url().endsWith(".mp3")) audio.push(new URL(req.url()).pathname);
     });
+    const button = (name) => page.getByRole("button", { name, exact: true });
+    const coast = page.locator(".coast");
     await page.goto("/skills?view=plain", { waitUntil: "networkidle" });
     page.setDefaultTimeout(8000);
     await expect(page).toHaveURL(new URL("/", origin).href);
-    const button = (name) => page.getByRole("button", { name, exact: true });
-    const posts = page.getByRole("region", { name: "Writing" }).getByRole("link");
-    await expect(posts.first()).toBeVisible();
-    const articles = await posts.evaluateAll((nodes) => nodes.map((link) => link.pathname));
-    assert(!articles.some((path) => hidden.some((slug) => path.endsWith(slug))));
+    await expect(page).toHaveTitle("caulk");
+    await expect(coast).toBeVisible();
+    assert(
+      await page.evaluate(
+        () =>
+          document.body.scrollWidth <= innerWidth && document.body.scrollHeight <= innerHeight + 1,
+      ),
+    );
+    await checkTravel(page, mobile);
     assert.deepEqual(audio, []);
-    assert(await page.evaluate(() => document.body.scrollWidth <= window.innerWidth));
-    await button("Search posts").click();
+    await button("Sound").click();
+    await expect.poll(() => audio).toEqual(["/media/coast/sea.mp3"]);
+    await button("Sound").click();
+    await expect(button("Sound")).toHaveAttribute("aria-pressed", "false");
+    await button("Begin").click();
+    await button("Delete it").click();
+    await expect(page.getByRole("status", { name: "Outcome" })).toContainText("evening");
+    for (const id of ["byline", "cache", "review"]) {
+      await button("Continue").click();
+      await expect(coast).toHaveAttribute("data-scene", id);
+      await page.locator(".choices button").first().click();
+      const result = page.getByRole("status", { name: "Outcome" });
+      await expect(result).toBeVisible();
+      const first = await result.textContent();
+      await button("Try again").click();
+      await page.locator(".choices button").last().click();
+      await expect(result).toBeVisible();
+      await expect(result).not.toHaveText(first);
+    }
+    await button("Continue").click();
+    await expect(coast).toHaveAttribute("data-scene", "ending");
+    await expect(page.getByText("I want power.", { exact: false })).toBeVisible();
+    await button("Back to the coast").click();
+    await page.reload({ waitUntil: "networkidle" });
+    await expect(page.locator(".station[data-played=true]")).toHaveCount(3);
+    if (mobile) await button("caulk").tap();
+    else await page.keyboard.type("caulk");
+    const command = page.getByRole("textbox", { name: "Command" });
+    await expect(command).toBeFocused();
+    await expect(command).toHaveValue("");
+    await command.fill("git log");
+    await command.press("Enter");
+    await expect(page.getByRole("log")).toContainText("Run it on macOS");
+    await command.press("ArrowUp");
+    await expect(command).toHaveValue("git log");
+    await command.press("Escape");
+    await button("Menu").click();
+    await page.getByRole("link", { name: "Archive", exact: true }).click();
+    const posts = page
+      .getByRole("region", { name: "Writing" })
+      .locator(".leaves")
+      .getByRole("link");
     const input = page.getByRole("textbox", { name: "Search posts and topics" });
-    await input.fill("no results for this invented search");
+    await input.fill("no matches for this invented search");
     await expect(posts).toHaveCount(0);
     await input.fill("Nietzsche");
     await expect(posts.first()).toContainText("Nietzsche");
     await input.press("Escape");
-    await expect(button("Search posts")).toBeFocused();
-
-    await button("Sound").click();
-    await expect(button("Sound")).toHaveAttribute("aria-pressed", "true");
-    await expect.poll(() => audio).toEqual(["/media/coast/sea.mp3"]);
-    await checkLighting(page);
-    await button("Sound").click();
-    await expect(button("Sound")).toHaveAttribute("aria-pressed", "false");
-    if (mobile) await button("Open command line").tap();
-    else await page.keyboard.type("zero");
-    const command = page.getByRole("textbox", { name: "Command" });
-    await expect(command).toBeFocused();
-    await expect(command).toHaveValue("");
-    await command.fill("whoami");
-    await command.press("Enter");
-    await expect(page.getByRole("log")).toContainText("uid=0");
-    await command.press("ArrowUp");
-    await expect(command).toHaveValue("whoami");
-    await command.press("Escape");
-    if (!mobile) {
-      // The end of "zero" must not turn the next mute into the start of "rome".
-      await page.keyboard.press("m");
-      await expect(button("Sound")).toHaveAttribute("aria-pressed", "true");
-      await page.keyboard.press("m");
-      await expect(button("Sound")).toHaveAttribute("aria-pressed", "false");
-      await button("Open command line").focus();
-      await page.keyboard.press("Backquote");
-      await expect(command).toHaveValue("");
-      await command.press("Escape");
-      await expect(button("Open command line")).toBeFocused();
-      await page.evaluate(() => window.scrollTo(0, 0));
-      await page.keyboard.type("rome");
-      await expect(button("Return to the bay")).toBeInViewport();
-      await expect(button("Return to the bay")).toBeFocused();
-      await expect(page.locator("#footer-scene")).toBeInViewport({ ratio: 0.75 });
-      // Sample both rectangles in one frame while smooth scrolling may still be in progress.
-      assert(
-        await button("Return to the bay").evaluate(
-          (exit) =>
-            exit.getBoundingClientRect().top >=
-            document.querySelector("#footer-scene").getBoundingClientRect().bottom,
-        ),
-      );
-      await button("Return to the bay").click();
-      await expect(button("Visit Rome")).toBeFocused();
-      await expect(button("Sound")).toHaveAttribute("aria-pressed", "false");
-    }
-    await page.keyboard.type(":");
-    await expect(command).toHaveValue("");
-    await command.fill("colorscheme monoglow");
-    await command.press("Enter");
-    await expect(page.locator("html")).toHaveClass(/\bdark\b/);
-    await command.fill(":q");
-    await command.press("Enter");
-    await expect(command).toHaveCount(0);
-    await button("Toggle reading light").click();
-    await button("Zero Caulk").click();
-    await expect(page.getByText("Neovim btw.", { exact: true })).toBeVisible();
-    await button("Search posts").click();
-    await input.fill("Nietzsche");
-    await posts.filter({ hasText: "On Neo-Open Source Software and Nietzsche" }).click();
+    await page.getByRole("link", { name: "Home", exact: true }).click();
+    await button("On Neo-Open Source Software and Nietzsche").click();
+    await page.getByRole("link", { name: "Read the essay", exact: true }).click();
     await expect(page.locator("article > header h1")).toBeVisible();
-    if (!mobile) {
-      const toc = page.locator("aside [role=listbox]");
-      await expect(toc).toBeVisible();
-      const masthead = await page.getByRole("banner").boundingBox();
-      assert((await toc.boundingBox()).y >= masthead.y + masthead.height, "TOC overlaps masthead");
-    }
+    await expect(page.getByRole("status", { name: "Outcome" })).toContainText("Linux");
     if (mobile) {
       await button("On this page").tap();
       await button("And Nietzsche?").tap();
@@ -118,13 +100,16 @@ for (const engine of [chromium, webkit]) {
       await expect(heading).toBeInViewport();
       const bar = await page.locator("[data-toc-bar]").boundingBox();
       assert((await heading.boundingBox()).y >= bar.y + bar.height);
+    } else {
+      const toc = page.locator("aside [role=listbox]");
+      await expect(toc).toBeVisible();
+      const masthead = await page.getByRole("banner").boundingBox();
+      assert((await toc.boundingBox()).y >= masthead.y + masthead.height);
     }
+    await button("Toggle reading light").click();
+    await expect(page.locator("html")).toHaveClass(/\blight\b/);
     await page.goBack();
-    await expect(posts.first()).toBeVisible();
-    await expect(button("Sound")).toHaveAttribute("aria-pressed", "false");
-    await button("Read a random post").click();
-    await expect(page.locator("article > header h1")).toBeVisible();
-    assert(articles.includes(new URL(page.url()).pathname));
+    await expect(coast).toBeVisible();
     for (const slug of hidden) {
       for (const url of [`/posts/${slug}`, `/posts/${slug}.mdx`, `/og/posts/${slug}/image.webp`]) {
         const res = await page.request.get(url);
@@ -134,7 +119,7 @@ for (const engine of [chromium, webkit]) {
     assert.deepEqual(errors, []);
     console.log(
       engine.name(),
-      "verified publication, search, sound, scene, terminal, footer and reading",
+      "verified navigation, scenes, decisions, keyboard, sound, persistence, search, reading and drafts",
     );
   } finally {
     await browser.close();

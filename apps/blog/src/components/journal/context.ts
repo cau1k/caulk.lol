@@ -1,7 +1,8 @@
 import { createContext, use } from "react";
+import type { useDecisions } from "./decision";
 import type { useSound } from "./sound";
 
-type JournalState = {
+type JournalState = ReturnType<typeof useDecisions> & {
   sound: ReturnType<typeof useSound>;
   invoke: () => void;
   raiseRome: () => void;

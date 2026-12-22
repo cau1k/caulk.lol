@@ -51,7 +51,7 @@ export const Route = createRootRoute({
         content: "width=device-width, initial-scale=1",
       },
       {
-        title: "caulk.lol",
+        title: "caulk",
       },
     ],
     links: [
@@ -126,7 +126,7 @@ function RootDocument({ children }: { children: ReactNode }) {
               ? undefined
               : {
                   storageKey: "caulk:paper",
-                  defaultTheme: "light",
+                  defaultTheme: "dark",
                   enableSystem: false,
                   hotKey: false,
                 }

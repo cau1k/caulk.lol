@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { filterWriting, illustration } from "../src/components/journal/library.ts";
+import {
+  filterWriting,
+  chapter,
+  nextChapter,
+  chapters,
+} from "../src/components/journal/library.ts";
 
 const letters = [
   {
@@ -20,9 +25,13 @@ test("archive queries match a new title, tags and descriptions in publication or
   assert.deepEqual(filterWriting(letters, "  "), letters);
 });
 
-test("etchings follow the first topic, independent of an essay’s position in the list", () => {
-  assert.equal(illustration(["philosophy", "ai"]), "bust");
-  assert.equal(illustration(["ai", "infra"]), "computer");
-  assert.equal(illustration(["personal", "philosophy"]), "quill");
-  assert.equal(illustration([]), "quill");
+test("the story follows the author, even if the essays are opened out of order", () => {
+  const [writing, cache, review] = chapters;
+  assert.equal(chapter("/posts/prompt-caching-sucks"), cache);
+  assert.equal(chapter("/posts/unrelated"), undefined);
+  assert.equal(nextChapter({ review: 0 }), writing);
+  assert.equal(nextChapter({ review: 0, byline: 1 }), cache);
+  assert.equal(nextChapter({ review: 0, cache: 1, byline: 0 }), undefined);
+  assert.equal(nextChapter({ review: 0, cache: 1, byline: undefined }), writing);
+  assert.equal(review.choices[1].label, "Run it on macOS");
 });

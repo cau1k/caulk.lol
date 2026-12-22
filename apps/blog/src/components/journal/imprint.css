@@ -71,19 +71,19 @@
 }
 .terminal {
   padding: 0;
-  background: #122a40;
+  background: #16120f;
   color: #f8f2e5;
-  border: 1px solid #899dae !important;
+  border: 1px solid #8b765f !important;
   width: min(90vw, 34rem);
   margin: auto;
-  box-shadow: 0 0 120px #14283f4d;
+  box-shadow: 0 0 120px #05030399;
   font: 0.94rem/1.6 var(--font-mono);
 }
 .terminal[open] {
   animation: inscription 0.3s ease-out both;
 }
 .terminal::backdrop {
-  background: #0d1d3078;
+  background: #09070696;
   backdrop-filter: blur(6px);
 }
 .terminal header,
@@ -91,7 +91,7 @@
   display: flex;
   align-items: center;
   gap: 0.65rem;
-  color: #ffc580;
+  color: #ff8953;
   padding: 0.65rem 1.4rem;
 }
 .terminal header {
@@ -110,7 +110,7 @@
   overflow-wrap: anywhere;
 }
 .transcript strong {
-  color: #ffc580;
+  color: #ff8953;
 }
 .transcript p + p {
   margin-top: 1em;
@@ -123,5 +123,5 @@
   font-size: 1rem;
   color: #f8f2e5;
   width: 100%;
-  caret-color: #ffc580;
+  caret-color: #ff8953;
 }

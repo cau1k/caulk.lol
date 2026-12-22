@@ -1,26 +1,42 @@
 import { expect } from "playwright/test";
 
-export async function checkLighting(page) {
-  const sky = page.getByRole("button", { name: "Change the time of day" });
-  const light = page.getByRole("button", { name: "Toggle reading light" });
-  const html = page.locator("html");
-  const day = page.locator(".plate:first-child");
-  const night = page.locator(".moonlight");
-  for (const image of [day, night]) await expect(image).toHaveJSProperty("naturalWidth", 1536);
-  await expect(day).toHaveCSS("opacity", "1");
-  await expect(night).toHaveCSS("opacity", "0");
-  await expect(html).toHaveClass(/\blight\b/);
-  await sky.click();
-  await expect(html).toHaveClass(/\bdark\b/);
-  await page.reload({ waitUntil: "networkidle" });
-  await expect(html).toHaveClass(/\bdark\b/);
-  await expect(day).toHaveCSS("opacity", "0");
-  await expect(night).toHaveCSS("opacity", "1");
-  await light.click();
-  await expect(html).toHaveClass(/\blight\b/);
-  const temple = page.getByRole("button", { name: "Play the temple" });
-  await temple.click();
-  await expect(temple).toHaveAttribute("data-note-played", "2");
-  await temple.press("Enter");
-  await expect(temple).toHaveAttribute("data-note-played", "1");
+export async function checkTravel(page, mobile) {
+  const coast = page.locator(".coast");
+  const station = page.getByRole("button", { name: "Prompt caching sucks" });
+  await expect(coast).toHaveAttribute("data-scene", "bay");
+  const image = coast.locator(".plate");
+  await expect
+    .poll(() => image.evaluate((el) => [el.naturalWidth, el.naturalHeight]))
+    .toEqual(mobile ? [941, 1672] : [1672, 941]);
+  const sun = page.getByRole("button", { name: "Eclipse", exact: true });
+  await sun.click();
+  await expect(sun).toHaveAttribute("aria-pressed", "true");
+  await sun.click();
+  await expect(sun).toHaveAttribute("aria-pressed", "false");
+  if (!mobile) {
+    await page.getByRole("button", { name: "Menu", exact: true }).click();
+    await page.mouse.wheel(0, 280);
+    await page.keyboard.press("Escape");
+    await expect(coast).toHaveAttribute("data-scene", "bay");
+    await station.hover();
+    await expect(coast).toHaveAttribute("data-preview", "cache");
+    await page.mouse.wheel(0, 280);
+    await expect(coast).toHaveAttribute("data-scene", "reply");
+    await page.keyboard.press("ArrowRight");
+    await expect(coast).toHaveAttribute("data-scene", "byline");
+    await page.keyboard.press("k");
+    await expect(coast).toHaveAttribute("data-scene", "reply");
+    await page.keyboard.press("Escape");
+    await expect(coast).toHaveAttribute("data-scene", "bay");
+    await page.mouse.move(950, 660);
+    await page.mouse.down();
+    await page.mouse.move(590, 690, { steps: 8 });
+    await page.mouse.up();
+    await expect(coast).toHaveAttribute("data-scene", "reply");
+    await page.keyboard.press("Escape");
+  }
+  await station.click();
+  await expect(coast).toHaveAttribute("data-scene", "cache");
+  await page.getByRole("button", { name: "Back to the coast" }).click();
+  await expect(coast).toHaveAttribute("data-scene", "bay");
 }

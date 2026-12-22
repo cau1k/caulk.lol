@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { lazy, type ReactNode, Suspense, useEffect, useEffectEvent, useState } from "react";
 import { Footer } from "@/components/footer";
 import { JournalContext, useJournal } from "./context";
+import { useDecisions } from "./decision";
 import { useSound } from "./sound";
 import { Light } from "./light";
 import { Terminal } from "./terminal";
@@ -21,7 +22,7 @@ function revealScene(button: HTMLButtonElement | null) {
   });
 }
 
-const links = [
+export const links = [
   ["Home", "/"],
   ["Archive", "/posts"],
   ["Links", "/links"],
@@ -31,6 +32,7 @@ const links = [
 export function Journal({ pathname, children }: { pathname: string; children: ReactNode }) {
   const home = pathname === "/";
   const sound = useSound(!home);
+  const story = useDecisions();
   const [terminal, setTerminal] = useState(false);
   const [rome, setRome] = useState(false);
 
@@ -42,7 +44,13 @@ export function Journal({ pathname, children }: { pathname: string; children: Re
   function raiseRome() {
     setRome(!rome);
     sound.play(rome ? "close" : "open");
-    if (rome) requestAnimationFrame(() => revealScene(document.querySelector(".visit")));
+    if (!rome) return;
+    requestAnimationFrame(() => {
+      if (!home) return revealScene(document.querySelector(".visit"));
+      const button = document.querySelector<HTMLButtonElement>(".rim button");
+      button?.focus({ preventScroll: true });
+      button?.closest(".coast")?.scrollIntoView({ block: "start" });
+    });
   }
 
   const onKey = useEffectEvent((key: string, sequence: string, opensTerminal: boolean) => {
@@ -62,17 +70,17 @@ export function Journal({ pathname, children }: { pathname: string; children: Re
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || document.querySelector("dialog[open]"))
         return;
       const key = e.key.toLowerCase();
-      sequence = (sequence + key).slice(-4);
+      sequence = (sequence + key).slice(-5);
       // Opening a modal and focusing its field in this event would also type
       // the shortcut into the command prompt.
-      const opensTerminal = key === "`" || key === ":" || sequence.endsWith("zero");
+      const opensTerminal = key === "`" || key === ":" || sequence.endsWith("caulk");
       if (opensTerminal) e.preventDefault();
       onKey(key, sequence, opensTerminal);
-      // Consume each completed shortcut. Otherwise "zero" leaves "ro" before the next M.
+      // A complete shortcut never supplies a prefix for the next one.
       if (opensTerminal || sequence.endsWith("rome")) sequence = "";
     }
-    window.addEventListener("keydown", type);
-    return () => window.removeEventListener("keydown", type);
+    document.addEventListener("keydown", type);
+    return () => document.removeEventListener("keydown", type);
   }, []);
 
   useEffect(() => {
@@ -81,10 +89,11 @@ export function Journal({ pathname, children }: { pathname: string; children: Re
   }, [pathname]);
 
   return (
-    <JournalContext value={{ sound, invoke, raiseRome }}>
+    <JournalContext value={{ sound, invoke, raiseRome, ...story }}>
       <div
         id="top"
         className="journal"
+        data-rome={rome}
         data-page={home ? "home" : "inside"}
         onPointerOver={(event) => {
           if (event.pointerType !== "mouse" || !(event.target instanceof Element)) return;
@@ -105,7 +114,7 @@ export function Journal({ pathname, children }: { pathname: string; children: Re
           if (event.target instanceof Element && event.target.closest("a")) sound.play("open");
         }}
       >
-        <Masthead pathname={pathname} />
+        {!home && <Masthead pathname={pathname} />}
         {children}
         <div className="colophon">
           {rome ? (
@@ -116,7 +125,7 @@ export function Journal({ pathname, children }: { pathname: string; children: Re
               </button>
             </Suspense>
           ) : (
-            <Footer />
+            !home && <Footer />
           )}
         </div>
         {terminal && (
@@ -133,7 +142,7 @@ export function Journal({ pathname, children }: { pathname: string; children: Re
 }
 
 function Masthead({ pathname }: { pathname: string }) {
-  const { invoke, sound } = useJournal();
+  const { invoke } = useJournal();
   return (
     <header className="masthead">
       <button
@@ -145,7 +154,7 @@ function Masthead({ pathname }: { pathname: string }) {
         onClick={invoke}
       >
         <span aria-hidden className="engraving" />
-        <span aria-hidden>Z</span>
+        <span aria-hidden>c</span>
       </button>
       <nav aria-label="Main">
         {links.map(([name, to]) => (
@@ -158,6 +167,16 @@ function Masthead({ pathname }: { pathname: string }) {
           </Link>
         ))}
       </nav>
+      <Sound />
+      <Light />
+    </header>
+  );
+}
+
+export function Sound() {
+  const { sound } = useJournal();
+  return (
+    <>
       <button
         type="button"
         className="sound"
@@ -186,8 +205,8 @@ function Masthead({ pathname }: { pathname: string }) {
         </svg>
         <span>Sound {sound.enabled ? "on" : "off"}</span>
       </button>
-      <Light />
+
       {sound.error && <span role="alert">Sound unavailable</span>}
-    </header>
+    </>
   );
 }

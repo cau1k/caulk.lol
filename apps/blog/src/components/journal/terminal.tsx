@@ -1,6 +1,7 @@
 import { useNavigate } from "@tanstack/react-router";
 import { X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { chapters, prologue } from "./library";
 import { useLight } from "./light";
 import { useJournal } from "./context";
 
@@ -24,9 +25,9 @@ const answers = new Map([
     "ls   e <file>   whoami   fortune   rome\ncolorscheme monoglow   set background=light\nclear   q",
   ],
   ["ls", Object.keys(files).join("   ")],
-  ["whoami", "zero (uid=0)\nI used to write for congressmen. Now I write for myself."],
+  ["whoami", "caulk (uid=0)\nI used to write for congressmen. Now I write for myself."],
   ["git blame", "Fine. It was me."],
-  ["cat about.txt", "Zero Caulk. Software, philosophy, and AI. Neovim btw."],
+  ["cat about.txt", "caulk. Neovim btw."],
   ["sudo", "You’re already root."],
   ["sudo make me a sandwich", "You’re already root. Make your own sandwich."],
   ["cache", "Cache miss. 137,000 tokens billed. Again."],
@@ -44,7 +45,7 @@ export function Terminal({ close }: { close: () => void }) {
   const fortune = useRef(0);
   const navigate = useNavigate();
   const light = useLight();
-  const { sound, raiseRome } = useJournal();
+  const { sound, raiseRome, decisions } = useJournal();
 
   useEffect(() => {
     const opener = document.activeElement;
@@ -87,6 +88,13 @@ export function Terminal({ close }: { close: () => void }) {
       light("light");
       answer = "Good morning.";
     }
+    if (cmd === "git log") {
+      const history = [prologue, ...chapters].flatMap(({ id, choices }) => {
+        const choice = decisions[id];
+        return choice === undefined ? [] : [choices[choice].label];
+      });
+      answer = history.length ? history.join("\n") : "No commits yet.";
+    }
     if (cmd === "fortune") answer = fortunes[fortune.current++ % fortunes.length];
     setLines((prev) => [...prev.slice(-50), { input, answer }]);
   }
@@ -103,7 +111,7 @@ export function Terminal({ close }: { close: () => void }) {
     >
       <div>
         <header>
-          zero@caulk.lol ~
+          caulk ~
           <button type="button" aria-label="Close terminal" onClick={close}>
             <X size={18} />
           </button>
@@ -112,7 +120,8 @@ export function Terminal({ close }: { close: () => void }) {
           <p>
             Neovim btw.
             <br />
-            Type <strong>help</strong> to look around.
+            Type <strong>help</strong> to look around or <strong>git log</strong> to see your
+            choices.
           </p>
           {lines.map(({ input, answer }, index) => (
             <p key={`${index}-${input}`}>
