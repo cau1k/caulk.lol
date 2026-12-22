@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { createSound, type Cue } from "./audio";
 
-const key = "caulk:night:sound";
+const key = "caulk:coast:sound";
 
 export function useSound(reading: boolean) {
   const mixer = useRef<ReturnType<typeof createSound> | null>(null);
@@ -13,7 +13,7 @@ export function useSound(reading: boolean) {
     mixer.current ??= createSound();
     mixer.current.reading(reading);
     void mixer.current.wake().catch((reason) => {
-      console.error("Could not play the night mix", reason);
+      console.error("Could not play the coastal mix", reason);
       mixer.current?.sleep();
       selected.current = false;
       setEnabled(false);
@@ -31,12 +31,8 @@ export function useSound(reading: boolean) {
     play("turn");
   }
 
-  function play(sound: Cue, pan = 0, index = 0) {
+  function play(sound: Cue, pan = 0, index?: number) {
     if (selected.current) mixer.current?.play(sound, pan, index);
-  }
-
-  function speak(id: string) {
-    if (selected.current) mixer.current?.speak(id);
   }
 
   const resume = useEffectEvent(wake);
@@ -75,5 +71,5 @@ export function useSound(reading: boolean) {
     };
   }, []);
 
-  return { enabled, error, toggle, play, speak };
+  return { enabled, error, toggle, play };
 }

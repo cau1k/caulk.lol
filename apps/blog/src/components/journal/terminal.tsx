@@ -1,7 +1,8 @@
-import { useNavigate, useRouterState } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 import { X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { useNight } from "./context";
+import { useLight } from "./light";
+import { useJournal } from "./context";
 
 const files = {
   posts: "/posts",
@@ -10,35 +11,30 @@ const files = {
   home: "/",
 } as const;
 
-const epitaphs = [
-  "Here lies the last human to review my pull request.",
-  "The abyss stared back. I asked for a stack trace.",
-  "I gave the agent free will. It rewrote the README.",
-  "God is dead. The background job is still running.",
-  "The build passed on my machine. They buried it with me.",
+const fortunes = [
+  "I asked for a one-line fix. It opened a planning document.",
+  "My favorite part of ghostwriting was getting my edits back from people who hadn’t read them.",
+  "All roads lead to Rome. Three of mine go through Cloudflare.",
+  "The cache is working. You’ve already read this one.",
 ];
 
 const answers = new Map([
   [
     "help",
-    "ls     open <file>     whoami     fortune\neclipse     storm     rome     clear     exit",
+    "ls   e <file>   whoami   fortune   rome\ncolorscheme monoglow   set background=light\nclear   q",
   ],
   ["ls", Object.keys(files).join("   ")],
-  [
-    "whoami",
-    "zero (uid=0)\nI used to ghostwrite for politicians. Now I make the ghosts write code.",
-  ],
-  ["git blame", "Zero Caulk, on every single line."],
-  ["cat about.txt", "Zero Caulk. Software, philosophy, AI and the occasional act of necromancy."],
-  ["sudo", "You're already root. Try being kind."],
-  ["sudo make me a sandwich", "All we have left is the body of Christ."],
-  ["rm -rf /", "Permission denied. The dead have tenure."],
+  ["whoami", "zero (uid=0)\nI used to write for congressmen. Now I write for myself."],
+  ["git blame", "Fine. It was me."],
+  ["cat about.txt", "Zero Caulk. Software, philosophy, and AI. Neovim btw."],
+  ["sudo", "You’re already root."],
+  ["sudo make me a sandwich", "You’re already root. Make your own sandwich."],
   ["cache", "Cache miss. 137,000 tokens billed. Again."],
-  ["nietzsche", "The man who fights monsters should probably turn off autocomplete."],
+  ["nietzsche", "Would you ship that commit again, exactly as it is, infinitely many times?"],
 ]);
 
 /** A local fiction. Input only selects a fixed response, effect or public route. */
-export function Crypt({ close }: { close: () => void }) {
+export function Terminal({ close }: { close: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const log = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLInputElement>(null);
@@ -47,8 +43,8 @@ export function Crypt({ close }: { close: () => void }) {
   const cursor = useRef(0);
   const fortune = useRef(0);
   const navigate = useNavigate();
-  const home = useRouterState({ select: (state) => state.location.pathname === "/" });
-  const { sound, darken, strike, raiseRome } = useNight();
+  const light = useLight();
+  const { sound, raiseRome } = useJournal();
 
   useEffect(() => {
     const opener = document.activeElement;
@@ -66,39 +62,40 @@ export function Crypt({ close }: { close: () => void }) {
   }, [lines]);
 
   function enter(input: string) {
-    const cmd = input.toLowerCase().replace(/\s+/g, " ");
+    const cmd = input.toLowerCase().replace(/^:/, "").replace(/\s+/g, " ");
     if (!cmd) return;
     sound.play("turn");
     history.current.push(input);
     cursor.current = history.current.length;
-    if (cmd === "exit") return close();
+    if (["exit", "q", "q!", "wq"].includes(cmd)) return close();
     if (cmd === "clear") return setLines([]);
     if (cmd === "rome") {
       close();
       return raiseRome();
     }
-    const file = cmd.replace(/^(cd|open) /, "").replace(/\/$/, "");
+    const file = cmd.replace(/^(cd|open|e) /, "").replace(/\/$/, "");
     if (Object.hasOwn(files, file)) {
       close();
       return void navigate({ to: files[file as keyof typeof files] });
     }
-    let answer = answers.get(cmd) ?? "Nothing stirs. Type help.";
-    if (cmd === "eclipse" || cmd === "storm") {
-      if (home) {
-        close();
-        return cmd === "storm" ? strike() : darken();
-      }
-      answer = "You need a clear view of the abbey. Type home.";
+    let answer = answers.get(cmd) ?? "Unknown command. Try help.";
+    if (cmd === "colorscheme monoglow" || cmd === "set background=dark") {
+      light("dark");
+      answer = "Good evening.";
     }
-    if (cmd === "fortune") answer = epitaphs[fortune.current++ % epitaphs.length];
+    if (cmd === "set background=light") {
+      light("light");
+      answer = "Good morning.";
+    }
+    if (cmd === "fortune") answer = fortunes[fortune.current++ % fortunes.length];
     setLines((prev) => [...prev.slice(-50), { input, answer }]);
   }
 
   return (
     <dialog
-      className="crypt"
+      className="terminal"
       ref={dialog}
-      aria-label="The crypt"
+      aria-label="The terminal"
       onCancel={close}
       onClick={(event) => {
         if (event.target === event.currentTarget) close();
@@ -106,20 +103,20 @@ export function Crypt({ close }: { close: () => void }) {
     >
       <div>
         <header>
-          zero@caulk.lol ~ /crypt
-          <button type="button" aria-label="Close crypt" onClick={close}>
+          zero@caulk.lol ~
+          <button type="button" aria-label="Close terminal" onClick={close}>
             <X size={18} />
           </button>
         </header>
         <div ref={log} role="log" className="transcript">
           <p>
-            You have root access to the afterlife.
+            Neovim btw.
             <br />
             Type <strong>help</strong> to look around.
           </p>
           {lines.map(({ input, answer }, index) => (
             <p key={`${index}-${input}`}>
-              <strong>† {input}</strong>
+              <strong>: {input}</strong>
               {"\n"}
               {answer}
             </p>
@@ -133,7 +130,7 @@ export function Crypt({ close }: { close: () => void }) {
             field.current.value = "";
           }}
         >
-          <span aria-hidden>†</span>
+          <span aria-hidden>:</span>
           <input
             aria-label="Command"
             ref={field}

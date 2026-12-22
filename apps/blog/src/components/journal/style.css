@@ -1,0 +1,398 @@
+@import "./writing.css";
+@import "./imprint.css";
+
+body:has(.journal),
+.journal {
+  --ink: #142f4c;
+  --paper: #faf1e2;
+  --worn: #4b5b6a;
+  --accent-ink: #b23f1e;
+  --rust: #db5526;
+  --rule: #263d543d;
+  background: var(--paper);
+  color: var(--ink);
+}
+.dark body:has(.journal),
+.dark .journal {
+  --ink: #f5ecd9;
+  --paper: #081d31;
+  --worn: #b8c6d3;
+  --accent-ink: #ffc580;
+  --rust: #f8a55a;
+  --rule: #acccdf4a;
+}
+.journal {
+  --margin: clamp(2rem, 7.35vw, 12rem);
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --color-fd-background: var(--paper);
+  --color-fd-foreground: var(--ink);
+  --primary: var(--accent-ink);
+  --color-fd-primary: var(--primary);
+  --color-primary: var(--primary);
+  --color-background: var(--paper);
+  --color-foreground: var(--ink);
+  --border: var(--rule);
+  --color-border: var(--rule);
+  --muted-foreground: var(--worn);
+  --color-fd-muted-foreground: var(--worn);
+  --color-muted-foreground: var(--worn);
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+}
+.journal::after {
+  content: "";
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' width='180' height='180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.86' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23n)' d='M0 0h180v180H0z'/%3E%3C/svg%3E");
+  position: absolute;
+  inset: 0;
+  opacity: 0.1;
+  z-index: 5;
+  mix-blend-mode: multiply;
+}
+.dark .journal::after {
+  mix-blend-mode: screen;
+  opacity: 0.045;
+}
+.journal :where(button, a) {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.journal :focus-visible {
+  outline: 2px solid var(--accent-ink) !important;
+  outline-offset: 4px;
+}
+.journal ::selection {
+  background: var(--ink);
+  color: var(--paper);
+}
+.masthead {
+  display: flex;
+  align-items: center;
+  position: relative;
+  z-index: 4;
+  padding: clamp(1.2rem, 2.3vw, 3.5rem) var(--margin) 0;
+  font: clamp(1.05rem, 1.28vw, 1.5rem)/1.3 var(--font-serif);
+}
+[data-page="home"] .masthead {
+  position: absolute;
+  inset: 0 0 auto;
+}
+.masthead nav {
+  display: flex;
+  gap: clamp(1.55rem, 2.6vw, 3.25rem);
+  align-items: center;
+}
+/* Subtract the white of each woodcut so the paper, including its grain,
+   shows through in both palettes. */
+.engraving {
+  display: block;
+  background: var(--ink);
+  mask:
+    linear-gradient(black, black),
+    url("/media/coast/marks.webp") var(--mark, 0 0) / 200% 200% no-repeat;
+  mask-mode: alpha, luminance;
+  mask-composite: subtract;
+}
+.crest {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(62px, 5.1vw, 110px);
+  aspect-ratio: 1;
+  margin: 0 3vw 0 -0.64vw;
+  font: clamp(1.6rem, 2.05vw, 2.6rem)/1 var(--font-serif);
+}
+.crest .engraving {
+  position: absolute;
+  inset: 0;
+  transition: transform 0.55s;
+}
+.crest span + span {
+  transform: translateY(-8%);
+}
+.crest:hover .engraving {
+  transform: scale(1.08);
+}
+.masthead a {
+  position: relative;
+  padding-block: 0.7em;
+  transition: color 0.3s;
+}
+.masthead a::after {
+  content: "";
+  position: absolute;
+  height: 1px;
+  bottom: 0.4em;
+  inset-inline: 0;
+  background: var(--rust);
+  transform: scaleX(0);
+  transition: transform 0.36s ease;
+}
+.masthead a:is(:hover, [data-current="true"]),
+.masthead button:hover {
+  color: var(--accent-ink);
+}
+.masthead a:is(:hover, [data-current="true"])::after {
+  transform: scaleX(1);
+}
+.sound,
+.light-switch {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  position: relative;
+  transition: color 0.3s;
+  font-size: 0.95em;
+}
+.sound {
+  margin-left: auto;
+  gap: 0.65em;
+}
+.sound svg {
+  width: 1.9em;
+}
+.sound path {
+  transform-origin: 50%;
+  transform: scaleY(0.72);
+}
+.sound[aria-pressed="true"] svg {
+  color: var(--accent-ink);
+}
+.sound[aria-pressed="true"] path {
+  animation: meter 0.64s ease-in-out infinite alternate;
+}
+@keyframes meter {
+  from {
+    transform: scaleY(0.22);
+  }
+  to {
+    transform: scaleY(1.04);
+  }
+}
+.light-switch {
+  margin-left: 1.15em;
+  padding-left: 1.15em;
+}
+.light-switch::before {
+  content: "";
+  position: absolute;
+  top: calc(50% - 0.65em);
+  left: 0;
+  width: 1px;
+  height: 1.3em;
+  background: var(--rule);
+}
+.dark .light-switch svg:first-child,
+html:not(.dark) .light-switch svg:last-child {
+  display: none;
+}
+.masthead [role="alert"] {
+  position: absolute;
+  right: var(--margin);
+  top: 100%;
+}
+.journal-home {
+  position: relative;
+  min-height: 58vw;
+  overflow: hidden;
+  padding: clamp(9.5rem, 13.2vw, 22rem) var(--margin) 3.7vw;
+}
+.journal-index {
+  position: relative;
+  width: min(40vw, 53rem);
+}
+.signature h1,
+.archive-page h1,
+.journal .bio h1 {
+  font: 400 min(8.05vw, 10.6rem)/1.04 var(--font-serif);
+  letter-spacing: -0.052em;
+  word-spacing: -0.035em;
+  margin-left: -0.045em;
+}
+.signature button {
+  white-space: nowrap;
+}
+.signature span {
+  color: var(--rust);
+  display: inline-block;
+  transition: transform 0.45s;
+}
+.signature button:is(:hover, :focus-visible) span {
+  transform: translateY(-0.09em);
+}
+.signature p {
+  color: var(--worn);
+  margin: 0.36em 0 0 0.1em;
+  font: italic clamp(1.25rem, 1.78vw, 2.1rem)/1.35 var(--font-serif);
+  letter-spacing: -0.023em;
+  animation: rise 0.35s ease-out;
+}
+.signature {
+  margin-bottom: clamp(2.1rem, 4.2vw, 5rem);
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.journal[data-page="inside"] :is(main, article) {
+  animation: rise 0.45s ease-out;
+}
+.archive-page,
+.journal .bio {
+  width: min(90%, 44rem);
+  margin: 0 auto;
+  padding: 4.5rem 0;
+}
+.archive-page h1,
+.journal .bio h1 {
+  font-size: clamp(4rem, 6vw, 6rem);
+  margin-bottom: 0.4em;
+}
+.journal article .prose {
+  font: 1.14rem/1.78 var(--font-serif);
+}
+.journal article .prose :where(p, ul, li, ol, blockquote) {
+  color: var(--ink);
+}
+.journal article .prose a {
+  text-decoration-color: var(--rust);
+}
+.journal article :is(h1, h2) {
+  letter-spacing: -0.035em;
+  line-height: 1.16;
+  color: var(--ink);
+}
+@media (max-width: 1100px) {
+  .journal {
+    --margin: 5.4vw;
+  }
+  .journal-index {
+    width: 42vw;
+  }
+  .signature h1 {
+    font-size: 8.7vw;
+  }
+  .leaf h2 {
+    font-size: 1.16rem;
+  }
+}
+@media (max-width: 850px) {
+  .journal {
+    --margin: 6.6vw;
+  }
+  .masthead {
+    padding-top: 0.85rem;
+    font-size: 1rem;
+    justify-content: space-between;
+  }
+  .masthead nav {
+    gap: 4vw;
+  }
+  .sound {
+    margin-left: 0;
+    gap: 0.4rem;
+  }
+  .crest {
+    margin: 0;
+  }
+  .light-switch {
+    margin-left: 0;
+    padding-left: 0;
+  }
+  .light-switch::before {
+    display: none;
+  }
+  .journal-home {
+    min-height: unset;
+    padding-top: calc(96vw + 4.5rem);
+    padding-bottom: 3rem;
+  }
+  .journal-index {
+    width: auto;
+  }
+  .signature {
+    margin-bottom: 2rem;
+  }
+  .signature h1 {
+    font-size: min(16vw, 6.8rem);
+  }
+  .signature p {
+    font-size: clamp(1rem, 5vw, 1.42rem);
+  }
+  .leaf {
+    padding: 1.25rem 0;
+    gap: 1rem;
+  }
+  .leaf h2 {
+    font-size: 1.28rem;
+  }
+  .leaf p {
+    font-size: 0.92rem;
+  }
+}
+@media (max-width: 570px) {
+  .masthead {
+    font-size: 0.96rem;
+    padding: 0.6rem 4.6vw 0 3vw;
+  }
+  .masthead nav {
+    gap: 3.8vw;
+  }
+  .sound {
+    width: 28px;
+  }
+  .sound span {
+    display: none;
+  }
+  .crest {
+    width: 13vw;
+    font-size: 5.4vw;
+  }
+  .leaf {
+    gap: 0.8rem;
+  }
+  .leaf h2 {
+    font-size: 1.14rem;
+  }
+  .leaf p {
+    font-size: 0.86rem;
+  }
+  .leaf .engraving {
+    width: 43px;
+  }
+  .leaf-arrow {
+    width: 17px;
+  }
+  .archive-page {
+    padding-inline: 2vw;
+  }
+}
+@media (max-width: 374px) {
+  .masthead {
+    font-size: 0.87rem;
+  }
+  .masthead nav {
+    gap: 3vw;
+  }
+  .leaf .engraving {
+    width: 36px;
+  }
+  .leaf {
+    gap: 0.66rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .journal *,
+  .journal *::after,
+  .journal *::before {
+    animation: none !important;
+    transition: none !important;
+  }
+}

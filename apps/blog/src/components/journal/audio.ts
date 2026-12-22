@@ -1,22 +1,12 @@
-export type Cue =
-  | "link"
-  | "post"
-  | "open"
-  | "close"
-  | "key"
-  | "bell"
-  | "thunder"
-  | "eclipse"
-  | "ember"
-  | "turn";
+export type Cue = "link" | "post" | "open" | "close" | "key" | "bell" | "eclipse" | "turn";
 
-const notes = [196, 233.08, 293.66, 392, 440, 466.16, 587.33];
+// D major pentatonic, shared with the score in scripts/assets/coast/sea.py.
+const notes = [293.66, 329.63, 369.99, 440, 493.88, 587.33, 659.26, 739.99];
+const melody = [0, 2, 3, 4, 5, 4, 3, 1];
 const cooldown: Partial<Record<Cue, number>> = {
-  key: 0.034,
-  bell: 0.78,
-  thunder: 1.8,
-  eclipse: 2.5,
-  ember: 0.17,
+  key: 0.035,
+  bell: 0.09,
+  eclipse: 1.1,
 };
 const random = (low: number, high: number) => low + Math.random() * (high - low);
 
@@ -39,9 +29,6 @@ export function createSound() {
     play(cue: Cue, pan = 0, index?: number) {
       engine?.play(cue, pan, index);
     },
-    speak(id: string) {
-      engine?.speak(id);
-    },
     sleep() {
       engine?.sleep();
     },
@@ -57,7 +44,6 @@ function mixer(context: AudioContext, quiet: boolean) {
   const bus = context.createGain();
   const music = context.createGain();
   const fx = context.createGain();
-  const speech = context.createGain();
   const limit = context.createDynamicsCompressor();
   limit.threshold.value = -5;
   limit.knee.value = 3;
@@ -69,15 +55,14 @@ function mixer(context: AudioContext, quiet: boolean) {
   bus.connect(limit).connect(context.destination);
   music.connect(bus);
   fx.connect(bus);
-  speech.connect(bus);
 
-  // One shared stone nave. Independent diffuse reflections in each ear, with
-  // a little pre-delay so consonants and the attacks of keys remain distinct.
-  const hiss = context.createBuffer(1, context.sampleRate * 4, context.sampleRate);
+  // A single reflection tail for the whole terrace. Pre-delay preserves the
+  // attack of each pluck even when brushing across several links at speed.
+  const hiss = context.createBuffer(1, Math.ceil(context.sampleRate / 2), context.sampleRate);
   const samples = hiss.getChannelData(0);
   for (let i = 0; i < samples.length; i++) samples[i] = random(-1, 1);
   const hall = context.createConvolver();
-  const tail = context.createBuffer(2, Math.floor(context.sampleRate * 2.6), context.sampleRate);
+  const tail = context.createBuffer(2, Math.floor(context.sampleRate * 1.7), context.sampleRate);
   for (let channel = 0; channel < 2; channel++) {
     const data = tail.getChannelData(channel);
     let previous = 0;
@@ -88,32 +73,19 @@ function mixer(context: AudioContext, quiet: boolean) {
   }
   hall.buffer = tail;
   const wet = context.createGain();
-  wet.gain.value = 0.24;
+  wet.gain.value = 0.17;
   fx.connect(hall).connect(wet).connect(bus);
-  speech.connect(hall);
 
   const controller = new AbortController();
-  const assets = new Map<string, Promise<AudioBuffer>>();
-  function load(path: string) {
-    const saved = assets.get(path);
-    if (saved) return saved;
-    const download = fetch(path, { signal: controller.signal })
-      .then(async (response) => {
-        if (!response.ok) throw new Error(`Sound ${path}: HTTP ${response.status}`);
-        return context.decodeAudioData(await response.arrayBuffer());
-      })
-      .catch((error: unknown) => {
-        assets.delete(path);
-        throw error;
-      });
-    assets.set(path, download);
-    return download;
+  let recording: Promise<AudioBuffer> | undefined;
+  async function load() {
+    const response = await fetch("/media/coast/sea.mp3", { signal: controller.signal });
+    if (!response.ok) throw new Error(`Sea recording: HTTP ${response.status}`);
+    return context.decodeAudioData(await response.arrayBuffer());
   }
 
   let active = false;
-  let speaking = false;
-  let narration = 0;
-  let voice: AudioBufferSourceNode | undefined;
+  let step = 0;
   let generation = 0;
   let pause: number | undefined;
   let loop: AudioBufferSourceNode | undefined;
@@ -122,10 +94,8 @@ function mixer(context: AudioContext, quiet: boolean) {
 
   function balance() {
     const now = context.currentTime;
-    const ease = speaking ? 0.045 : 0.28;
-    if (loop) music.gain.setTargetAtTime((quiet ? 0.32 : 0.79) * (speaking ? 0.3 : 1), now, ease);
-    fx.gain.setTargetAtTime((quiet ? 0.58 : 1) * (speaking ? 0.38 : 1), now, ease);
-    speech.gain.setTargetAtTime(quiet ? 0.53 : 0.88, now, 0.06);
+    if (loop) music.gain.setTargetAtTime(quiet ? 0.32 : 0.86, now, 0.35);
+    fx.gain.setTargetAtTime(quiet ? 0.5 : 1, now, 0.18);
   }
 
   async function wake() {
@@ -137,13 +107,17 @@ function mixer(context: AudioContext, quiet: boolean) {
     bus.gain.setTargetAtTime(0.91, context.currentTime, 0.018);
     balance();
     try {
-      const [, buffer] = await Promise.all([resume, load("/media/night/dusk.mp3")]);
+      recording ??= load().catch((error: unknown) => {
+        recording = undefined;
+        throw error;
+      });
+      const [, buffer] = await Promise.all([resume, recording]);
       if (!active || ticket !== generation) return;
       if (!loop) {
         loop = context.createBufferSource();
         loop.buffer = buffer;
         loop.loop = true;
-        // WebKit on Linux retains one frame of LAME padding. See dusk.py.
+        // WebKit on Linux retains one frame of LAME padding. See sea.py.
         loop.loopStart = Math.max(0, buffer.duration - 57.6) * (1105 / 1152);
         loop.loopEnd = loop.loopStart + 57.6;
         loop.connect(music);
@@ -159,10 +133,8 @@ function mixer(context: AudioContext, quiet: boolean) {
 
   function sleep() {
     if (!active) return;
-    active = speaking = false;
+    active = false;
     generation++;
-    narration++;
-    voice = undefined;
     stamps.clear();
     const now = context.currentTime;
     bus.gain.setTargetAtTime(0, now, 0.012);
@@ -182,40 +154,7 @@ function mixer(context: AudioContext, quiet: boolean) {
     node.stop(at + duration);
   }
 
-  function speak(id: string) {
-    if (!active || !/^[a-z]+$/.test(id)) return;
-    // Only the latest epitaph may speak, even if its file arrives first.
-    const ticket = ++narration;
-    if (voice) {
-      speech.gain.setTargetAtTime(0, context.currentTime, 0.009);
-      voice.stop(context.currentTime + 0.05);
-      voice = undefined;
-    }
-    speaking = true;
-    function release() {
-      if (ticket !== narration) return;
-      voice = undefined;
-      speaking = false;
-      balance();
-    }
-    void load(`/media/skills/${id}.mp3`)
-      .then((buffer) => {
-        if (ticket !== narration) return;
-        voice = context.createBufferSource();
-        voice.buffer = buffer;
-        voice.connect(speech);
-        voice.addEventListener("ended", release, { once: true });
-        balance();
-        trigger(voice, context.currentTime + 0.072, buffer.duration);
-      })
-      .catch((error: unknown) => {
-        if (ticket !== narration) return;
-        release();
-        console.error("Could not play the recording", error);
-      });
-  }
-
-  function play(cue: Cue, pan: number, index = Math.floor(random(0, 4))) {
+  function play(cue: Cue, pan: number, index?: number) {
     if (!active) return;
     const now = context.currentTime;
     if (now - (stamps.get(cue) ?? -Infinity) < (cooldown[cue] ?? 0.08)) return;
@@ -223,8 +162,7 @@ function mixer(context: AudioContext, quiet: boolean) {
     const position = context.createStereoPanner();
     position.pan.value = Math.max(-1, Math.min(1, pan)) * 0.78;
     position.connect(fx);
-    const tune = random(0.992, 1.008);
-    const note = notes[Math.abs(Math.trunc(index)) % notes.length] * tune;
+    const tune = random(0.999, 1.001);
 
     // Pair a pitched resonance with short bursts of band-limited noise.
     function envelope(delay: number, level: number, attack: number, length: number) {
@@ -239,7 +177,9 @@ function mixer(context: AudioContext, quiet: boolean) {
 
     function ring(hz: number, level: number, length: number, delay = 0, attack = 0.005) {
       const string = context.createOscillator();
-      string.frequency.value = hz;
+      // A pulled string relaxes slightly into pitch as tension drops.
+      string.frequency.setValueAtTime(hz * tune * 1.003, now + delay);
+      string.frequency.setTargetAtTime(hz * tune, now + delay, 0.043);
       string.connect(envelope(delay, level, attack, length));
       trigger(string, now + delay, length);
     }
@@ -257,79 +197,56 @@ function mixer(context: AudioContext, quiet: boolean) {
       trigger(source, now + delay, length);
     }
 
+    function pluck(hz: number, weight: number, at = 0) {
+      ring(hz, 0.083 * weight, 1.86, at, 0.007);
+      ring(hz * 2.001, 0.032 * weight, 0.92, at);
+      ring(hz * 3.002, 0.01 * weight, 0.48, at);
+      air(1500, 0.046 * weight, 0.07, at);
+    }
+
     switch (cue) {
       case "post":
-      case "link": {
-        const key = cue === "post" ? note : notes[Math.floor(random(2, 6))] * tune;
-        const weight = cue === "post" ? 1 : 0.58;
-        ring(key, 0.083 * weight, 0.94);
-        ring(key * 2.01, 0.039 * weight, 0.63);
-        ring(key * 3.94, 0.012 * weight, 0.24);
-        air(1460, 0.073 * weight, 0.086);
+      case "link":
+      case "bell": {
+        // Columns and articles have stable pitches. Moving between ordinary
+        // links picks out the next note of a short, repeating phrase.
+        const key = index ?? melody[step++ % melody.length];
+        const note = notes[Math.abs(Math.trunc(key)) % notes.length];
+        if (cue === "bell") {
+          ring(note, 0.08, 3.4, 0, 0.012);
+          ring(note * 2.002, 0.032, 2.1);
+          ring(note * 3.003, 0.012, 1.2);
+          ring(note * 4.01, 0.006, 0.61);
+          air(910, 0.083, 0.13);
+          return;
+        }
+        pluck(note, cue === "post" ? 0.85 : 0.54);
         return;
       }
       case "key":
-        air(random(1600, 3600), 0.13, 0.046, 0, 0.001);
-        ring(random(340, 470), 0.038, 0.092);
-        air(930, 0.064, 0.058, 0.024);
+        air(random(1440, 2250), 0.085, 0.053, 0, 0.002);
+        ring(369.99, 0.027, 0.12);
         return;
-      case "ember":
-        air(4320, 0.12, 0.046, 0, 0.001);
-        ring(note * 3, 0.017, 0.4, 0.008);
-        air(2890, 0.085, 0.084, random(0.05, 0.15));
-        return;
-      case "bell": {
-        const casting = [196, 146.83, 233.08][Math.abs(Math.trunc(index)) % 3];
-        for (const [ratio, level, time] of [
-          [0.501, 0.095, 5.4],
-          [1, 0.107, 4.2],
-          [1.004, 0.043, 3.8],
-          [1.196, 0.062, 2.9],
-          [1.487, 0.036, 2.6],
-          [2.001, 0.06, 2.2],
-          [2.72, 0.024, 1.4],
-          [3.86, 0.018, 0.84],
-          [5.37, 0.012, 0.43],
-        ]) {
-          ring(casting * ratio * tune, level, time + 0.44, 0, 0.022);
-        }
-        air(590, 0.24, 0.34);
-        return;
-      }
-      case "thunder": {
-        const lag = random(0.36, 0.71);
-        air(1110, 0.18, 0.42, lag);
-        air(189, 0.81, 2.3, lag, 0.045);
-        air(91, 1.44, 3.5, lag + 0.08, 0.24);
-        air(127, 0.76, 2.1, lag + 0.77, 0.16);
-        air(1420, 0.041, 3.4, lag + 0.55, 0.39);
-        // Rain on the stone follows the pressure wave.
-        air(4200, 0.025, 3.55, lag + 0.36, 0.83);
-        for (let i = 0; i < 8; i++) {
-          air(random(1200, 4100), random(0.016, 0.05), 0.072, lag + random(0.52, 2.14));
-        }
-        ring(49 * tune, 0.118, 2.65, lag, 0.15);
-        ring(71 * tune, 0.063, 2.24, lag + 0.38, 0.17);
-        return;
-      }
       case "eclipse":
-        air(401, 0.25, 3.5, 0, 1.1);
-        ring(73.42, 0.117, 4.7, 0, 0.56);
-        ring(110, 0.081, 4.2, 0.16, 0.65);
-        ring(220.91, 0.053, 3.7, 0.24, 0.74);
-        ring(233.08, 0.034, 3.1, 0.51, 0.82);
+        [146.83, 220, 293.66, 329.63, 369.99, 440, 587.33].forEach((hz, i) => {
+          pluck(hz, 0.88 - i * 0.05, i * 0.13 + i * i * 0.011);
+        });
+        ring(293.66, 0.036, 3.4, 0.13, 0.64);
+        ring(440, 0.02, 3.1, 0.45, 0.64);
         return;
       case "open":
       case "close":
       case "turn": {
         const up = cue === "open";
-        const speed = cue === "turn" ? 0.6 : 1;
-        air(1680, 0.123, 0.54 * speed, 0, 0.105 * speed);
-        air(730, 0.16, 0.41 * speed, 0.063);
-        ring(98 * tune, 0.085, 1.2 * speed, up ? 0 : 0.1);
-        if (cue === "turn") return;
-        ring(up ? 146.83 : 220, 0.066, 0.93);
-        ring(up ? 220 : 146.83, 0.049, 1.31, 0.12);
+        air(1630, 0.098, 0.42, 0, 0.075);
+        air(710, 0.13, 0.33, 0.054);
+        if (cue === "turn") {
+          pluck(369.99, 0.6);
+          return;
+        }
+        pluck(up ? 220 : 440, 0.82);
+        pluck(293.66, 0.62, 0.085);
+        pluck(up ? 440 : 220, 0.58, 0.19);
       }
     }
   }
@@ -337,7 +254,6 @@ function mixer(context: AudioContext, quiet: boolean) {
   return {
     wake,
     sleep,
-    speak,
     play,
     reading(value: boolean) {
       quiet = value;

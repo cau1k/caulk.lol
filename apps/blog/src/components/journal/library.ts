@@ -18,11 +18,11 @@ export function illustration(tags: string[]) {
   switch (tags[0]?.toLowerCase()) {
     case "philosophy":
     case "oss":
-      return "raven";
+      return "bust";
     case "ai":
     case "infra":
     case "performance":
-      return "glass";
+      return "computer";
     default:
       return "quill";
   }

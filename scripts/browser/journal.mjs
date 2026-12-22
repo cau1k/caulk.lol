@@ -1,9 +1,9 @@
-// Exercise both the server's publication boundary and the hydrated night scene.
+// Exercise both the server's publication boundary and the hydrated coast.
 // Run with a local preview URL or the deployed dev origin as the first argument.
 import assert from "node:assert/strict";
 import { chromium, webkit } from "playwright";
 import { expect } from "playwright/test";
-import { checkEclipse } from "./eclipse.mjs";
+import { checkLighting } from "./lighting.mjs";
 
 const origin = process.argv[2];
 assert.ok(origin, "Pass the blog origin");
@@ -47,15 +47,11 @@ for (const engine of [chromium, webkit]) {
 
     await button("Sound").click();
     await expect(button("Sound")).toHaveAttribute("aria-pressed", "true");
-    await button("Eclipse the moon").click();
-    await expect(page.locator(".landscape")).toHaveAttribute("data-eclipse", "true");
-    await expect.poll(() => audio.some((path) => path.endsWith("/luna.mp3"))).toBe(true);
-    assert.equal(audio.filter((path) => path.endsWith("dusk.mp3")).length, 1);
-    await checkEclipse(page);
-    await button("Ring the abbey bell").click();
+    await expect.poll(() => audio).toEqual(["/media/coast/sea.mp3"]);
+    await checkLighting(page);
     await button("Sound").click();
     await expect(button("Sound")).toHaveAttribute("aria-pressed", "false");
-    if (mobile) await button("Open the crypt").tap();
+    if (mobile) await button("Open command line").tap();
     else await page.keyboard.type("zero");
     const command = page.getByRole("textbox", { name: "Command" });
     await expect(command).toBeFocused();
@@ -72,32 +68,39 @@ for (const engine of [chromium, webkit]) {
       await expect(button("Sound")).toHaveAttribute("aria-pressed", "true");
       await page.keyboard.press("m");
       await expect(button("Sound")).toHaveAttribute("aria-pressed", "false");
-      await button("Open the crypt").focus();
+      await button("Open command line").focus();
       await page.keyboard.press("Backquote");
       await expect(command).toHaveValue("");
       await command.press("Escape");
-      await expect(button("Open the crypt")).toBeFocused();
+      await expect(button("Open command line")).toBeFocused();
       await page.evaluate(() => window.scrollTo(0, 0));
       await page.keyboard.type("rome");
-      await expect(button("Return to the churchyard")).toBeInViewport();
-      await expect(button("Return to the churchyard")).toBeFocused();
+      await expect(button("Return to the bay")).toBeInViewport();
+      await expect(button("Return to the bay")).toBeFocused();
       await expect(page.locator("#footer-scene")).toBeInViewport({ ratio: 0.75 });
       // Sample both rectangles in one frame while smooth scrolling may still be in progress.
       assert(
-        await button("Return to the churchyard").evaluate(
+        await button("Return to the bay").evaluate(
           (exit) =>
             exit.getBoundingClientRect().top >=
             document.querySelector("#footer-scene").getBoundingClientRect().bottom,
         ),
       );
-      await button("Return to the churchyard").click();
-      await expect(button("Speak to the keeper")).toBeFocused();
+      await button("Return to the bay").click();
+      await expect(button("Visit Rome")).toBeFocused();
       await expect(button("Sound")).toHaveAttribute("aria-pressed", "false");
     }
-    await button("Speak to the keeper").click();
-    await expect(page.locator(".whisper")).toContainText("Caesar");
+    await page.keyboard.type(":");
+    await expect(command).toHaveValue("");
+    await command.fill("colorscheme monoglow");
+    await command.press("Enter");
+    await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+    await command.fill(":q");
+    await command.press("Enter");
+    await expect(command).toHaveCount(0);
+    await button("Toggle reading light").click();
     await button("Zero Caulk").click();
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("Caulkenstein");
+    await expect(page.getByText("Neovim btw.", { exact: true })).toBeVisible();
     await button("Search posts").click();
     await input.fill("Nietzsche");
     await posts.filter({ hasText: "On Neo-Open Source Software and Nietzsche" }).click();
@@ -113,6 +116,9 @@ for (const engine of [chromium, webkit]) {
     await page.goBack();
     await expect(posts.first()).toBeVisible();
     await expect(button("Sound")).toHaveAttribute("aria-pressed", "false");
+    await button("Read a random post").click();
+    await expect(page.locator("article h1")).toBeVisible();
+    assert(articles.includes(new URL(page.url()).pathname));
     for (const slug of hidden) {
       for (const url of [`/posts/${slug}`, `/posts/${slug}.mdx`, `/og/posts/${slug}/image.webp`]) {
         const res = await page.request.get(url);
@@ -122,7 +128,7 @@ for (const engine of [chromium, webkit]) {
     assert.deepEqual(errors, []);
     console.log(
       engine.name(),
-      "verified publication, search, sound, scene, crypt, footer and reading",
+      "verified publication, search, sound, scene, terminal, footer and reading",
     );
   } finally {
     await browser.close();

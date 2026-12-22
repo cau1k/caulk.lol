@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { WritingList } from "@/components/night/writing";
+import { WritingList } from "@/components/journal/writing";
 import { getWriting } from "@/lib/writing";
 
 export const Route = createFileRoute("/posts/")({

@@ -1,0 +1,127 @@
+.colophon {
+  margin-top: auto;
+}
+.imprint {
+  margin: 0 var(--margin);
+  padding: 1.5rem 0 2.25rem;
+  font: 1rem/1.4 var(--font-serif);
+  border-top: 1px solid var(--rule);
+  color: var(--worn);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.visit {
+  font-style: italic;
+  gap: 0.55em;
+  font-size: 1.13rem;
+}
+.visit svg {
+  color: var(--rust);
+  transition: transform 0.95s;
+}
+.visit:hover svg {
+  transform: rotate(150deg);
+}
+@media (max-width: 680px) {
+  .imprint {
+    flex-direction: column;
+    gap: 0.25rem;
+    padding-block: 1.2rem 2rem;
+  }
+  .imprint div :is(a, button) {
+    min-width: 2rem;
+  }
+}
+.imprint nav,
+.imprint div {
+  display: flex;
+  align-items: center;
+  gap: 1.6em;
+}
+.imprint :is(button, a) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  transition: color 0.35s;
+}
+.imprint :is(a, button):hover {
+  color: var(--accent-ink);
+}
+@keyframes inscription {
+  from {
+    filter: blur(6px);
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+.return {
+  display: block;
+  margin: auto;
+  color: var(--ink);
+  font: italic 1.075rem/1.5 var(--font-serif);
+  padding: 1.25rem 1rem;
+}
+.journal .return:focus-visible {
+  outline-offset: -4px !important;
+}
+.return:hover {
+  color: var(--accent-ink);
+}
+.terminal {
+  padding: 0;
+  background: #122a40;
+  color: #f8f2e5;
+  border: 1px solid #899dae !important;
+  width: min(90vw, 34rem);
+  margin: auto;
+  box-shadow: 0 0 120px #14283f4d;
+  font: 0.94rem/1.6 var(--font-mono);
+}
+.terminal[open] {
+  animation: inscription 0.3s ease-out both;
+}
+.terminal::backdrop {
+  background: #0d1d3078;
+  backdrop-filter: blur(6px);
+}
+.terminal header,
+.terminal form {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  color: #ffc580;
+  padding: 0.65rem 1.4rem;
+}
+.terminal header {
+  border-bottom: 1px solid #adbfd64a;
+  justify-content: space-between;
+}
+.terminal button {
+  padding: 0.75rem;
+  margin-right: -0.75rem;
+}
+.terminal .transcript {
+  padding: 1.4rem 1.4rem 0;
+  white-space: pre-wrap;
+  max-height: 36svh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.transcript strong {
+  color: #ffc580;
+}
+.transcript p + p {
+  margin-top: 1em;
+}
+.terminal form {
+  padding-bottom: 1.8rem;
+}
+.terminal input {
+  outline: none !important;
+  font-size: 1rem;
+  color: #f8f2e5;
+  width: 100%;
+  caret-color: #ffc580;
+}

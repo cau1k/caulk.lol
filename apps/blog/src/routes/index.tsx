@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { useNight } from "@/components/night/context";
-import { Abbey } from "@/components/night/abbey";
-import { WritingList } from "@/components/night/writing";
+import { Coast } from "@/components/journal/coast";
+import { useJournal } from "@/components/journal/context";
+import { WritingList } from "@/components/journal/writing";
 import { getWriting } from "@/lib/writing";
 
 export const Route = createFileRoute("/")({
@@ -10,13 +10,13 @@ export const Route = createFileRoute("/")({
     meta: [
       { title: "Zero Caulk" },
       { name: "description", content: "Zero Caulk writes about software, philosophy, and AI." },
-      { property: "og:image", content: "https://caulk.lol/media/night/abbey.webp" },
+      { property: "og:image", content: "https://caulk.lol/media/coast/bay.webp" },
     ],
     links: [
-      { rel: "preload", href: "/media/night/abbey.webp", as: "image" },
+      { rel: "preload", href: "/media/coast/bay.webp", as: "image" },
       {
         rel: "preload",
-        href: "/fonts/pirata/pirata.woff2",
+        href: "/fonts/cmu-serif/cmunrm-webfont-latin-core.woff2",
         as: "font",
         type: "font/woff2",
         crossOrigin: "anonymous",
@@ -29,26 +29,27 @@ export const Route = createFileRoute("/")({
 
 function Home() {
   const posts = Route.useLoaderData();
-  const [undead, setUndead] = useState(false);
-  const { strike, sound } = useNight();
-
-  function transform() {
-    if (undead) sound.play("close");
-    else strike();
-    setUndead(!undead);
-  }
+  const [aside, setAside] = useState(false);
+  const { sound } = useJournal();
 
   return (
-    <main className="night-home">
-      <Abbey />
-      <div className="night-index">
-        <header className="night-signature">
+    <main className="journal-home">
+      <Coast posts={posts} />
+      <div className="journal-index">
+        <header className="signature">
           <h1>
-            <button type="button" onClick={transform} aria-pressed={undead}>
-              <span key={String(undead)}>{undead ? "Caulkenstein" : "Zero Caulk"}</span>
+            <button
+              type="button"
+              onClick={() => {
+                sound.play("turn");
+                setAside(!aside);
+              }}
+              aria-pressed={aside}
+            >
+              Zero Caulk<span aria-hidden>.</span>
             </button>
           </h1>
-          <p>{undead ? "I gave the dead root access." : "Software, philosophy, and AI."}</p>
+          <p key={String(aside)}>{aside ? "Neovim btw." : "Software, philosophy, and AI."}</p>
         </header>
         <WritingList posts={posts} recent />
       </div>

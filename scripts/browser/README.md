@@ -24,3 +24,8 @@ The final suite was also run in an isolated checkout of the original published
 revision, `4e13a51`, where its 14 individual cases failed. All 14 cases pass with
 the fix (Node also reports four enclosing test groups). CI installs Chromium
 and runs this suite before deployment.
+
+
+## Journal
+
+Run `node scripts/browser/journal.mjs http://localhost:3000` against a running blog or pass the dev origin. Chromium and mobile WebKit exercise the real homepage, including the reduced-motion layout, reading light, opt-in audio, search, shortcuts, Roman footer, random article and draft visibility. The fixture suite above runs independently of this check.

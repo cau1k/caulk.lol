@@ -1,19 +1,20 @@
 import { Link } from "@tanstack/react-router";
 import { lazy, type ReactNode, Suspense, useEffect, useEffectEvent, useState } from "react";
 import { Footer } from "@/components/footer";
-import { NightContext, useNight } from "./context";
+import { JournalContext, useJournal } from "./context";
 import { useSound } from "./sound";
-import { Crypt } from "./crypt";
+import { Light } from "./light";
+import { Terminal } from "./terminal";
 
 const Rome = lazy(() => import("../footer/rome").then(({ Footer }) => ({ default: Footer })));
 
-// Wait for the lazy scene to mount and the crypt to give focus back before scrolling.
+// Wait for the lazy scene to mount and the terminal to give focus back before scrolling.
 function revealScene(button: HTMLButtonElement | null) {
   if (!button) return;
   requestAnimationFrame(() => {
     if (!button.isConnected) return;
     button.focus({ preventScroll: true });
-    button.closest(".burial")?.scrollIntoView({
+    button.closest(".colophon")?.scrollIntoView({
       block: "end",
       behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
     });
@@ -27,39 +28,25 @@ const links = [
   ["About", "/about"],
 ] as const;
 
-export function Night({ pathname, children }: { pathname: string; children: ReactNode }) {
+export function Journal({ pathname, children }: { pathname: string; children: ReactNode }) {
   const home = pathname === "/";
   const sound = useSound(!home);
-  const [crypt, setCrypt] = useState(false);
-  const [eclipse, setEclipse] = useState(false);
-  const [storm, setStorm] = useState(0);
+  const [terminal, setTerminal] = useState(false);
   const [rome, setRome] = useState(false);
 
   function invoke() {
-    setCrypt(true);
+    setTerminal(true);
     sound.play("open");
-  }
-
-  function darken() {
-    setEclipse(!eclipse);
-    sound.play(eclipse ? "close" : "eclipse", 0.4);
-    if (!eclipse) sound.speak("luna");
-  }
-
-  function strike() {
-    setStorm((n) => n + 1);
-    sound.play("bell", 0.52, storm % 3);
-    sound.play("thunder", 0.38);
   }
 
   function raiseRome() {
     setRome(!rome);
-    sound.speak(rome ? "solium" : "corona");
-    if (rome) requestAnimationFrame(() => revealScene(document.querySelector(".keeper")));
+    sound.play(rome ? "close" : "open");
+    if (rome) requestAnimationFrame(() => revealScene(document.querySelector(".visit")));
   }
 
-  const onKey = useEffectEvent((key: string, sequence: string) => {
-    if (key === "`" || sequence.endsWith("zero")) invoke();
+  const onKey = useEffectEvent((key: string, sequence: string, opensTerminal: boolean) => {
+    if (opensTerminal) invoke();
     if (key === "m" && !sequence.endsWith("rom")) sound.toggle();
     if (sequence.endsWith("rome")) raiseRome();
   });
@@ -78,27 +65,26 @@ export function Night({ pathname, children }: { pathname: string; children: Reac
       sequence = (sequence + key).slice(-4);
       // Opening a modal and focusing its field in this event would also type
       // the shortcut into the command prompt.
-      const opensCrypt = key === "`" || sequence.endsWith("zero");
-      if (opensCrypt) e.preventDefault();
-      onKey(key, sequence);
+      const opensTerminal = key === "`" || key === ":" || sequence.endsWith("zero");
+      if (opensTerminal) e.preventDefault();
+      onKey(key, sequence, opensTerminal);
       // Consume each completed shortcut. Otherwise "zero" leaves "ro" before the next M.
-      if (opensCrypt || sequence.endsWith("rome")) sequence = "";
+      if (opensTerminal || sequence.endsWith("rome")) sequence = "";
     }
     window.addEventListener("keydown", type);
     return () => window.removeEventListener("keydown", type);
   }, []);
 
   useEffect(() => {
-    setCrypt(false);
-    setEclipse(false);
-    setStorm(0);
+    setTerminal(false);
+    setRome(false);
   }, [pathname]);
 
   return (
-    <NightContext value={{ sound, invoke, eclipse, darken, storm, strike, raiseRome }}>
+    <JournalContext value={{ sound, invoke, raiseRome }}>
       <div
         id="top"
-        className="night dark"
+        className="journal"
         data-page={home ? "home" : "inside"}
         onPointerOver={(event) => {
           if (event.pointerType !== "mouse" || !(event.target instanceof Element)) return;
@@ -112,7 +98,7 @@ export function Night({ pathname, children }: { pathname: string; children: Reac
           sound.play(
             note ? "post" : "link",
             (event.clientX / window.innerWidth) * 2 - 1,
-            Number(note),
+            note ? Number(note) : undefined,
           );
         }}
         onClickCapture={(event) => {
@@ -121,44 +107,45 @@ export function Night({ pathname, children }: { pathname: string; children: Reac
       >
         <Masthead pathname={pathname} />
         {children}
-        <div className="burial">
+        <div className="colophon">
           {rome ? (
             <Suspense>
               <Rome />
               <button type="button" className="return" ref={revealScene} onClick={raiseRome}>
-                Return to the churchyard
+                Return to the bay
               </button>
             </Suspense>
           ) : (
             <Footer />
           )}
         </div>
-        {crypt && (
-          <Crypt
+        {terminal && (
+          <Terminal
             close={() => {
-              setCrypt(false);
+              setTerminal(false);
               sound.play("close");
             }}
           />
         )}
       </div>
-    </NightContext>
+    </JournalContext>
   );
 }
 
 function Masthead({ pathname }: { pathname: string }) {
-  const { invoke, sound } = useNight();
+  const { invoke, sound } = useJournal();
   return (
     <header className="masthead">
       <button
         className="crest"
-        aria-label="Open the crypt"
+        aria-label="Open command line"
         aria-keyshortcuts="`"
-        title="The crypt (`)"
+        title="Command line (:)"
         type="button"
         onClick={invoke}
       >
         <span aria-hidden className="engraving" />
+        <span aria-hidden>Z</span>
       </button>
       <nav aria-label="Main">
         {links.map(([name, to]) => (
@@ -199,6 +186,7 @@ function Masthead({ pathname }: { pathname: string }) {
         </svg>
         <span>Sound {sound.enabled ? "on" : "off"}</span>
       </button>
+      <Light />
       {sound.error && <span role="alert">Sound unavailable</span>}
     </header>
   );

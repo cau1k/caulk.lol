@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { filterWriting, illustration } from "../src/components/night/library.ts";
+import { filterWriting, illustration } from "../src/components/journal/library.ts";
 
 const letters = [
   {
@@ -21,8 +21,8 @@ test("archive queries match a new title, tags and descriptions in publication or
 });
 
 test("etchings follow the first topic, independent of an essay’s position in the list", () => {
-  assert.equal(illustration(["philosophy", "ai"]), "raven");
-  assert.equal(illustration(["ai", "infra"]), "glass");
+  assert.equal(illustration(["philosophy", "ai"]), "bust");
+  assert.equal(illustration(["ai", "infra"]), "computer");
   assert.equal(illustration(["personal", "philosophy"]), "quill");
   assert.equal(illustration([]), "quill");
 });

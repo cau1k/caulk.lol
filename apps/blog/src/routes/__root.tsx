@@ -7,12 +7,12 @@ import {
 } from "@tanstack/react-router";
 import { RootProvider } from "fumadocs-ui/provider/tanstack";
 import type { ReactNode } from "react";
-import { Night } from "@/components/night";
+import { Journal } from "@/components/journal";
 import { NotFound } from "@/components/not-found";
 // Keep global and theme CSS in the entry's manifest so both are available in
 // the first response, without a late stylesheet fetch during hydration.
 import "@/styles/app.css";
-import "@/components/night/style.css";
+import "@/components/journal/style.css";
 
 const siteRumScript = `(function () {
   var excluded = { '/analytics': true };
@@ -95,8 +95,9 @@ function RootDocument({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <script>
-          {`(function () {
+        {admin && (
+          <script>
+            {`(function () {
   try {
     var stored =
       localStorage.getItem('theme') ||
@@ -112,16 +113,26 @@ function RootDocument({ children }: { children: ReactNode }) {
     else document.documentElement.classList.remove('dark');
   } catch (e) {}
 })();`}
-        </script>
+          </script>
+        )}
         <HeadContent />
       </head>
       <body className="flex flex-col min-h-screen">
         <script>{siteRumScript}</script>
         <RootProvider
           search={{ enabled: false }}
-          theme={admin ? undefined : { forcedTheme: "dark" }}
+          theme={
+            admin
+              ? undefined
+              : {
+                  storageKey: "caulk:paper",
+                  defaultTheme: "light",
+                  enableSystem: false,
+                  hotKey: false,
+                }
+          }
         >
-          {admin ? children : <Night pathname={pathname}>{children}</Night>}
+          {admin ? children : <Journal pathname={pathname}>{children}</Journal>}
         </RootProvider>
         <Scripts />
       </body>
