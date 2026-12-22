@@ -214,6 +214,7 @@ html:has(.coast) {
   left: 7%;
   translate: 0 -50%;
   overflow: auto;
+  touch-action: pan-y pinch-zoom;
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: var(--worn) transparent;
@@ -282,9 +283,6 @@ html:has(.coast) {
   .begin {
     font-size: clamp(1.13rem, min(5.2vw, 3.1dvh), 2rem);
   }
-  .coast:not([data-scene="bay"]) {
-    touch-action: pan-y pinch-zoom;
-  }
   .veil {
     background: linear-gradient(0deg, #070503 5%, #080603ef 39%, #060402ac 61%, transparent 84%);
   }
@@ -328,9 +326,6 @@ html:has(.coast) {
   .passage :is(.decision, .choices, .aftermath, .read) {
     margin-top: 0.5em;
   }
-  .coast:not([data-scene="bay"]) {
-    touch-action: pan-y pinch-zoom;
-  }
 }
 .contents-page {
   margin: auto;
@@ -342,6 +337,7 @@ html:has(.coast) {
   max-width: none;
   max-height: none;
   cursor: default;
+  touch-action: pan-y pinch-zoom;
 }
 .contents-page::backdrop {
   background: #070503dc;
@@ -437,5 +433,11 @@ html:has(.coast) {
   }
   .passage > p {
     margin-top: 0.55em;
+  }
+}
+
+@media (orientation: landscape) and (max-width: 850px) {
+  .begin {
+    font-size: clamp(0.79rem, 2.27vw, 1rem);
   }
 }

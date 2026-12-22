@@ -366,7 +366,7 @@
     padding: 3px 4px 12px;
   }
   .review .place {
-    translate: -60% 0;
+    translate: -65% 0;
   }
   .station:is(:hover, :focus-visible) .place {
     transform: translateY(5px);
@@ -449,5 +449,24 @@
 @media (min-aspect-ratio: 1/1) and (max-aspect-ratio: 7/5) and (orientation: landscape) {
   .plate {
     mask-image: linear-gradient(transparent, black 8%, black 92%, transparent);
+  }
+}
+
+@media (max-width: 850px) and (orientation: landscape) {
+  .review .place {
+    translate: -64% 0;
+  }
+  .place {
+    font-size: clamp(0.82rem, 2.3vw, 1rem);
+  }
+}
+@media (max-height: 440px) and (orientation: landscape) {
+  .station:not(.cache) .place {
+    bottom: auto;
+    top: 100%;
+    padding: 2px 5px 8px;
+  }
+  .station:not(.cache):is(:hover, :focus-visible) .place {
+    transform: translateY(6px);
   }
 }

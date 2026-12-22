@@ -139,6 +139,16 @@ function useDrag(world: RefObject<HTMLElement | null>, step: (direction: number)
       },
       { signal },
     );
+    // Chromium can consume the first tap after a fast fling to stop
+    // inertial scrolling. Only suppress that fling on a map drag. Keep
+    // native pinch zoom and scrolling inside long passages and dialogs.
+    host.addEventListener(
+      "touchmove",
+      (event) => {
+        if (start && event.cancelable && event.touches.length === 1) event.preventDefault();
+      },
+      { passive: false, signal },
+    );
     host.addEventListener(
       "pointermove",
       (e) => {
