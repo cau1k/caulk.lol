@@ -65,6 +65,11 @@ for (const engine of [chromium, webkit]) {
     await expect(command).toHaveValue("whoami");
     await command.press("Escape");
     if (!mobile) {
+      // The end of "zero" must not turn the next mute into the start of "rome".
+      await page.keyboard.press("m");
+      await expect(button("Sound")).toHaveAttribute("aria-pressed", "true");
+      await page.keyboard.press("m");
+      await expect(button("Sound")).toHaveAttribute("aria-pressed", "false");
       await button("Open the crypt").focus();
       await page.keyboard.press("Backquote");
       await expect(command).toHaveValue("");

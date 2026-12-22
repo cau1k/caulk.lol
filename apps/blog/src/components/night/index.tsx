@@ -78,8 +78,11 @@ export function Night({ pathname, children }: { pathname: string; children: Reac
       sequence = (sequence + key).slice(-4);
       // Opening a modal and focusing its field in this event would also type
       // the shortcut into the command prompt.
-      if (key === "`" || sequence.endsWith("zero")) e.preventDefault();
+      const opensCrypt = key === "`" || sequence.endsWith("zero");
+      if (opensCrypt) e.preventDefault();
       onKey(key, sequence);
+      // Consume each completed shortcut. Otherwise "zero" leaves "ro" before the next M.
+      if (opensCrypt || sequence.endsWith("rome")) sequence = "";
     }
     window.addEventListener("keydown", type);
     return () => window.removeEventListener("keydown", type);
