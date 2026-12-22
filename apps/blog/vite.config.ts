@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
@@ -6,23 +6,13 @@ import react from "@vitejs/plugin-react-swc";
 import alchemy from "alchemy/cloudflare/tanstack-start";
 import mdx from "fumadocs-mdx/vite";
 import { defineConfig } from "vite";
-import { parse } from "yaml";
 import { linksTemplatePlugin } from "./plugins/links.ts";
-import { postAssetsPlugin } from "./plugins/posts";
+import { postAssetsPlugin, readPublishedPosts } from "./plugins/posts";
+import * as source from "./source.config";
 
 // Seed every published post/tag explicitly. Link crawling alone can omit a
 // valid route when a navigation component stops linking to it.
-const contentDirectory = new URL("./content/posts/", import.meta.url);
-const publishedPosts = readdirSync(contentDirectory)
-  .filter((file) => file.endsWith(".mdx"))
-  .flatMap((file) => {
-    const source = readFileSync(new URL(file, contentDirectory), "utf8");
-    const frontmatter = source.match(/^---\r?\n([\s\S]*?)\r?\n---/);
-    if (!frontmatter) throw new Error(`Missing frontmatter: ${file}`);
-    const data = parse(frontmatter[1]) as { draft: boolean; tags?: string[] };
-    if (data.draft) return [];
-    return [{ slug: file.slice(0, -4), tags: data.tags ?? [] }];
-  });
+const publishedPosts = readPublishedPosts(new URL("./content/posts/", import.meta.url));
 const prerenderPaths = new Set([
   "/",
   "/about",
@@ -57,7 +47,7 @@ const cloudflareWorkersAlias = shouldUseAlchemy
 
 const linksTemplate = linksTemplatePlugin();
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   define: {
     __PRERENDER_PATHS__: JSON.stringify([...prerenderPaths]),
   },
@@ -88,7 +78,15 @@ export default defineConfig({
     },
   },
   plugins: [
-    mdx(await import("./source.config")),
+    // Exclude drafts before Vite creates lazy browser chunks. Keep the glob
+    // during development so publishing a new post works without a restart.
+    mdx({
+      ...source,
+      posts: {
+        ...source.posts,
+        files: command === "build" ? publishedPosts.map((post) => post.file) : undefined,
+      },
+    }),
     postAssetsPlugin(),
     linksTemplate.plugin,
     tailwindcss(),
@@ -116,4 +114,4 @@ export default defineConfig({
     }),
     react(),
   ],
-});
+}));
