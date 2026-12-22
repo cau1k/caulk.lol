@@ -62,7 +62,6 @@ export async function checkTravel(page, mobile) {
     await page.mouse.up();
     await expect(coast).toHaveAttribute("data-scene", "reply");
     await flickAndReturn(page);
-    await expect(coast).toHaveAttribute("data-scene", "bay");
   }
   await station.click();
   await expect(coast).toHaveAttribute("data-scene", "cache");
@@ -85,6 +84,7 @@ async function flickAndReturn(page) {
     const rect = await page.getByRole("button", { name: "Back to the coast" }).boundingBox();
     await dispatch("touchStart", { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 });
     await dispatch("touchEnd");
+    await expect(page.locator(".coast")).toHaveAttribute("data-scene", "bay");
   } finally {
     await client.send("Emulation.setTouchEmulationEnabled", { enabled: false });
     await client.detach();
