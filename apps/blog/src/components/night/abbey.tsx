@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useNight } from "./context";
+import { Eclipse } from "./eclipse";
 import { watchSky } from "./weather";
 import "./abbey.css";
 
@@ -36,34 +37,7 @@ export function Abbey() {
           aria-pressed={eclipse}
           aria-label="Eclipse the moon"
         >
-          <span className="umbra" aria-hidden="true">
-            <svg viewBox="0 0 200 200" fill="none" stroke="currentColor">
-              <circle cx={100} cy={100} r={92} strokeDasharray="1 5" strokeWidth="3" />
-              <circle cx={100} cy={100} r={84} strokeWidth=".4" />
-              <path d="M44 100Q99 44 156 100Q99 156 44 100Z M40 98Q99 32 160 98 M50 114Q99 160 150 114" />
-              <path d="M100 35V59M100 142V165M31 100H19M169 100H181M100 24l2 4-2 4-2-4Z" />
-              {Array.from({ length: 19 }, (_, i) => (
-                <path
-                  key={i}
-                  d="M100 56v-12M100 144v12"
-                  transform={`rotate(${i * 9} 100 100)`}
-                  strokeWidth=".55"
-                />
-              ))}
-              <g className="iris">
-                <circle cx="100" cy="100" r="22" fill="currentColor" />
-                <circle
-                  cx="100"
-                  cy="100"
-                  r="18"
-                  stroke="black"
-                  strokeDasharray="1 2"
-                  strokeWidth="6"
-                />
-                <path d="M100 79Q87 100 100 121Q113 100 100 79" fill="black" />
-              </g>
-            </svg>
-          </span>
+          <Eclipse />
         </button>
         <button
           type="button"

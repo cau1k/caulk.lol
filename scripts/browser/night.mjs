@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { chromium, webkit } from "playwright";
 import { expect } from "playwright/test";
+import { checkEclipse } from "./eclipse.mjs";
 
 const origin = process.argv[2];
 assert.ok(origin, "Pass the blog origin");
@@ -50,6 +51,7 @@ for (const engine of [chromium, webkit]) {
     await expect(page.locator(".landscape")).toHaveAttribute("data-eclipse", "true");
     await expect.poll(() => audio.some((path) => path.endsWith("/luna.mp3"))).toBe(true);
     assert.equal(audio.filter((path) => path.endsWith("dusk.mp3")).length, 1);
+    await checkEclipse(page);
     await button("Ring the abbey bell").click();
     await button("Sound").click();
     await expect(button("Sound")).toHaveAttribute("aria-pressed", "false");
